@@ -146,7 +146,7 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
 
   if (isGet) {
     inflightRequests.set(key, promise);
-    promise.finally(() => inflightRequests.delete(key));
+    promise.then(() => inflightRequests.delete(key), () => inflightRequests.delete(key));
   }
 
   return promise;
