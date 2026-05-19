@@ -8,15 +8,13 @@ describe('AiService', () => {
     vi.stubGlobal('fetch', vi.fn());
   });
 
-  it('returns fallback summary on network error', async () => {
+  it('throws on network error for summarize', async () => {
     vi.mocked(fetch).mockRejectedValue(new Error('Network error'));
-    const result = await service.summarizePatientHistory('test notes');
-    expect(result).toContain('SUBJETIVO');
+    await expect(service.summarizePatientHistory('test notes')).rejects.toThrow('Network error');
   });
 
-  it('returns fallback risk on network error', async () => {
+  it('throws on network error for risk prediction', async () => {
     vi.mocked(fetch).mockRejectedValue(new Error('Network error'));
-    const result = await service.predictNoShowRisk(['tag1']);
-    expect(result.riskLevel).toBe('MEDIO');
+    await expect(service.predictNoShowRisk(['tag1'])).rejects.toThrow('Network error');
   });
 });
