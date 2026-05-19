@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import Stripe from 'stripe';
 import { requireAuth, getTenantId } from '../middlewares/auth.ts';
 import { getStripe, PRICING_PLANS, BillingInterval } from '../services/stripeService.ts';
 import prisma from '../db.ts';
@@ -65,10 +64,10 @@ billingRouter.post('/checkout', validate(checkoutSchema), async (req, res) => {
       ? process.env.STRIPE_PAYMENT_METHODS.split(',').map(s => s.trim()).filter(Boolean)
       : ['card'];
 
-    const sessionParams: Stripe.Checkout.SessionCreateParams = {
+    const sessionParams: Record<string, any> = {
       customer: tenant.stripeCustomerId!,
       mode: 'subscription',
-      payment_method_types: paymentMethods as Stripe.Checkout.SessionCreateParams.PaymentMethodType[],
+      payment_method_types: paymentMethods,
       line_items: [{ price: priceId, quantity: 1 }],
       subscription_data: {
         metadata: { tenantId, planKey, interval: validInterval },

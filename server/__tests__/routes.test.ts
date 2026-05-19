@@ -158,7 +158,7 @@ describe('Patient Route Handlers', () => {
       updatedAt: new Date(),
     }));
 
-    vi.mocked(prisma.patient.findMany).mockResolvedValue(mockPatients);
+    vi.mocked(prisma.patient.findMany).mockResolvedValue(mockPatients as any);
     vi.mocked(prisma.patient.count).mockResolvedValue(100);
 
     const { patientRouter } = await import('../routes/patients');
@@ -173,7 +173,7 @@ describe('Patient Route Handlers', () => {
       skip: 0,
       take: 20,
       orderBy: { createdAt: 'desc' },
-    });
+    }) as any[];
     expect(patients).toHaveLength(20);
     expect(vi.mocked(prisma.patient.findMany)).toHaveBeenCalledWith(
       expect.objectContaining({ where: { tenantId: 'tenant-1' }, skip: 0, take: 20 })
@@ -184,11 +184,11 @@ describe('Patient Route Handlers', () => {
     const patientData = { fullName: 'New Patient', email: 'new@test.com', phone: '555-0000' };
     const created = { id: 'patient-new', ...patientData, tags: [], medicalRecord: null, nutritionalPlan: null, tenantId: 'tenant-1', createdAt: new Date(), updatedAt: new Date() };
 
-    vi.mocked(prisma.patient.create).mockResolvedValue(created);
+    vi.mocked(prisma.patient.create).mockResolvedValue(created as any);
 
     const result = await prisma.patient.create({
-      data: { ...patientData, tenant: { connect: { id: 'tenant-1' } } },
-    });
+      data: { ...patientData, tenant: { connect: { id: 'tenant-1' } } } as any,
+    }) as any;
     expect(result.fullName).toBe('New Patient');
     expect(vi.mocked(prisma.patient.create)).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ fullName: 'New Patient' }) })
@@ -197,18 +197,18 @@ describe('Patient Route Handlers', () => {
 
   it('get by id calls prisma.patient.findUnique', async () => {
     const mockPatient = { id: 'patient-1', fullName: 'John', tenantId: 'tenant-1', tags: [], medicalRecord: null, nutritionalPlan: null, email: null, phone: null, createdAt: new Date(), updatedAt: new Date() };
-    vi.mocked(prisma.patient.findUnique).mockResolvedValue(mockPatient);
+    vi.mocked(prisma.patient.findUnique).mockResolvedValue(mockPatient as any);
 
-    const result = await prisma.patient.findUnique({ where: { id: 'patient-1' } });
+    const result = await prisma.patient.findUnique({ where: { id: 'patient-1' } }) as any;
     expect(result?.fullName).toBe('John');
     expect(vi.mocked(prisma.patient.findUnique)).toHaveBeenCalledWith({ where: { id: 'patient-1' } });
   });
 
   it('delete calls prisma.patient.delete', async () => {
     const mockPatient = { id: 'patient-1', fullName: 'John', tenantId: 'tenant-1', tags: [], medicalRecord: null, nutritionalPlan: null, email: null, phone: null, createdAt: new Date(), updatedAt: new Date() };
-    vi.mocked(prisma.patient.delete).mockResolvedValue(mockPatient);
+    vi.mocked(prisma.patient.delete).mockResolvedValue(mockPatient as any);
 
-    const result = await prisma.patient.delete({ where: { id: 'patient-1', tenantId: 'tenant-1' } });
+    const result = await prisma.patient.delete({ where: { id: 'patient-1', tenantId: 'tenant-1' } }) as any;
     expect(result.id).toBe('patient-1');
   });
 });
@@ -219,7 +219,7 @@ describe('Treatment Route Handlers', () => {
   });
 
   it('list calls prisma.treatment.findMany with tenant filter', async () => {
-    vi.mocked(prisma.treatment.findMany).mockResolvedValue([]);
+    vi.mocked(prisma.treatment.findMany).mockResolvedValue([] as any);
     await prisma.treatment.findMany({ where: { tenantId: 'tenant-1' }, orderBy: { name: 'asc' } });
     expect(vi.mocked(prisma.treatment.findMany)).toHaveBeenCalledWith(
       expect.objectContaining({ where: { tenantId: 'tenant-1' } })
@@ -230,11 +230,11 @@ describe('Treatment Route Handlers', () => {
     const treatmentData = { name: 'Cleaning', price: 5000, tenantId: 'tenant-1' as string | undefined };
     delete treatmentData.tenantId;
     const created = { id: 'tx-1', name: 'Cleaning', price: 5000, tenantId: 'tenant-1', description: null, createdAt: new Date(), updatedAt: new Date() };
-    vi.mocked(prisma.treatment.create).mockResolvedValue(created);
+    vi.mocked(prisma.treatment.create).mockResolvedValue(created as any);
 
     const result = await prisma.treatment.create({
-      data: { ...treatmentData, price: 5000, tenant: { connect: { id: 'tenant-1' } } },
-    });
+      data: { ...treatmentData, price: 5000, tenant: { connect: { id: 'tenant-1' } } } as any,
+    }) as any;
     expect(result.price).toBe(5000);
   });
 });
@@ -245,8 +245,8 @@ describe('Invoice Route Handlers', () => {
   });
 
   it('list returns invoices with patient info', async () => {
-    vi.mocked(prisma.invoice.findMany).mockResolvedValue([]);
-    await prisma.invoice.findMany({
+    vi.mocked(prisma.invoice.findMany).mockResolvedValue([] as any);
+    await (prisma.invoice.findMany as any)({
       where: { tenantId: 'tenant-1' },
       include: { patient: true },
       orderBy: { createdAt: 'desc' },
@@ -317,9 +317,9 @@ describe('Tenant Config', () => {
 
   it('get returns tenant data', async () => {
     const mockTenant = { id: 'tenant-1', name: 'Test Clinic', slug: 'test-clinic', onboardingCompleted: true, specialty: null, address: null, owner: null, description: null, themeColor: null, logoUrl: null, contactPhone: null, contactEmail: null, publicBookingEnabled: false, locale: null, createdAt: new Date(), updatedAt: new Date(), stripeCustomerId: null, stripeSubscriptionId: null, subscriptionStatus: null, trialEndsAt: null };
-    vi.mocked(prisma.tenant.findUnique).mockResolvedValue(mockTenant);
+    vi.mocked(prisma.tenant.findUnique).mockResolvedValue(mockTenant as any);
 
-    const result = await prisma.tenant.findUnique({ where: { id: 'tenant-1' } });
+    const result = await prisma.tenant.findUnique({ where: { id: 'tenant-1' } }) as any;
     expect(result?.name).toBe('Test Clinic');
   });
 
@@ -328,7 +328,7 @@ describe('Tenant Config', () => {
     const updated = { id: 'tenant-1', ...updateData, slug: 'test-clinic', onboardingCompleted: false, specialty: null, address: null, owner: null, description: null, logoUrl: null, contactPhone: null, contactEmail: null, publicBookingEnabled: false, locale: null, createdAt: new Date(), updatedAt: new Date(), stripeCustomerId: null, stripeSubscriptionId: null, subscriptionStatus: null, trialEndsAt: null };
     vi.mocked(prisma.tenant.update).mockResolvedValue(updated as any);
 
-    const result = await prisma.tenant.update({ where: { id: 'tenant-1' }, data: updateData });
+    const result = await prisma.tenant.update({ where: { id: 'tenant-1' }, data: updateData }) as any;
     expect(result.name).toBe('Updated Clinic');
     expect(result.themeColor).toBe('#3366FF');
   });
