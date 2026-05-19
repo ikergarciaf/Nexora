@@ -87,7 +87,7 @@ const FAQ = [
 export default function PricingPage() {
   const navigate = useNavigate();
   const { openModal } = useModal();
-  const [billing, setBilling] = useState<'monthly' | 'yearly'>('monthly');
+  const [billing, setBilling] = useState<'monthly' | 'yearly'>('yearly');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [loading, setLoading] = useState<string | null>(null);
 
@@ -154,15 +154,24 @@ export default function PricingPage() {
           </motion.div>
 
           <div className="flex items-center justify-center gap-3 mb-10">
-            <div className="inline-flex p-1 rounded-lg bg-slate-100 ring-1 ring-slate-200/80">
+            <div className="inline-flex p-1 rounded-lg bg-slate-100 ring-1 ring-slate-200/80 relative">
               {(['monthly', 'yearly'] as const).map((b) => (
                 <button key={b} onClick={() => setBilling(b)}
-                  className={`h-9 px-5 rounded-md text-[13px] font-medium transition-colors ${billing === b ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+                  className={`relative h-9 px-5 rounded-md text-[13px] font-medium transition-colors ${billing === b ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
                   {b === 'monthly' ? 'Mensual' : 'Anual'}
                 </button>
               ))}
+              {billing === 'yearly' && (
+                <div className="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full bg-amber-400 text-[9px] font-bold text-amber-900 shadow-sm">
+                  🏆 MEJOR OFERTA
+                </div>
+              )}
             </div>
-            <span className="text-[12px] font-medium text-emerald-700 bg-emerald-50 ring-1 ring-emerald-100 px-2 py-1 rounded">Ahorra 20%</span>
+            {billing === 'yearly' && (
+              <span className="text-[12px] font-medium text-emerald-700 bg-emerald-50 ring-1 ring-emerald-100 px-2 py-1 rounded flex items-center gap-1">
+                <Sparkles className="w-3 h-3" /> Ahorra hasta 168€/año
+              </span>
+            )}
           </div>
 
           <div className="grid md:grid-cols-3 gap-6 max-w-7xl mx-auto">
@@ -184,25 +193,37 @@ export default function PricingPage() {
                   </div>
                   <p className="text-[13.5px] text-slate-500">{plan.desc}</p>
                   <div className="mt-5">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-4xl font-semibold tracking-tight text-slate-900">{billing === 'monthly' ? plan.monthly : plan.yearly}€</span>
-                      <span className="text-[13px] text-slate-500">/mes</span>
-                    </div>
-                    {billing === 'yearly' && (
-                      <div className="mt-1 text-[13px] text-slate-400">
-                        {plan.yearly * 12}€/año
-                        {plan.monthly > plan.yearly && (
-                          <span className="ml-1.5 text-emerald-600 font-medium">
-                            (ahorras {plan.monthly - plan.yearly}€/mes)
+                    {billing === 'monthly' ? (
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-4xl font-semibold tracking-tight text-slate-900">{plan.monthly}€</span>
+                        <span className="text-[13px] text-slate-500">/mes</span>
+                      </div>
+                    ) : (
+                      <div>
+                        <div className="flex items-baseline gap-2.5">
+                          <span className="text-4xl font-semibold tracking-tight text-slate-900">{plan.yearly}€</span>
+                          <span className="text-[13px] text-slate-500">/mes</span>
+                          {plan.monthly > plan.yearly && (
+                            <span className="text-lg text-slate-300 line-through">{plan.monthly}€</span>
+                          )}
+                        </div>
+                        <div className="mt-1.5 flex items-center gap-2">
+                          <span className="text-[13px] text-slate-400 font-medium">
+                            {plan.yearly * 12}€ facturados al año
                           </span>
-                        )}
+                          {plan.monthly > plan.yearly && (
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
+                              Ahorras {(plan.monthly - plan.yearly) * 12}€
+                            </span>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
                   <div className="mt-6 flex flex-col gap-2">
                     <button onClick={() => handleBuy(plan.name)} disabled={loading !== null}
-                      className="w-full h-12 rounded-xl text-[14px] font-medium transition-all bg-slate-900 text-white hover:bg-[#008477] disabled:opacity-60 disabled:cursor-not-allowed">
-                      {loading === plan.name ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : 'Comprar'}
+                      className="w-full h-12 rounded-xl text-[14px] font-semibold transition-all bg-slate-900 text-white hover:bg-[#008477] disabled:opacity-60 disabled:cursor-not-allowed">
+                      {loading === plan.name ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : billing === 'yearly' ? 'Contratar plan anual' : 'Contratar'}
                     </button>
                     <button onClick={() => openModal('demo', { plan: PLAN_KEY[plan.name] || 'STARTER', interval: billing === 'yearly' ? 'year' : 'month' })}
                       className="w-full h-12 rounded-xl text-[13px] font-medium transition-all ring-1 ring-slate-300 text-slate-500 hover:text-slate-700 hover:bg-slate-50">
