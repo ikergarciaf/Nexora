@@ -2,7 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import prisma from '../db.ts';
-import { requireAuth, requireRefreshAuth, generateTokens, generateCsrfToken } from '../middlewares/auth.ts';
+import { requireAuth, requireRefreshAuth, generateTokens, generateCsrfToken, setRefreshTokenCookie, clearRefreshTokenCookie } from '../middlewares/auth.ts';
 import { sendEmail } from '../services/emailService.ts';
 import logger from '../services/logger.ts';
 import { OAuth2Client } from 'google-auth-library';
@@ -65,9 +65,10 @@ authRouter.post('/register', validate(registerSchema), async (req, res) => {
     }).catch(err => logger.error({ error: err }, 'Failed to send welcome email'));
 
     const tokens = generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
+    setRefreshTokenCookie(res, tokens.refreshToken);
 
     res.status(201).json({
-      ...tokens,
+      accessToken: tokens.accessToken,
       user: safeUser(user),
     });
   } catch (error) {
@@ -97,9 +98,10 @@ authRouter.post('/login', validate(loginSchema), async (req, res) => {
     });
 
     const tokens = generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
+    setRefreshTokenCookie(res, tokens.refreshToken);
 
     res.json({
-      ...tokens,
+      accessToken: tokens.accessToken,
       user: safeUser(user),
     });
   } catch (error) {
@@ -111,11 +113,17 @@ authRouter.post('/login', validate(loginSchema), async (req, res) => {
 authRouter.post('/refresh', requireRefreshAuth, async (req, res) => {
   try {
     const tokens = generateTokens({ id: req.user!.id, isSuperAdmin: req.user!.isSuperAdmin });
-    res.json(tokens);
+    setRefreshTokenCookie(res, tokens.refreshToken);
+    res.json({ accessToken: tokens.accessToken });
   } catch (error) {
     logger.error({ error }, 'Token refresh error');
     res.status(500).json({ error: 'Error al renovar token' });
   }
+});
+
+authRouter.post('/logout', (_req, res) => {
+  clearRefreshTokenCookie(res);
+  res.json({ success: true });
 });
 
 authRouter.post('/google', async (req, res) => {
@@ -150,7 +158,8 @@ authRouter.post('/google', async (req, res) => {
       }
 
       const tokens = generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
-      res.json({ ...tokens, user: safeUser(user) });
+      setRefreshTokenCookie(res, tokens.refreshToken);
+      res.json({ accessToken: tokens.accessToken, user: safeUser(user) });
     } catch (googleError) {
       logger.warn({ error: googleError }, 'Google OAuth verification failed');
       return res.status(401).json({ error: 'Verificación de Google fallida' });
@@ -305,9 +314,10 @@ authRouter.post('/demo-register', validate(demoRegisterSchema), async (req, res)
     }).catch(err => logger.error({ error: err }, 'Failed to send demo welcome email'));
 
     const tokens = generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
+    setRefreshTokenCookie(res, tokens.refreshToken);
 
     res.status(201).json({
-      ...tokens,
+      accessToken: tokens.accessToken,
       user: safeUser(user),
       tenant: { id: tenant.id, name: tenant.name, slug: tenant.slug, specialty: tenant.specialty },
     });

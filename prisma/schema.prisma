@@ -161,7 +161,7 @@ model Treatment {
   description String?
   category    String        @default("General")
   duration    Int           @default(30)
-  price       Float         @default(0)
+  price       Int           @default(0)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
   createdById String?
@@ -179,7 +179,7 @@ model Invoice {
   tenantId        String
   patientId       String?
   number          String?
-  amount          Float
+  amount          Int
   currency        String        @default("EUR")
   status          String        @default("PENDING")
   description     String?
@@ -263,7 +263,7 @@ model InventoryItem {
   category      String    @default("General")
   quantity      Int       @default(0)
   minStock      Int       @default(5)
-  price         Float     @default(0)
+  price         Int       @default(0)
   supplier      String?
   batch         String?
   expiresAt     DateTime?

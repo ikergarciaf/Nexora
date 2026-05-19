@@ -36,8 +36,8 @@ export async function sendEmail(options: {
   const t = getTransporter();
 
   if (!t) {
-    logger.info({ to: options.to, subject: options.subject }, 'Email logged (SMTP not configured)');
-    return true;
+    logger.warn({ to: options.to, subject: options.subject }, 'Email not sent: SMTP not configured');
+    return false;
   }
 
   try {

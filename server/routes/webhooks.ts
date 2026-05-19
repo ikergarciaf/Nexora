@@ -146,10 +146,10 @@ webhookRouter.post('/stripe', raw({ type: 'application/json' }), async (req, res
           if (!existingInvoice) {
             await prisma.invoice.create({
               data: {
-                id: `inv_${stripeInvoiceId.slice(0, 24)}`,
+                id: `inv_${stripeInvoiceId}`,
                 tenantId,
                 number: invoice.number || `STRIPE-${stripeInvoiceId.slice(0, 8)}`,
-                amount: invoice.amount_paid / 100,
+                amount: invoice.amount_paid,
                 currency: invoice.currency.toUpperCase(),
                 status: 'PAID',
                 description: `Suscripción ${invoice.lines?.data?.[0]?.description || ''}`,

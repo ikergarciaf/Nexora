@@ -107,7 +107,6 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
       const tenantId = data.tenant?.id;
       if (!accessToken || !tenantId) throw new Error('Error al crear la cuenta');
       localStorage.setItem('clinic_token', accessToken);
-      if (data.refreshToken) localStorage.setItem('clinic_refresh_token', data.refreshToken);
       localStorage.setItem('user_info', JSON.stringify(data.user));
       localStorage.setItem('active_tenant_id', tenantId);
       localStorage.setItem('clinic-name', data.tenant.name);

@@ -62,56 +62,59 @@ appointmentRouter.post('/', validate(appointmentSchema), async (req, res) => {
     const start = new Date(startTime);
     const end = new Date(start.getTime() + (durationMinutes || 30) * 60000);
 
-    const conflict: any = await prisma.appointment.findFirst({
-      where: {
+    const { newAppointment, conflict } = await prisma.$transaction(async (tx) => {
+      const conflict: any = await tx.appointment.findFirst({
+        where: {
+          tenantId,
+          startTime: { lt: end },
+          endTime: { gt: start },
+          status: { notIn: ['CANCELLED', 'NO_SHOW'] },
+          ...(doctorId ? { doctorId } : {}),
+          ...(roomId ? { roomId } : {}),
+        },
+      });
+
+      const createData: any = {
         tenantId,
-        startTime: { lt: end },
-        endTime: { gt: start },
-        status: { notIn: ['CANCELLED', 'NO_SHOW'] },
-        ...(doctorId ? { doctorId } : {}),
-        ...(roomId ? { roomId } : {}),
-      },
+        patientId,
+        startTime: start,
+        endTime: end,
+        status: 'SCHEDULED',
+      };
+      if (doctorId) createData.doctorId = doctorId;
+      if (roomId) createData.roomId = roomId;
+
+      const reasons: string[] = [];
+      if (conflict) {
+        if (doctorId && conflict.doctorId === doctorId) {
+          reasons.push('El doctor ya tiene una cita en este horario');
+        }
+        if (roomId && conflict.roomId === roomId) {
+          reasons.push('La sala ya está ocupada en este horario');
+        }
+        if (reasons.length === 0) {
+          reasons.push('Posible conflicto de horario detectado');
+        }
+        createData.aiConflictScore = 0.8;
+        createData.aiAlertReason = reasons.join('. ');
+      }
+
+      const newAppointment = await tx.appointment.create({
+        data: createData,
+        include: {
+          patient: { select: { fullName: true, email: true } },
+        },
+      });
+
+      return { newAppointment, conflict };
     });
 
-    const createData: any = {
-      tenantId,
-      patientId,
-      startTime: start,
-      endTime: end,
-      status: 'SCHEDULED',
-    };
-    if (doctorId) createData.doctorId = doctorId;
-    if (roomId) createData.roomId = roomId;
-
-    const reasons: string[] = [];
-    if (conflict) {
-      if (doctorId && conflict.doctorId === doctorId) {
-        reasons.push('El doctor ya tiene una cita en este horario');
-      }
-      if (roomId && conflict.roomId === roomId) {
-        reasons.push('La sala ya está ocupada en este horario');
-      }
-      if (reasons.length === 0) {
-        reasons.push('Posible conflicto de horario detectado');
-      }
-      createData.aiConflictScore = 0.8;
-      createData.aiAlertReason = reasons.join('. ');
-    }
-
-    const newAppointment = await prisma.appointment.create({
-      data: createData,
-      include: {
-        patient: { select: { fullName: true, email: true } },
-      },
-    });
-
-    const nA: any = newAppointment;
-    if (nA.patient?.email) {
+    if (newAppointment.patient?.email) {
       sendEmail({
-        to: nA.patient.email,
+        to: newAppointment.patient.email,
         subject: 'Cita confirmada — Nexora',
-        text: `Hola ${nA.patient.fullName},\n\nTu cita ha sido confirmada para el ${start.toLocaleDateString('es-ES')} a las ${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}.\n\n— Nexora`,
-        html: `<p>Hola <strong>${nA.patient.fullName}</strong>,</p><p>Tu cita ha sido confirmada para el <strong>${start.toLocaleDateString('es-ES')}</strong> a las <strong>${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</strong>.</p><p>— Nexora</p>`,
+        text: `Hola ${newAppointment.patient.fullName},\n\nTu cita ha sido confirmada para el ${start.toLocaleDateString('es-ES')} a las ${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}.\n\n— Nexora`,
+        html: `<p>Hola <strong>${newAppointment.patient.fullName}</strong>,</p><p>Tu cita ha sido confirmada para el <strong>${start.toLocaleDateString('es-ES')}</strong> a las <strong>${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</strong>.</p><p>— Nexora</p>`,
       }).catch(err => logger.error({ error: err }, 'Failed to send confirmation email'));
     }
 

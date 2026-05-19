@@ -19,8 +19,8 @@ export default function LoginPage() {
   });
 
   const handleAuthSuccess = (data: any) => {
-    setTokens(data.accessToken, data.refreshToken);
-    localStorage.setItem('user_info', JSON.stringify(data.user));
+    setTokens(data.accessToken);
+    if (data.user) localStorage.setItem('user_info', JSON.stringify(data.user));
     navigate('/tenants');
   };
 

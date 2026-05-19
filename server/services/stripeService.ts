@@ -10,12 +10,26 @@ export function getStripe(): Stripe {
       logger.warn('STRIPE_SECRET_KEY environment variable is missing.');
     }
     stripeClient = new Stripe(key || '', {
-      apiVersion: '2025-01-27.acacia' as any,
       maxNetworkRetries: 3,
       timeout: 30000,
     });
   }
   return stripeClient;
+}
+
+export function validateStripePrices(): string[] {
+  const warnings: string[] = [];
+  const plans = ['STARTER', 'PRO', 'PREMIUM'] as const;
+  for (const plan of plans) {
+    const monthKey = `STRIPE_PRICE_${plan}`;
+    const yearKey = `STRIPE_PRICE_${plan}_YEAR`;
+    const monthPrice = process.env[monthKey];
+    const yearPrice = process.env[yearKey];
+    if (monthPrice && yearPrice && monthPrice === yearPrice) {
+      warnings.push(`${monthKey} y ${yearKey} tienen el mismo ID. Crea precios anuales separados en Stripe.`);
+    }
+  }
+  return warnings;
 }
 
 export type BillingInterval = 'month' | 'year';

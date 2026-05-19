@@ -14,7 +14,7 @@ treatmentRouter.get('/', async (req, res) => {
       orderBy: { name: 'asc' },
       select: { id: true, name: true, description: true, category: true, duration: true, price: true, tenantId: true },
     });
-    res.json(treatments);
+    res.json(treatments.map(t => ({ ...t, price: t.price / 100 })));
   } catch (error: any) {
     logger.error({ error }, 'Failed to fetch treatments');
     res.status(500).json({ error: 'Failed to fetch treatments' });
@@ -28,7 +28,7 @@ treatmentRouter.post('/', async (req, res) => {
     if (!name) return res.status(400).json({ error: 'Name is required' });
 
     const treatment = await prisma.treatment.create({
-      data: { tenantId, name, description, category: category || 'General', duration: duration || 30, price: price || 0 },
+      data: { tenantId, name, description, category: category || 'General', duration: duration || 30, price: price ? Math.round(parseFloat(price) * 100) : 0 },
     });
 
     res.status(201).json(treatment);
@@ -45,10 +45,10 @@ treatmentRouter.put('/:id', async (req, res) => {
 
     const updated = await prisma.treatment.update({
       where: { id, tenantId: req.user!.tenantId! },
-      data: { name, description, category, duration, price },
+      data: { name, description, category, duration, price: price ? Math.round(parseFloat(price) * 100) : 0 },
     });
 
-    res.json(updated);
+    res.json({ ...updated, price: updated.price / 100 });
   } catch (error) {
     logger.error({ error }, 'Failed to update treatment');
     res.status(500).json({ error: 'Failed to update treatment' });

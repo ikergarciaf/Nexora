@@ -23,7 +23,7 @@ aiRouter.post('/summarize', requireAuth, async (req, res) => {
     }
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3-flash-preview',
+      model: 'gemini-2.5-pro',
       contents: `Eres un asistente clínico experto. Estructura las siguientes notas médicas en un formato profesional y accionable (estilo SOAP si es posible). Responde SIEMPRE en Español.\n\nNotas: ${notes}`,
     });
 
@@ -61,7 +61,7 @@ aiRouter.post('/whatsapp-draft', requireAuth, async (req, res) => {
     Objetivo: ${goalPrompts[goal] || goalPrompts.reminder}
     Máximo 250 caracteres, tono profesional pero cercano.`;
 
-    const response = await ai.models.generateContent({ model: 'gemini-3-flash-preview', contents: prompt });
+    const response = await ai.models.generateContent({ model: 'gemini-2.5-pro', contents: prompt });
     res.json({ result: response.text?.replace(/"/g, '').trim() || '' });
   } catch (error) {
     logger.error({ error }, 'AI WhatsApp draft error');
@@ -81,7 +81,7 @@ aiRouter.post('/no-show-risk', requireAuth, async (req, res) => {
     const prompt = `Basado en las siguientes etiquetas de historial de paciente, predice la probabilidad de inasistencia. Responde en Español.\nEtiquetas: ${(tags || []).join(', ')}`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3-flash-preview',
+      model: 'gemini-2.5-pro',
       contents: prompt,
       config: {
         responseMimeType: 'application/json',
@@ -120,7 +120,7 @@ aiRouter.post('/chat', requireAuth, async (req, res) => {
     MENSAJE: "${message}"
     Responde en español, máximo 2 frases. Si el paciente quiere agendar, termina con [ACTION:BOOK:FECHA:DESCRIPCION].`;
 
-    const response = await ai.models.generateContent({ model: 'gemini-3-flash-preview', contents: prompt });
+    const response = await ai.models.generateContent({ model: 'gemini-2.5-pro', contents: prompt });
     res.json({ result: response.text || 'Lo siento, no he podido procesar tu solicitud.' });
   } catch (error) {
     logger.error({ error }, 'AI chat error');

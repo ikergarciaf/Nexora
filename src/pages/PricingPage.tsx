@@ -183,9 +183,21 @@ export default function PricingPage() {
                     <h3 className="text-lg font-semibold text-slate-900">{plan.name}</h3>
                   </div>
                   <p className="text-[13.5px] text-slate-500">{plan.desc}</p>
-                  <div className="mt-5 flex items-baseline gap-1.5">
-                    <span className="text-4xl font-semibold tracking-tight text-slate-900">{billing === 'monthly' ? plan.monthly : plan.yearly}€</span>
-                    <span className="text-[13px] text-slate-500">/mes</span>
+                  <div className="mt-5">
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-4xl font-semibold tracking-tight text-slate-900">{billing === 'monthly' ? plan.monthly : plan.yearly}€</span>
+                      <span className="text-[13px] text-slate-500">/mes</span>
+                    </div>
+                    {billing === 'yearly' && (
+                      <div className="mt-1 text-[13px] text-slate-400">
+                        {plan.yearly * 12}€/año
+                        {plan.monthly > plan.yearly && (
+                          <span className="ml-1.5 text-emerald-600 font-medium">
+                            (ahorras {plan.monthly - plan.yearly}€/mes)
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <div className="mt-6 flex flex-col gap-2">
                     <button onClick={() => handleBuy(plan.name)} disabled={loading !== null}

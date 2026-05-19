@@ -1,10 +1,19 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import prisma from '../db.ts';
 import logger from '../services/logger.ts';
 
 export const aiReceptionistRouter = Router();
 
-aiReceptionistRouter.post('/interpret', async (req, res) => {
+const receptionistLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  message: { error: 'Demasiadas solicitudes. Inténtalo de nuevo en 1 minuto.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+aiReceptionistRouter.post('/interpret', receptionistLimiter, async (req, res) => {
   try {
     const { message, tenantId } = req.body;
     if (!message || !tenantId) return res.status(400).json({ error: 'Faltan datos' });

@@ -16,6 +16,7 @@ import rateLimit from "express-rate-limit";
 import logger from "./server/services/logger.ts";
 import prisma from "./server/db.ts";
 import { requireAuth, csrfProtection } from "./server/middlewares/auth.ts";
+import { validateStripePrices } from "./server/services/stripeService.ts";
 import "dotenv/config";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -26,6 +27,16 @@ function validateEnvironment(): string[] {
   const missing = required.filter(key => !process.env[key]);
   if (!process.env.DATABASE_URL_DIRECT) {
     logger.warn('DATABASE_URL_DIRECT not set — run prisma db push manually to sync schema');
+  }
+  if (!process.env.STRIPE_SECRET_KEY) {
+    logger.warn('STRIPE_SECRET_KEY not set — payments will not work');
+  }
+  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    logger.warn('SMTP not fully configured — emails will not be sent');
+  }
+  const stripeWarnings = validateStripePrices();
+  for (const warning of stripeWarnings) {
+    logger.warn(warning);
   }
   return missing;
 }

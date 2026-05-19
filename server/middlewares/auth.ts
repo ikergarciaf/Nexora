@@ -13,6 +13,7 @@ const ACCESS_TOKEN_EXPIRY = '15m';
 const REFRESH_TOKEN_EXPIRY = '7d';
 const CSRF_TOKEN_BYTES = 32;
 const CSRF_COOKIE = 'nexora_csrf';
+const REFRESH_COOKIE = 'nexora_refresh';
 
 declare global {
   namespace Express {
@@ -43,6 +44,25 @@ export function generateCsrfToken(): string {
   return crypto.randomBytes(CSRF_TOKEN_BYTES).toString('hex');
 }
 
+export function setRefreshTokenCookie(res: Response, refreshToken: string): void {
+  res.cookie(REFRESH_COOKIE, refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    path: '/api/auth/refresh',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  });
+}
+
+export function clearRefreshTokenCookie(res: Response): void {
+  res.clearCookie(REFRESH_COOKIE, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    path: '/api/auth/refresh',
+  });
+}
+
 export const csrfProtection = (req: Request, res: Response, next: NextFunction): void => {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
     next();
@@ -68,6 +88,17 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
     const token = authHeader.split(' ')[1];
 
     const decoded = jwt.verify(token, JWT_SECRET) as { id: string; isSuperAdmin: boolean };
+
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.id },
+      select: { isActive: true },
+    });
+
+    if (!user || !user.isActive) {
+      res.status(401).json({ error: 'Usuario desactivado o no encontrado' });
+      return;
+    }
+
     const requestedTenantId = req.headers['x-tenant-id'] as string;
 
     let tenantId: string | null = null;
@@ -127,7 +158,7 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
 
 export const requireRefreshAuth = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { refreshToken } = req.body;
+    const refreshToken = req.cookies?.[REFRESH_COOKIE];
     if (!refreshToken) {
       res.status(401).json({ error: 'Refresh token required' });
       return;

@@ -6,44 +6,34 @@ function getToken(): string {
   try { return localStorage.getItem('clinic_token') || ''; } catch { return ''; }
 }
 
-function getRefreshToken(): string {
-  try { return localStorage.getItem('clinic_refresh_token') || ''; } catch { return ''; }
-}
-
 function getTenantId(): string {
   try { return localStorage.getItem('active_tenant_id') || ''; } catch { return ''; }
 }
 
-function setTokens(accessToken: string, refreshToken?: string): void {
+function setTokens(accessToken: string): void {
   try {
     localStorage.setItem('clinic_token', accessToken);
-    if (refreshToken) localStorage.setItem('clinic_refresh_token', refreshToken);
   } catch {}
 }
 
 function clearTokens(): void {
   try {
     localStorage.removeItem('clinic_token');
-    localStorage.removeItem('clinic_refresh_token');
   } catch {}
 }
 
 async function attemptTokenRefresh(): Promise<boolean> {
-  const refreshToken = getRefreshToken();
-  if (!refreshToken) return false;
-
   try {
     const res = await fetch('/api/auth/refresh', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
     });
     if (!res.ok) {
       clearTokens();
       return false;
     }
     const data = await res.json();
-    setTokens(data.accessToken, data.refreshToken);
+    setTokens(data.accessToken);
     return true;
   } catch {
     clearTokens();
@@ -166,4 +156,4 @@ export function apiHeaders() {
   return buildHeaders();
 }
 
-export { setTokens, clearTokens, getToken, getRefreshToken };
+export { setTokens, clearTokens, getToken };

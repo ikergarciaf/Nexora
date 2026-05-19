@@ -34,7 +34,7 @@ invoiceRouter.get('/', async (req, res) => {
       number: inv.number || `#INV-${inv.id.slice(0, 8)}`,
       date: new Date(inv.issuedDate).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }),
       client: inv.patient?.fullName || 'Desconocido',
-      amount: inv.amount,
+      amount: inv.amount / 100,
       currency: inv.currency,
       status: inv.status,
       description: inv.description || '',
@@ -60,7 +60,7 @@ invoiceRouter.post('/', async (req, res) => {
         tenantId,
         patientId,
         number: invNumber,
-        amount,
+        amount: amount ? Math.round(parseFloat(amount) * 100) : 0,
         description: description || '',
         currency: 'EUR',
         status: 'PENDING',
@@ -68,7 +68,7 @@ invoiceRouter.post('/', async (req, res) => {
       },
     });
 
-    res.status(201).json(invoice);
+    res.status(201).json({ ...invoice, amount: invoice.amount / 100 });
   } catch (error) {
     logger.error({ error }, 'Failed to create invoice');
     res.status(500).json({ error: 'Failed to create invoice' });
@@ -93,11 +93,12 @@ invoiceRouter.put('/:id/status', async (req, res) => {
     });
 
     if (status === 'PAID' && updated.patient?.email) {
+      const amountEur = updated.amount / 100;
       sendEmail({
         to: updated.patient.email,
         subject: 'Factura pagada — Nexora',
-        text: `Hola ${updated.patient.fullName},\n\nTu factura ${updated.number || ''} por ${updated.amount}€ ha sido pagada correctamente.\n\nGracias por tu confianza.\n— Nexora`,
-        html: `<p>Hola <strong>${updated.patient.fullName}</strong>,</p><p>Tu factura <strong>${updated.number || ''}</strong> por <strong>${updated.amount}€</strong> ha sido pagada correctamente.</p><p>Gracias por tu confianza.</p><p>— Nexora</p>`,
+        text: `Hola ${updated.patient.fullName},\n\nTu factura ${updated.number || ''} por ${amountEur}€ ha sido pagada correctamente.\n\nGracias por tu confianza.\n— Nexora`,
+        html: `<p>Hola <strong>${updated.patient.fullName}</strong>,</p><p>Tu factura <strong>${updated.number || ''}</strong> por <strong>${amountEur}€</strong> ha sido pagada correctamente.</p><p>Gracias por tu confianza.</p><p>— Nexora</p>`,
       });
     }
 
@@ -129,7 +130,7 @@ invoiceRouter.get('/stats', async (req, res) => {
       prisma.invoice.count({ where: { tenantId, status: 'PAID', issuedDate: { gte: thirtyDaysAgo } } }),
     ]);
 
-    const data = { monthlyRevenue: monthlyInvoices._sum.amount || 0, pendingCount, paidCount };
+    const data = { monthlyRevenue: (monthlyInvoices._sum.amount || 0) / 100, pendingCount, paidCount };
     invoiceStatsCache.set(tenantId, { data, expiry: Date.now() + INVOICE_CACHE_TTL });
     res.json(data);
   } catch (error) {

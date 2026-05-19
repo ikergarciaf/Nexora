@@ -114,11 +114,6 @@ billingRouter.post('/checkout', validate(checkoutSchema), async (req, res) => {
       idempotencyKey,
     });
 
-    await prisma.tenant.update({
-      where: { id: tenantId },
-      data: { subscriptionPlan: planKey },
-    });
-
     res.json({ url: session.url });
   } catch (error) {
     logger.error({ error }, 'Stripe checkout error');

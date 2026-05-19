@@ -1,11 +1,21 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import prisma from '../db.ts';
 import logger from '../services/logger.ts';
+import { requireAuth } from '../middlewares/auth.ts';
 
 const router = Router();
 
+const webhookLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  message: { error: 'Demasiadas solicitudes. Inténtalo de nuevo en 1 minuto.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // This simulates a webhook that WhatsApp would hit when a user sends a message
-router.post('/webhook', async (req, res) => {
+router.post('/webhook', webhookLimiter, async (req, res) => {
   try {
     const { fromPhone, message: _message, clinicSlug } = req.body;
 
@@ -69,7 +79,7 @@ router.post('/webhook', async (req, res) => {
 });
 
 // New endpoint to actually create the booking after AI confirmation on frontend
-router.post('/book-from-chat', async (req, res) => {
+router.post('/book-from-chat', requireAuth, async (req, res) => {
   try {
     const { clinicId, patientId, date, description } = req.body;
     
