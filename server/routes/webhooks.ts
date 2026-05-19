@@ -43,7 +43,7 @@ webhookRouter.post('/stripe', raw({ type: 'application/json' }), async (req, res
     event = stripe.webhooks.constructEvent(req.body, sig as string, webhookSecret);
   } catch (err: any) {
     logger.error({ error: err.message }, 'Webhook signature verification failed');
-    return res.status(400).send(`Webhook Error: ${err.message}`);
+    return res.status(400).send(`Error de webhook: ${err.message}`);
   }
 
   if (await isEventProcessed(event.id)) {
@@ -252,6 +252,6 @@ webhookRouter.post('/stripe', raw({ type: 'application/json' }), async (req, res
     res.json({ received: true });
   } catch (dbError) {
     logger.error({ error: dbError, eventId: event.id, type: event.type }, 'Webhook DB sync error');
-    res.status(500).send('Internal synchronization error');
+    res.status(500).send('Error interno de sincronización');
   }
 });

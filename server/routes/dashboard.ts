@@ -96,6 +96,6 @@ dashboardRouter.get('/stats', async (req, res) => {
     res.json(data);
   } catch (error) {
     logger.error({ error }, 'Dashboard stats error');
-    res.status(500).json({ error: 'Failed to retrieve dashboard stats' });
+    res.status(500).json({ error: 'Error al obtener estadísticas del dashboard' });
   }
 });

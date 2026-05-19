@@ -168,7 +168,7 @@ billingRouter.get('/subscription', async (req, res) => {
         stripePriceId: true,
       },
     });
-    if (!tenant) return res.status(404).json({ error: 'Tenant not found' });
+    if (!tenant) return res.status(404).json({ error: 'Clínica no encontrada' });
 
     res.json(tenant);
   } catch (error) {

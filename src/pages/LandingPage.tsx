@@ -819,7 +819,7 @@ export default function LandingPage() {
                 Reservar demo <ArrowRight className="w-4 h-4" />
               </button>
               <a
-                href="https://wa.me/34000000000?text=Hola%2C%20quiero%20m%C3%A1s%20info%20de%20Nexora"
+                href="https://wa.me/${import.meta.env.VITE_WHATSAPP_NUMBER || '34000000000'}?text=Hola%2C%20quiero%20m%C3%A1s%20info%20de%20Nexora"
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-white text-slate-700 text-[14px] font-medium ring-1 ring-slate-200 hover:ring-slate-300 transition-colors"
@@ -972,7 +972,7 @@ function FloatingContact() {
           </div>
           <div className="space-y-2">
             <a
-              href="https://wa.me/34000000000?text=Hola%2C%20quiero%20m%C3%A1s%20info%20de%20Nexora"
+              href="https://wa.me/${import.meta.env.VITE_WHATSAPP_NUMBER || '34000000000'}?text=Hola%2C%20quiero%20m%C3%A1s%20info%20de%20Nexora"
               target="_blank"
               rel="noreferrer"
               className="flex items-center justify-between gap-3 p-2.5 rounded-lg ring-1 ring-slate-200 hover:bg-slate-50 transition-colors"

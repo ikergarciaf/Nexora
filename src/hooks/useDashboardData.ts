@@ -35,12 +35,14 @@ export function useDashboardData() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [tenantConfig, setTenantConfig] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
+    setError(null);
     try {
       const token = localStorage.getItem('clinic_token');
-      if (!token) return;
+      if (!token) { setIsLoading(false); return; }
 
       const [patientsRes, appointmentsRes, statsRes, configRes] = await Promise.all([
         api.get<any>('/api/patients'),
@@ -53,8 +55,8 @@ export function useDashboardData() {
       if (appointmentsRes) setAppointments(Array.isArray(appointmentsRes) ? appointmentsRes : appointmentsRes.data || []);
       if (statsRes) setStats(statsRes);
       if (configRes) setTenantConfig(configRes);
-    } catch (error) {
-      console.error('Failed to load dashboard data:', error);
+    } catch (error: any) {
+      setError(error?.message || 'Error al cargar los datos del dashboard');
     } finally {
       setIsLoading(false);
     }
@@ -64,7 +66,7 @@ export function useDashboardData() {
     fetchData();
   }, [fetchData]);
 
-  return { patients, appointments, stats, tenantConfig, isLoading, refreshData: fetchData };
+  return { patients, appointments, stats, tenantConfig, isLoading, error, refreshData: fetchData };
 }
 
 export async function createPatientApi(data: { fullName: string, email?: string, phone?: string }): Promise<Patient | null> {

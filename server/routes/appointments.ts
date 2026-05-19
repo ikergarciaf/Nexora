@@ -51,7 +51,7 @@ appointmentRouter.get('/', async (req, res) => {
     res.json({ data: appointments, total, page, limit });
   } catch (error) {
     logger.error({ error }, 'Failed to fetch appointments');
-    res.status(500).json({ error: 'Failed to fetch appointments' });
+    res.status(500).json({ error: 'Error al obtener citas' });
   }
 });
 
@@ -125,7 +125,7 @@ appointmentRouter.post('/', validate(appointmentSchema), async (req, res) => {
     res.status(201).json(result);
   } catch (error: any) {
     logger.error({ error }, 'Failed to create appointment');
-    res.status(500).json({ error: 'Failed to create appointment.' });
+    res.status(500).json({ error: 'Error al crear cita' });
   }
 });
 
@@ -158,10 +158,10 @@ appointmentRouter.put('/:id', validate(appointmentUpdateSchema), async (req, res
     res.json(updated);
   } catch (error: any) {
     if (error.code === 'P2025') {
-      return res.status(404).json({ error: 'Appointment not found.' });
+      return res.status(404).json({ error: 'Cita no encontrada' });
     }
     logger.error({ error }, 'Failed to update appointment');
-    res.status(500).json({ error: 'Failed to update appointment.' });
+    res.status(500).json({ error: 'Error al actualizar cita' });
   }
 });
 
@@ -179,9 +179,9 @@ appointmentRouter.delete('/:id', async (req, res) => {
     res.json({ success: true });
   } catch (error: any) {
     if (error.code === 'P2025') {
-      return res.status(404).json({ error: 'Appointment not found.' });
+      return res.status(404).json({ error: 'Cita no encontrada' });
     }
     logger.error({ error }, 'Failed to delete appointment');
-    res.status(500).json({ error: 'Failed to delete appointment.' });
+    res.status(500).json({ error: 'Error al eliminar cita' });
   }
 });

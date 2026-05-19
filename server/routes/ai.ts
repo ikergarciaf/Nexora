@@ -26,7 +26,7 @@ function sanitizeAiInput(input: string): string {
 aiRouter.post('/summarize', requireAuth, async (req, res) => {
   try {
     const { notes } = req.body;
-    if (!notes) return res.status(400).json({ error: 'Notes are required' });
+    if (!notes) return res.status(400).json({ error: 'Las notas son requeridas' });
 
     const ai = getAI();
     if (!ai) {
@@ -43,14 +43,14 @@ aiRouter.post('/summarize', requireAuth, async (req, res) => {
     res.json({ result: response.text || 'Resumen no disponible.' });
   } catch (error) {
     logger.error({ error }, 'AI summarize error');
-    res.status(500).json({ error: 'AI processing failed' });
+    res.status(500).json({ error: 'Error al procesar con IA' });
   }
 });
 
 aiRouter.post('/whatsapp-draft', requireAuth, async (req, res) => {
   try {
     const { patientName, appointmentType, time, goal } = req.body;
-    if (!patientName || !goal) return res.status(400).json({ error: 'Missing required fields' });
+    if (!patientName || !goal) return res.status(400).json({ error: 'Campos requeridos faltantes' });
 
     const ai = getAI();
     if (!ai) {
@@ -82,7 +82,7 @@ aiRouter.post('/whatsapp-draft', requireAuth, async (req, res) => {
     res.json({ result: response.text?.replace(/"/g, '').trim() || '' });
   } catch (error) {
     logger.error({ error }, 'AI WhatsApp draft error');
-    res.status(500).json({ error: 'AI processing failed' });
+    res.status(500).json({ error: 'Error al procesar con IA' });
   }
 });
 
@@ -119,14 +119,14 @@ aiRouter.post('/no-show-risk', requireAuth, async (req, res) => {
     res.json({ riskLevel: parsed.riskLevel || 'MEDIO', score: parsed.score || 0.5, reason: parsed.reason || '' });
   } catch (error) {
     logger.error({ error }, 'AI no-show risk error');
-    res.status(500).json({ error: 'AI processing failed' });
+    res.status(500).json({ error: 'Error al procesar con IA' });
   }
 });
 
 aiRouter.post('/chat', requireAuth, async (req, res) => {
   try {
     const { message, context } = req.body;
-    if (!message) return res.status(400).json({ error: 'Message is required' });
+    if (!message) return res.status(400).json({ error: 'El mensaje es requerido' });
 
     const ai = getAI();
     if (!ai) {
@@ -145,6 +145,6 @@ aiRouter.post('/chat', requireAuth, async (req, res) => {
     res.json({ result: response.text || 'Lo siento, no he podido procesar tu solicitud.' });
   } catch (error) {
     logger.error({ error }, 'AI chat error');
-    res.status(500).json({ error: 'AI processing failed' });
+    res.status(500).json({ error: 'Error al procesar con IA' });
   }
 });

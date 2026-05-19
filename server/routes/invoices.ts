@@ -43,7 +43,7 @@ invoiceRouter.get('/', async (req, res) => {
     res.json({ data: mapped, total, page, limit });
   } catch (error) {
     logger.error({ error }, 'Failed to fetch invoices');
-    res.status(500).json({ error: 'Failed to fetch invoices' });
+    res.status(500).json({ error: 'Error al obtener facturas' });
   }
 });
 

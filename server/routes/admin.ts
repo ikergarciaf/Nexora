@@ -9,7 +9,7 @@ adminRouter.use(requireAuth);
 
 adminRouter.use(async (req, res, next) => {
   if (!req.user?.isSuperAdmin) {
-    return res.status(403).json({ error: 'Forbidden: superadmin only' });
+    return res.status(403).json({ error: 'Acceso denegado: solo administradores' });
   }
   next();
 });
@@ -39,7 +39,7 @@ adminRouter.get('/stats', async (_req, res) => {
     });
   } catch (error) {
     logger.error({ error }, 'Admin stats error');
-    res.status(500).json({ error: 'Failed to fetch stats' });
+    res.status(500).json({ error: 'Error al obtener estadísticas' });
   }
 });
 
@@ -82,7 +82,7 @@ adminRouter.get('/tenants', async (req, res) => {
     res.json({ data: mapped, total, page, limit });
   } catch (error) {
     logger.error({ error }, 'Admin tenants error');
-    res.status(500).json({ error: 'Failed to fetch tenants' });
+    res.status(500).json({ error: 'Error al obtener clínicas' });
   }
 });
 
@@ -121,7 +121,7 @@ adminRouter.get('/users', async (req, res) => {
     res.json({ data: mapped, total, page, limit });
   } catch (error) {
     logger.error({ error }, 'Admin users error');
-    res.status(500).json({ error: 'Failed to fetch users' });
+    res.status(500).json({ error: 'Error al obtener usuarios' });
   }
 });
 
@@ -129,7 +129,7 @@ adminRouter.put('/users/:id/toggle-active', async (req, res) => {
   try {
     const { id } = req.params;
     const user = await prisma.user.findUnique({ where: { id } });
-    if (!user) return res.status(404).json({ error: 'User not found' });
+    if (!user) return res.status(404).json({ error: 'Usuario no encontrado' });
 
     const updated = await prisma.user.update({
       where: { id },
@@ -139,7 +139,7 @@ adminRouter.put('/users/:id/toggle-active', async (req, res) => {
     res.json({ id: updated.id, isActive: updated.isActive });
   } catch (error) {
     logger.error({ error }, 'Admin toggle user error');
-    res.status(500).json({ error: 'Failed to toggle user' });
+    res.status(500).json({ error: 'Error al cambiar estado del usuario' });
   }
 });
 
@@ -147,7 +147,7 @@ adminRouter.put('/tenants/:id/plan', async (req, res) => {
   try {
     const { id } = req.params;
     const { plan, status } = req.body;
-    if (!plan && !status) return res.status(400).json({ error: 'Plan or status required' });
+    if (!plan && !status) return res.status(400).json({ error: 'Plan o estado requerido' });
 
     const data: any = {};
     if (plan) data.subscriptionPlan = plan;
@@ -157,7 +157,7 @@ adminRouter.put('/tenants/:id/plan', async (req, res) => {
     res.json(updated);
   } catch (error) {
     logger.error({ error }, 'Admin update plan error');
-    res.status(500).json({ error: 'Failed to update plan' });
+    res.status(500).json({ error: 'Error al actualizar plan' });
   }
 });
 adminRouter.get('/recent-activity', async (_req, res) => {

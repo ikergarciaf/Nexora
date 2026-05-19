@@ -1,7 +1,8 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
-import { Users, Package, CreditCard, FileText, BarChart, Brain, Calendar, ChevronDown, Plus, Settings, Grid, Info, X, Loader2 } from 'lucide-react';
+import { useMemo } from 'react';
+import { Users, Package, CreditCard, FileText, Brain, Calendar, ChevronDown, Plus, Settings, Grid, Info, X, Loader2, BarChart } from 'lucide-react';
 import { useDashboardData } from '../../hooks/useDashboardData';
 import { DashboardViewProps } from './types';
+import Dropdown, { DropdownItem } from '../../components/Dropdown';
 
 interface HomeViewProps extends DashboardViewProps {
   clinicConfig: any;
@@ -15,28 +16,13 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
     { id: 'tratamientos', label: 'Nuevo servicio', icon: Package, color: 'bg-amber-500', desc: 'Añadir un tratamiento o servicio' },
     { id: 'facturación', label: 'Nueva factura', icon: FileText, color: 'bg-purple-500', desc: 'Crear una factura para un paciente' },
   ];
-  const { stats, appointments, patients } = useDashboardData();
+  const { stats, appointments, patients, isLoading, error } = useDashboardData();
 
   const [activePeriod, setActivePeriod] = useState('Mensual');
-  const [isPeriodMenuOpen, setIsPeriodMenuOpen] = useState(false);
   const [activeResumenPeriod, setActiveResumenPeriod] = useState('Últimos 7 días');
-  const [isResumenPeriodMenuOpen, setIsResumenPeriodMenuOpen] = useState(false);
-  const [isPatientsMenuOpen, setIsPatientsMenuOpen] = useState(false);
   const [activeDiarioPeriod, setActiveDiarioPeriod] = useState('Diario');
-  const [isDiarioMenuOpen, setIsDiarioMenuOpen] = useState(false);
-  const [isCompareMenuOpen, setIsCompareMenuOpen] = useState(false);
   const [activePrevPeriod, setActivePrevPeriod] = useState('Período anterior');
-  const [isPrevPeriodMenuOpen, setIsPrevPeriodMenuOpen] = useState(false);
   const [isCompareActive, setIsCompareActive] = useState(false);
-  const [isToolbarAddOpen, setIsToolbarAddOpen] = useState(false);
-
-  const periodMenuRef = useRef<HTMLDivElement>(null);
-  const resumenPeriodMenuRef = useRef<HTMLDivElement>(null);
-  const patientsMenuRef = useRef<HTMLDivElement>(null);
-  const diarioMenuRef = useRef<HTMLDivElement>(null);
-  const compareMenuRef = useRef<HTMLDivElement>(null);
-  const prevPeriodMenuRef = useRef<HTMLDivElement>(null);
-  const toolbarAddRef = useRef<HTMLDivElement>(null);
 
   const reactivationCandidates = useMemo(() => {
     const now = new Date();
@@ -49,24 +35,29 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
     });
   }, [patients]);
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (periodMenuRef.current && !periodMenuRef.current.contains(event.target as Node)) setIsPeriodMenuOpen(false);
-      if (resumenPeriodMenuRef.current && !resumenPeriodMenuRef.current.contains(event.target as Node)) setIsResumenPeriodMenuOpen(false);
-      if (patientsMenuRef.current && !patientsMenuRef.current.contains(event.target as Node)) setIsPatientsMenuOpen(false);
-      if (diarioMenuRef.current && !diarioMenuRef.current.contains(event.target as Node)) setIsDiarioMenuOpen(false);
-      if (compareMenuRef.current && !compareMenuRef.current.contains(event.target as Node)) setIsCompareMenuOpen(false);
-      if (prevPeriodMenuRef.current && !prevPeriodMenuRef.current.contains(event.target as Node)) setIsPrevPeriodMenuOpen(false);
-      if (toolbarAddRef.current && !toolbarAddRef.current.contains(event.target as Node)) setIsToolbarAddOpen(false);
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  const [isToolbarAddOpen, setIsToolbarAddOpen] = useState(false);
 
   const formatCurrency = (val: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(val);
 
+  if (isLoading) {
+    return (
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 pb-24 flex items-center justify-center min-h-[60vh]">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="w-8 h-8 animate-spin text-[#5469d4]" />
+          <span className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Cargando datos...</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 pb-24">
+      {error && (
+        <div className={`mb-4 p-3 rounded-lg border text-sm flex items-center gap-2 ${isDarkMode ? 'bg-red-900/20 border-red-800 text-red-300' : 'bg-red-50 border-red-200 text-red-700'}`}>
+          <span className="font-medium">Error:</span> {error}
+          <button onClick={() => window.location.reload()} className="ml-auto underline hover:no-underline">Reintentar</button>
+        </div>
+      )}
       {/* HOY Section */}
       <div className="mt-4 mb-10">
         <h1 className={`text-[28px] font-bold tracking-tight mb-6 transition-colors ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Hoy</h1>
@@ -119,42 +110,30 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
           {/* Left Col */}
           <div className={`flex flex-col border-b pb-4 mb-4 md:border-b-0 md:pb-0 md:mb-0 transition-colors ${isDarkMode ? 'border-gray-800' : 'border-[#e3e8ee]'}`}>
             <div className="flex items-start gap-12">
-              <div ref={periodMenuRef} className="relative">
-                <button
-                  onClick={() => setIsPeriodMenuOpen(!isPeriodMenuOpen)}
-                  className={`flex items-center gap-1 text-[13px] font-medium mb-1 transition-colors ${isDarkMode ? 'text-gray-400 hover:text-white' : 'text-[#425466] hover:text-[#1a1f36]'}`}
-                >
-                  Ingresos ({activePeriod}) <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isPeriodMenuOpen ? 'rotate-180' : ''}`} />
-                </button>
-                {isPeriodMenuOpen && (
-                  <div className={`absolute top-full left-0 mt-1 w-32 rounded-md shadow-lg border z-50 py-1 transition-all animate-in fade-in zoom-in-95 ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
-                    {['Diario', 'Semanal', 'Mensual', 'Anual'].map(p => (
-                      <button key={p} onClick={() => { setActivePeriod(p); setIsPeriodMenuOpen(false); }} className={`w-full text-left px-4 py-1.5 text-[13px] ${isDarkMode ? 'text-gray-300 hover:bg-[#334155] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`}>
-                        {p}
-                      </button>
-                    ))}
-                  </div>
-                )}
+              <div className="relative">
+                <Dropdown label={
+                  <button className={`flex items-center gap-1 text-[13px] font-medium mb-1 transition-colors ${isDarkMode ? 'text-gray-400 hover:text-white' : 'text-[#425466] hover:text-[#1a1f36]'}`}>
+                    Ingresos ({activePeriod}) <ChevronDown className="w-3.5 h-3.5" />
+                  </button>
+                }>
+                  {['Diario', 'Semanal', 'Mensual', 'Anual'].map(p => (
+                    <DropdownItem key={p} onClick={() => setActivePeriod(p)}>{p}</DropdownItem>
+                  ))}
+                </Dropdown>
                 <div className={`text-[20px] font-medium mt-1 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{formatCurrency(stats?.monthlyRevenue || 0)}</div>
                 <div className={`text-[12px] mt-1 ${isDarkMode ? 'text-gray-500' : 'text-[#8792a2]'}`}>{new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</div>
               </div>
-              <div ref={patientsMenuRef} className="relative">
-                <button
-                  onClick={() => setIsPatientsMenuOpen(!isPatientsMenuOpen)}
-                  className={`flex items-center gap-1 text-[13px] font-medium mb-1 transition-colors ${isDarkMode ? 'text-gray-400 hover:text-white' : 'text-[#425466] hover:text-[#1a1f36]'}`}
-                >
-                  Pacientes <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isPatientsMenuOpen ? 'rotate-180' : ''}`} />
-                </button>
-                {isPatientsMenuOpen && (
-                  <div className={`absolute top-full left-0 mt-1 w-40 rounded-md shadow-lg border z-50 py-1 transition-all animate-in fade-in zoom-in-95 ${isDarkMode ? 'bg-[#1f2937] border-[#374151]' : 'bg-white border-[#e3e8ee]'}`}>
-                    <div className={`px-4 py-2 text-[11px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-gray-500' : 'text-[#8792a2]'}`}>Filtros rápidos</div>
-                    {['Activos', 'Inactivos', 'Nuevos este mes', 'Con cita hoy'].map(f => (
-                      <button key={f} onClick={() => setIsPatientsMenuOpen(false)} className={`w-full text-left px-4 py-1.5 text-[13px] ${isDarkMode ? 'text-gray-300 hover:bg-[#374151] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`}>
-                        {f}
-                      </button>
-                    ))}
-                  </div>
-                )}
+              <div className="relative">
+                <Dropdown label={
+                  <button className={`flex items-center gap-1 text-[13px] font-medium mb-1 transition-colors ${isDarkMode ? 'text-gray-400 hover:text-white' : 'text-[#425466] hover:text-[#1a1f36]'}`}>
+                    Pacientes <ChevronDown className="w-3.5 h-3.5" />
+                  </button>
+                }>
+                  <div className={`px-4 py-2 text-[11px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-gray-500' : 'text-[#8792a2]'}`}>Filtros rápidos</div>
+                  {['Activos', 'Inactivos', 'Nuevos este mes', 'Con cita hoy'].map(f => (
+                    <DropdownItem key={f}>{f}</DropdownItem>
+                  ))}
+                </Dropdown>
                 <div className={`text-[14px] mt-1 ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>{stats?.activePatients || 0} activos</div>
               </div>
             </div>
@@ -200,102 +179,60 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
         <div className={`flex flex-wrap items-center justify-between gap-4 border-b pb-4 mb-6 transition-colors ${isDarkMode ? 'border-[#1f2937]' : 'border-[#e3e8ee]'}`}>
           <div className="flex items-center gap-2">
             <span className={`text-[13px] font-medium mr-1 ${isDarkMode ? 'text-gray-500' : 'text-[#4f566b]'}`}>Intervalo de fechas</span>
-            <div ref={resumenPeriodMenuRef} className="relative">
-              <button
-                onClick={() => setIsResumenPeriodMenuOpen(!isResumenPeriodMenuOpen)}
-                className={`flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-semibold text-[#5469d4] bg-transparent rounded border border-transparent transition-colors dark:text-[#a5b4fc] ${isDarkMode ? 'hover:text-[#818cf8]' : 'hover:text-[#1a1f36]'}`}
-              >
-                {activeResumenPeriod} <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isResumenPeriodMenuOpen ? 'rotate-180' : ''}`} />
+            <Dropdown label={
+              <button className={`flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-semibold text-[#5469d4] ${isDarkMode ? 'hover:text-[#818cf8]' : 'hover:text-[#1a1f36]'}`}>
+                {activeResumenPeriod} <ChevronDown className="w-3.5 h-3.5" />
               </button>
-              {isResumenPeriodMenuOpen && (
-                <div className={`absolute top-full left-0 mt-2 w-48 rounded-md shadow-lg border z-50 py-1 transition-all animate-in fade-in zoom-in-95 ${isDarkMode ? 'bg-[#1f2937] border-[#374151]' : 'bg-white border-[#e3e8ee]'}`}>
-                  {['Hoy', 'Últimos 7 días', 'Este mes', 'Este año', 'Período personalizado'].map(p => (
-                    <button key={p} onClick={() => { setActiveResumenPeriod(p); setIsResumenPeriodMenuOpen(false); }} className={`w-full text-left px-4 py-1.5 text-[13px] ${isDarkMode ? 'text-gray-300 hover:bg-[#374151] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`}>
-                      {p}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            }>
+              {['Hoy', 'Últimos 7 días', 'Este mes', 'Este año', 'Período personalizado'].map(p => (
+                <DropdownItem key={p} onClick={() => setActiveResumenPeriod(p)}>{p}</DropdownItem>
+              ))}
+            </Dropdown>
 
-            <div ref={diarioMenuRef} className="relative">
-              <button
-                onClick={() => setIsDiarioMenuOpen(!isDiarioMenuOpen)}
-                className={`flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-semibold text-[#5469d4] bg-transparent rounded border border-transparent transition-colors dark:text-[#a5b4fc] ${isDarkMode ? 'hover:text-[#818cf8]' : 'hover:text-[#1a1f36]'}`}
-              >
-                {activeDiarioPeriod} <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isDiarioMenuOpen ? 'rotate-180' : ''}`} />
+            <Dropdown label={
+              <button className={`flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-semibold text-[#5469d4] ${isDarkMode ? 'hover:text-[#818cf8]' : 'hover:text-[#1a1f36]'}`}>
+                {activeDiarioPeriod} <ChevronDown className="w-3.5 h-3.5" />
               </button>
-              {isDiarioMenuOpen && (
-                <div className={`absolute top-full left-0 mt-2 w-32 rounded-md shadow-lg border z-50 py-1 transition-all animate-in fade-in zoom-in-95 ${isDarkMode ? 'bg-[#1f2937] border-[#374151]' : 'bg-white border-[#e3e8ee]'}`}>
-                  {['Resumen', 'Diario', 'Detallado'].map(p => (
-                    <button key={p} onClick={() => { setActiveDiarioPeriod(p); setIsDiarioMenuOpen(false); }} className={`w-full text-left px-4 py-1.5 text-[13px] ${isDarkMode ? 'text-gray-300 hover:bg-[#374151] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`}>
-                      {p}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            }>
+              {['Resumen', 'Diario', 'Detallado'].map(p => (
+                <DropdownItem key={p} onClick={() => setActiveDiarioPeriod(p)}>{p}</DropdownItem>
+              ))}
+            </Dropdown>
 
             <div className={`h-4 w-px mx-1 transition-colors ${isDarkMode ? 'bg-[#1f2937]' : 'bg-[#e3e8ee]'}`}></div>
 
-            <div ref={compareMenuRef} className="relative">
-              <button
-                onClick={() => setIsCompareMenuOpen(!isCompareMenuOpen)}
-                className={`flex items-center gap-1.5 px-2 py-1 text-[13px] font-medium transition-colors ${isDarkMode ? 'hover:text-gray-300' : 'hover:text-[#1a1f36]'} ${isCompareActive ? 'text-[#5469d4]' : (isDarkMode ? 'text-gray-500' : 'text-[#4f566b]')}`}
-              >
-                <X className={`w-3.5 h-3.5 transition-transform ${isCompareActive ? 'text-[#5469d4]' : 'text-[#8792a2] rotate-45'}`} />
+            <Dropdown label={
+              <button className={`flex items-center gap-1.5 px-2 py-1 text-[13px] font-medium ${isCompareActive ? 'text-[#5469d4]' : (isDarkMode ? 'text-gray-500' : 'text-[#4f566b]')}`}>
+                <X className={`w-3.5 h-3.5 ${isCompareActive ? 'text-[#5469d4]' : 'text-[#8792a2] rotate-45'}`} />
                 Compara
               </button>
-              {isCompareMenuOpen && (
-                <div className={`absolute top-full left-0 mt-2 w-48 rounded-md shadow-lg border z-50 py-1 transition-all animate-in fade-in zoom-in-95 ${isDarkMode ? 'bg-[#1f2937] border-[#374151]' : 'bg-white border-[#e3e8ee]'}`}>
-                  <button onClick={() => { setIsCompareActive(true); setIsCompareMenuOpen(false); }} className={`w-full text-left px-4 py-1.5 text-[13px] ${isDarkMode ? 'text-gray-300 hover:bg-[#374151] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`}>Activar comparación</button>
-                  <button onClick={() => { setIsCompareActive(false); setIsCompareMenuOpen(false); }} className={`w-full text-left px-4 py-1.5 text-[13px] ${isDarkMode ? 'text-gray-300 hover:bg-[#374151] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`}>Desactivar</button>
-                </div>
-              )}
-            </div>
+            }>
+              <DropdownItem onClick={() => setIsCompareActive(true)}>Activar comparación</DropdownItem>
+              <DropdownItem onClick={() => setIsCompareActive(false)}>Desactivar</DropdownItem>
+            </Dropdown>
 
-            <div ref={prevPeriodMenuRef} className="relative">
-              <button
-                onClick={() => setIsPrevPeriodMenuOpen(!isPrevPeriodMenuOpen)}
-                className={`flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-semibold text-[#5469d4] bg-transparent rounded border border-transparent transition-colors dark:text-[#a5b4fc] ${isDarkMode ? 'hover:text-[#818cf8]' : 'hover:text-[#1a1f36]'}`}
-              >
-                {activePrevPeriod} <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isPrevPeriodMenuOpen ? 'rotate-180' : ''}`} />
+            <Dropdown label={
+              <button className={`flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-semibold text-[#5469d4] ${isDarkMode ? 'hover:text-[#818cf8]' : 'hover:text-[#1a1f36]'}`}>
+                {activePrevPeriod} <ChevronDown className="w-3.5 h-3.5" />
               </button>
-              {isPrevPeriodMenuOpen && (
-                <div className={`absolute top-full left-0 mt-2 w-48 rounded-md shadow-lg border z-50 py-1 transition-all animate-in fade-in zoom-in-95 ${isDarkMode ? 'bg-[#1f2937] border-[#374151]' : 'bg-white border-[#e3e8ee]'}`}>
-                  {['Período anterior', 'Año anterior', 'Personalizado'].map(p => (
-                    <button key={p} onClick={() => { setActivePrevPeriod(p); setIsPrevPeriodMenuOpen(false); }} className={`w-full text-left px-4 py-1.5 text-[13px] ${isDarkMode ? 'text-gray-300 hover:bg-[#374151] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`}>
-                      {p}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            }>
+              {['Período anterior', 'Año anterior', 'Personalizado'].map(p => (
+                <DropdownItem key={p} onClick={() => setActivePrevPeriod(p)}>{p}</DropdownItem>
+              ))}
+            </Dropdown>
           </div>
 
           <div className="flex items-center gap-2">
-            <div ref={toolbarAddRef} className="relative">
-              <button
-                onClick={() => setIsToolbarAddOpen(!isToolbarAddOpen)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-bold transition-colors border rounded-[6px] shadow-sm ${isDarkMode ? 'bg-[#1f2937] border-[#374151] text-white hover:border-[#4b5563]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] hover:border-[#c1c9d2]'}`}
-              >
+            <Dropdown align="right" label={
+              <button className={`flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-bold border rounded-[6px] shadow-sm ${isDarkMode ? 'bg-[#1f2937] border-[#374151] text-white' : 'bg-white border-[#e3e8ee] text-[#1a1f36]'}`}>
                 <Plus className="w-3.5 h-3.5 text-[#5469d4]" /> Añadir
               </button>
-              {isToolbarAddOpen && (
-                <div className={`absolute top-full right-0 mt-2 w-48 rounded-lg shadow-xl border z-50 py-1 transition-all animate-in fade-in zoom-in-95 ${isDarkMode ? 'bg-[#1f2937] border-[#374151]' : 'bg-white border-[#e3e8ee]'}`}>
-                  <button onClick={() => { setIsToolbarAddOpen(false); onNavigate('pacientes'); }} className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 ${isDarkMode ? 'text-white hover:bg-[#374151]' : 'text-gray-700 hover:bg-gray-50'}`}>
-                    <Users className="w-4 h-4" /> Nuevo Paciente
-                  </button>
-                  <button onClick={() => { setIsToolbarAddOpen(false); onNavigate('agenda'); }} className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 ${isDarkMode ? 'text-white hover:bg-[#374151]' : 'text-gray-700 hover:bg-gray-50'}`}>
-                    <Grid className="w-4 h-4" /> Nueva Cita
-                  </button>
-                  <div className={`my-1 border-t ${isDarkMode ? 'border-[#374151]' : 'border-gray-100'}`}></div>
-                  <button onClick={() => { setIsToolbarAddOpen(false); onNavigate('tratamientos'); }} className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 ${isDarkMode ? 'text-white hover:bg-[#374151]' : 'text-gray-700 hover:bg-gray-50'}`}>
-                    <Package className="w-4 h-4" /> Nuevo Servicio
-                  </button>
-                </div>
-              )}
-            </div>
+            }>
+              <DropdownItem onClick={() => onNavigate('pacientes')}><Users className="w-4 h-4 inline mr-2" /> Nuevo Paciente</DropdownItem>
+              <DropdownItem onClick={() => onNavigate('agenda')}><Grid className="w-4 h-4 inline mr-2" /> Nueva Cita</DropdownItem>
+              <div className={`my-1 border-t ${isDarkMode ? 'border-[#374151]' : 'border-gray-100'}`}></div>
+              <DropdownItem onClick={() => onNavigate('tratamientos')}><Package className="w-4 h-4 inline mr-2" /> Nuevo Servicio</DropdownItem>
+            </Dropdown>
             <button className={`flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-bold transition-colors border rounded-[6px] shadow-sm ${isDarkMode ? 'bg-[#1f2937] border-[#374151] text-white hover:border-[#4b5563]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] hover:border-[#c1c9d2]'}`}>
               <Settings className="w-3.5 h-3.5 text-[#5469d4] opacity-80" /> Editar
             </button>

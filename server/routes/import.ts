@@ -13,7 +13,7 @@ importRouter.post('/patients', async (req, res) => {
     const tenantId = getTenantId(req);
 
     if (!Array.isArray(patients) || patients.length === 0) {
-      return res.status(400).json({ error: 'Must provide an array of patients' });
+      return res.status(400).json({ error: 'Debe proporcionar un array de pacientes' });
     }
 
     const valid = patients.filter(p => p.fullName);
@@ -45,6 +45,6 @@ importRouter.post('/patients', async (req, res) => {
     });
   } catch (error) {
     logger.error({ error }, 'Import failed');
-    res.status(500).json({ error: 'Import failed' });
+    res.status(500).json({ error: 'Error al importar' });
   }
 });

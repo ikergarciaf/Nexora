@@ -41,7 +41,7 @@ patientRouter.get('/', async (req, res) => {
     res.json({ data, total, page, limit });
   } catch (error: any) {
     logger.error({ error }, 'Failed to fetch patients');
-    res.status(500).json({ error: 'Failed to fetch patients' });
+    res.status(500).json({ error: 'Error al obtener pacientes' });
   }
 });
 
@@ -65,7 +65,7 @@ patientRouter.post('/', validate(patientSchema), async (req, res) => {
     res.status(201).json(newPatient);
   } catch (error: any) {
     logger.error({ error }, 'Failed to create patient');
-    res.status(500).json({ error: 'Failed to create patient record.' });
+    res.status(500).json({ error: 'Error al crear el paciente' });
   }
 });
 
@@ -88,9 +88,9 @@ patientRouter.put('/:id', validateUuidParam('id'), requireRole(['OWNER', 'STAFF'
     });
     res.json(updated);
   } catch (error: any) {
-    if (error.code === 'P2025') return res.status(404).json({ error: 'Patient not found' });
+    if (error.code === 'P2025') return res.status(404).json({ error: 'Paciente no encontrado' });
     logger.error({ error }, 'Failed to update patient');
-    res.status(500).json({ error: 'Failed to update patient.' });
+    res.status(500).json({ error: 'Error al actualizar el paciente' });
   }
 });
 
@@ -102,9 +102,9 @@ patientRouter.delete('/:id', validateUuidParam('id'), requireRole(['ADMIN', 'OWN
     await prisma.patient.delete({ where: { id_tenantId: { id, tenantId } } });
     res.json({ success: true });
   } catch (error: any) {
-    if (error.code === 'P2025') return res.status(404).json({ error: 'Patient not found' });
+    if (error.code === 'P2025') return res.status(404).json({ error: 'Paciente no encontrado' });
     logger.error({ error }, 'Failed to delete patient');
-    res.status(500).json({ error: 'Failed to delete patient.' });
+    res.status(500).json({ error: 'Error al eliminar el paciente' });
   }
 });
 
@@ -117,10 +117,10 @@ patientRouter.get('/:id', validateUuidParam('id'), async (req, res) => {
       where: { id_tenantId: { id, tenantId } },
       include: { _count: { select: { appointments: true, invoices: true, documents: true, consents: true } } },
     });
-    if (!patient) return res.status(404).json({ error: 'Patient not found' });
+    if (!patient) return res.status(404).json({ error: 'Paciente no encontrado' });
     res.json(patient);
   } catch (error) {
     logger.error({ error }, 'Failed to fetch patient');
-    res.status(500).json({ error: 'Internal Server Error' });
+    res.status(500).json({ error: 'Error interno del servidor' });
   }
 });
