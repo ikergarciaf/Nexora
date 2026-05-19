@@ -54,7 +54,18 @@ function inflightKey(url: string, options: RequestInit): string {
   return `${options.method || 'GET'}:${url}`;
 }
 
-async function request<T = any>(url: string, options: RequestInit = {}): Promise<T | null> {
+export class ApiError extends Error {
+  status: number;
+  data: any;
+  constructor(message: string, status: number, data?: any) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.data = data;
+  }
+}
+
+async function request<T = any>(url: string, options: RequestInit = {}): Promise<T> {
   const key = inflightKey(url, options);
   const isGet = !options.method || options.method === 'GET';
 
@@ -62,7 +73,7 @@ async function request<T = any>(url: string, options: RequestInit = {}): Promise
     return inflightRequests.get(key)!;
   }
 
-  const doFetch = async (attempt: number): Promise<T | null> => {
+  const doFetch = async (attempt: number): Promise<T> => {
     try {
       const res = await fetch(url, {
         ...options,
@@ -70,8 +81,9 @@ async function request<T = any>(url: string, options: RequestInit = {}): Promise
       });
 
       if (!res.ok) {
+        const errorData = await res.json().catch(() => ({ error: res.statusText }));
+
         if (res.status === 401) {
-          const errorData = await res.json().catch(() => ({}));
           if (errorData?.code === 'TOKEN_EXPIRED' && !isRefreshing) {
             isRefreshing = true;
             refreshPromise = attemptTokenRefresh();
@@ -85,7 +97,7 @@ async function request<T = any>(url: string, options: RequestInit = {}): Promise
                 headers: { ...buildHeaders(), ...(options.headers as Record<string, string> || {}) },
               });
               if (retryRes.ok) {
-                return retryRes.status !== 204 ? await retryRes.json() : null;
+                return retryRes.status !== 204 ? await retryRes.json() : {} as T;
               }
             }
           } else if (isRefreshing && refreshPromise) {
@@ -96,13 +108,13 @@ async function request<T = any>(url: string, options: RequestInit = {}): Promise
                 headers: { ...buildHeaders(), ...(options.headers as Record<string, string> || {}) },
               });
               if (retryRes.ok) {
-                return retryRes.status !== 204 ? await retryRes.json() : null;
+                return retryRes.status !== 204 ? await retryRes.json() : {} as T;
               }
             }
           }
 
           window.dispatchEvent(new CustomEvent('auth:unauthorized'));
-          return null;
+          throw new ApiError(errorData?.error || 'No autorizado', 401, errorData);
         }
 
         if (res.status >= 500 && attempt < 2) {
@@ -111,21 +123,18 @@ async function request<T = any>(url: string, options: RequestInit = {}): Promise
           return doFetch(attempt + 1);
         }
 
-        if (res.status !== 401) {
-          console.error(`[API] ${options.method || 'GET'} ${url} \u2192 ${res.status}`);
-        }
-        return null;
+        throw new ApiError(errorData?.error || `Error ${res.status}`, res.status, errorData);
       }
 
-      return res.status !== 204 ? await res.json() : null;
+      return res.status !== 204 ? await res.json() : {} as T;
     } catch (err) {
+      if (err instanceof ApiError) throw err;
       if (attempt < 2) {
         const delay = Math.min(1000 * Math.pow(2, attempt) + Math.random() * 200, 4000);
         await new Promise(r => setTimeout(r, delay));
         return doFetch(attempt + 1);
       }
-      console.error(`[API] Network error:`, err);
-      return null;
+      throw new ApiError('Error de red', 0, { original: (err as Error).message });
     }
   };
 

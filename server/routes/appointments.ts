@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Prisma } from '@prisma/client';
 import prisma from '../db.ts';
 import { requireAuth, getTenantId } from '../middlewares/auth.ts';
 import logger from '../services/logger.ts';
@@ -6,6 +7,9 @@ import { sendEmail } from '../services/emailService.ts';
 import { validate, appointmentSchema, appointmentUpdateSchema } from '../validation.ts';
 
 export const appointmentRouter = Router();
+
+type AppointmentWhereInput = Prisma.AppointmentWhereInput;
+type AppointmentUncheckedCreateInput = Prisma.AppointmentUncheckedCreateInput;
 
 appointmentRouter.use(requireAuth);
 
@@ -22,7 +26,7 @@ appointmentRouter.get('/', async (req, res) => {
     const from = req.query.from as string | undefined;
     const to = req.query.to as string | undefined;
 
-    const where: any = { tenantId };
+    const where: AppointmentWhereInput = { tenantId };
     if (status) where.status = status;
     if (from || to) {
       where.startTime = {};
@@ -62,8 +66,8 @@ appointmentRouter.post('/', validate(appointmentSchema), async (req, res) => {
     const start = new Date(startTime);
     const end = new Date(start.getTime() + (durationMinutes || 30) * 60000);
 
-    const { newAppointment, conflict } = await prisma.$transaction(async (tx) => {
-      const conflict: any = await tx.appointment.findFirst({
+    const result = await prisma.$transaction(async (tx) => {
+      const conflict = await tx.appointment.findFirst({
         where: {
           tenantId,
           startTime: { lt: end },
@@ -74,7 +78,7 @@ appointmentRouter.post('/', validate(appointmentSchema), async (req, res) => {
         },
       });
 
-      const createData: any = {
+      const createData: AppointmentUncheckedCreateInput = {
         tenantId,
         patientId,
         startTime: start,
@@ -106,19 +110,19 @@ appointmentRouter.post('/', validate(appointmentSchema), async (req, res) => {
         },
       });
 
-      return { newAppointment, conflict };
+      return newAppointment;
     });
 
-    if (newAppointment.patient?.email) {
+    if (result.patient?.email) {
       sendEmail({
-        to: newAppointment.patient.email,
+        to: result.patient.email,
         subject: 'Cita confirmada — Nexora',
-        text: `Hola ${newAppointment.patient.fullName},\n\nTu cita ha sido confirmada para el ${start.toLocaleDateString('es-ES')} a las ${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}.\n\n— Nexora`,
-        html: `<p>Hola <strong>${newAppointment.patient.fullName}</strong>,</p><p>Tu cita ha sido confirmada para el <strong>${start.toLocaleDateString('es-ES')}</strong> a las <strong>${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</strong>.</p><p>— Nexora</p>`,
+        text: `Hola ${result.patient.fullName},\n\nTu cita ha sido confirmada para el ${start.toLocaleDateString('es-ES')} a las ${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}.\n\n— Nexora`,
+        html: `<p>Hola <strong>${result.patient.fullName}</strong>,</p><p>Tu cita ha sido confirmada para el <strong>${start.toLocaleDateString('es-ES')}</strong> a las <strong>${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</strong>.</p><p>— Nexora</p>`,
       }).catch(err => logger.error({ error: err }, 'Failed to send confirmation email'));
     }
 
-    res.status(201).json(newAppointment);
+    res.status(201).json(result);
   } catch (error: any) {
     logger.error({ error }, 'Failed to create appointment');
     res.status(500).json({ error: 'Failed to create appointment.' });
@@ -135,7 +139,7 @@ appointmentRouter.put('/:id', validate(appointmentUpdateSchema), async (req, res
     const { id } = req.params;
     const { patientId, doctorId, roomId, startTime, durationMinutes, status } = req.body;
 
-    const dataToUpdate: Record<string, any> = {};
+    const dataToUpdate: Prisma.AppointmentUncheckedUpdateInput = {};
     if (patientId) dataToUpdate.patientId = patientId;
     if (doctorId !== undefined) dataToUpdate.doctorId = doctorId;
     if (roomId !== undefined) dataToUpdate.roomId = roomId;

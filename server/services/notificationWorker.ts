@@ -1,6 +1,7 @@
 import prisma from '../db.ts';
 import logger from './logger.ts';
 import { sendEmail } from './emailService.ts';
+import twilio from 'twilio';
 
 export async function sendAppointmentReminders(): Promise<number> {
   const now = new Date();
@@ -61,8 +62,7 @@ export async function sendWhatsAppReminder(phone: string, message: string): Prom
   }
 
   try {
-    const twilio = await import('twilio');
-    const client = twilio.default(accountSid, authToken);
+    const client = twilio(accountSid, authToken);
     await client.messages.create({
       from: `whatsapp:${from}`,
       to: `whatsapp:${phone}`,

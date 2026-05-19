@@ -2,6 +2,7 @@ import "express-async-errors";
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
+import crypto from "crypto";
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import { createServer as createViteServer } from "vite";
@@ -101,6 +102,13 @@ async function startServer() {
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Tenant-ID', 'X-CSRF-Token'],
     credentials: true,
   }));
+
+  app.use((req, res, next) => {
+    const correlationId = (req.headers['x-correlation-id'] as string) || crypto.randomUUID();
+    req.headers['x-correlation-id'] = correlationId;
+    res.setHeader('x-correlation-id', correlationId);
+    next();
+  });
 
   app.use('/api/webhooks', webhookRouter);
 

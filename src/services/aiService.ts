@@ -1,18 +1,7 @@
-function getToken(): string {
-  try { return localStorage.getItem('clinic_token') || ''; } catch { return ''; }
-}
+import { api } from './httpClient.ts';
 
 async function apiPost(path: string, body: any): Promise<any> {
-  const res = await fetch(`/api/ai${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: 'Error del servidor' }));
-    throw new Error(err.error || `Error ${res.status}`);
-  }
-  return res.json();
+  return api.post(`/api/ai${path}`, body);
 }
 
 export class AiService {

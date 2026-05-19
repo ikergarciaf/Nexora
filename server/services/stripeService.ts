@@ -7,9 +7,10 @@ export function getStripe(): Stripe {
   if (!stripeClient) {
     const key = process.env.STRIPE_SECRET_KEY;
     if (!key) {
-      logger.warn('STRIPE_SECRET_KEY environment variable is missing.');
+      logger.warn('STRIPE_SECRET_KEY environment variable is missing. Payments will not work.');
+      throw new Error('Stripe secret key is not configured');
     }
-    stripeClient = new Stripe(key || '', {
+    stripeClient = new Stripe(key, {
       maxNetworkRetries: 3,
       timeout: 30000,
     });
