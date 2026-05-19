@@ -2,7 +2,6 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import prisma from '../db.ts';
-import logger from '../services/logger.ts';
 
 const JWT_SECRET = (() => {
   if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET environment variable is required');

@@ -50,7 +50,7 @@ describe('Billing / Subscription', () => {
     expect(PRICING_PLANS).toHaveProperty('PRO');
     expect(PRICING_PLANS).toHaveProperty('PREMIUM');
 
-    for (const [key, plan] of Object.entries(PRICING_PLANS)) {
+    for (const [, plan] of Object.entries(PRICING_PLANS)) {
       expect(plan).toHaveProperty('name');
       expect(plan).toHaveProperty('priceIds');
       expect(plan.priceIds).toHaveProperty('month');

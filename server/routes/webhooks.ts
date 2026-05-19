@@ -9,8 +9,9 @@ async function isEventProcessed(eventId: string): Promise<boolean> {
   try {
     await prisma.webhookEvent.create({ data: { id: eventId } });
     return false;
-  } catch (err: any) {
-    if (err?.code === 'P2002') return true;
+  } catch (err) {
+    const prismaErr = err as { code?: string };
+    if (prismaErr.code === 'P2002') return true;
     logger.error({ error: err, eventId }, 'WebhookEvent dedup error');
     return false;
   }
@@ -41,9 +42,10 @@ webhookRouter.post('/stripe', raw({ type: 'application/json' }), async (req, res
   try {
     const stripe = getStripe();
     event = stripe.webhooks.constructEvent(req.body, sig as string, webhookSecret);
-  } catch (err: any) {
-    logger.error({ error: err.message }, 'Webhook signature verification failed');
-    return res.status(400).send(`Error de webhook: ${err.message}`);
+  } catch (err) {
+    const stripeErr = err as { message: string };
+    logger.error({ error: stripeErr.message }, 'Webhook signature verification failed');
+    return res.status(400).send(`Error de webhook: ${stripeErr.message}`);
   }
 
   if (await isEventProcessed(event.id)) {

@@ -149,7 +149,7 @@ adminRouter.put('/tenants/:id/plan', async (req, res) => {
     const { plan, status } = req.body;
     if (!plan && !status) return res.status(400).json({ error: 'Plan o estado requerido' });
 
-    const data: any = {};
+    const data: Record<string, unknown> = {};
     if (plan) data.subscriptionPlan = plan;
     if (status) data.subscriptionStatus = status;
 

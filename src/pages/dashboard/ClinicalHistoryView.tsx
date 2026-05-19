@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { ArrowRight, CheckCircle2, User, Calendar, Wallet, FileText, Plus, ImageIcon, Trash2, Loader2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, User, Calendar, Wallet, FileText, Plus, Trash2, Loader2 } from 'lucide-react';
 import { useDashboardData, fetchPatientRecordApi, savePatientRecordApi, fetchPatientDocumentsApi, uploadPatientDocumentApi, deletePatientDocumentApi } from '../../hooks/useDashboardData';
 import type { PatientDocument } from '../../hooks/useDashboardData';
 import { Odontogram } from '../../components/specialties/Odontogram';
@@ -44,10 +44,6 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack }
   });
   const [isSavingRecord, setIsSavingRecord] = useState(false);
   const [activeRecordTab, setActiveRecordTab] = useState<'specialty' | 'nutrition'>('specialty');
-  const [aiNotesInput, setAiNotesInput] = useState('');
-  const [aiNotesResult, setAiNotesResult] = useState('');
-  const [isGeneratingNotes, setIsGeneratingNotes] = useState(false);
-
   const [documents, setDocuments] = useState<PatientDocument[]>([]);
   const [isLoadingDocs, setIsLoadingDocs] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -89,15 +85,6 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack }
     }
     loadDocuments();
   }, [selectedPatientId]);
-
-  const handleGenerateSummary = async () => {
-    if (!aiNotesInput) return;
-    setIsGeneratingNotes(true);
-    const { generatePatientSummary } = await import('../../hooks/useDashboardData');
-    const res = await generatePatientSummary(aiNotesInput);
-    if (res) setAiNotesResult(res);
-    setIsGeneratingNotes(false);
-  };
 
   const handleSavePatientRecord = async () => {
     if (!selectedPatientId) return;

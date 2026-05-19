@@ -1,8 +1,8 @@
 import React, { useState, useRef } from 'react';
-import { ShieldAlert as AlertCircle, RotateCcw, User, Eye, EyeOff, Rotate3d, Info } from 'lucide-react';
+import { User } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
-interface PainPoint {
+export interface PainPoint {
   id: string;
   x: number; // 0-100 relative to the current view section
   y: number; // 0-100 relative to the current view section
@@ -18,13 +18,6 @@ interface PainMapProps {
 }
 
 type ViewType = 0 | 90 | 180 | 270;
-
-const VIEW_LABELS: Record<ViewType, string> = {
-  0: 'Vista Frontal',
-  90: 'Vista Lateral (Derecha)',
-  180: 'Vista Posterior',
-  270: 'Vista Lateral (Izquierda)'
-};
 
 // Realistic anatomical image from User
 const MUSCULAR_IMAGE_URL = 'https://www.lifeder.com/wp-content/uploads/2020/11/sistema-muscular-lifeder-ilustracion-min-1024x763.jpg';

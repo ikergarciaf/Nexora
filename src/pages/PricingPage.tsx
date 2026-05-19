@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Check, ArrowRight, Sparkles, Zap, Shield, Users, Brain, MessageCircle, Globe, Smartphone, FileText, CreditCard, Loader2 } from 'lucide-react';
+import { Check, ArrowRight, Sparkles, Zap, Brain, Globe, Smartphone, Loader2 } from 'lucide-react';
 import { FrontendNavbar } from '../components/FrontendNavbar';
 import { useModal } from '../components/ModalContext';
 

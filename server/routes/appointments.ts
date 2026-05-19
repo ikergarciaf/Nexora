@@ -123,7 +123,7 @@ appointmentRouter.post('/', validate(appointmentSchema), async (req, res) => {
     }
 
     res.status(201).json(result);
-  } catch (error: any) {
+  } catch (error) {
     logger.error({ error }, 'Failed to create appointment');
     res.status(500).json({ error: 'Error al crear cita' });
   }
@@ -156,8 +156,9 @@ appointmentRouter.put('/:id', validate(appointmentUpdateSchema), async (req, res
     });
 
     res.json(updated);
-  } catch (error: any) {
-    if (error.code === 'P2025') {
+  } catch (error) {
+    const prismaError = error as { code?: string };
+    if (prismaError.code === 'P2025') {
       return res.status(404).json({ error: 'Cita no encontrada' });
     }
     logger.error({ error }, 'Failed to update appointment');
@@ -177,8 +178,9 @@ appointmentRouter.delete('/:id', async (req, res) => {
       where: { id_tenantId: { id, tenantId } },
     });
     res.json({ success: true });
-  } catch (error: any) {
-    if (error.code === 'P2025') {
+  } catch (error) {
+    const prismaError = error as { code?: string };
+    if (prismaError.code === 'P2025') {
       return res.status(404).json({ error: 'Cita no encontrada' });
     }
     logger.error({ error }, 'Failed to delete appointment');

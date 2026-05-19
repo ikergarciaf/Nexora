@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, FileText, CheckCircle2, ChevronRight, Activity } from 'lucide-react';
-import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, Tooltip } from 'recharts';
+import { Trash2, FileText, Activity } from 'lucide-react';
+import { Radar, RadarChart, PolarGrid, PolarAngleAxis, ResponsiveContainer, Tooltip } from 'recharts';
 
-interface TestResult {
+export interface TestResult {
   id: string;
   testName: string;
   date: string;

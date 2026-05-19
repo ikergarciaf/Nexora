@@ -1,11 +1,34 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { User, Save, Eye, Info, CheckCircle2, Phone, Clock, Brain, Rocket, Package, Upload, Trash2, Download, AlertTriangle, X, Loader2, Check } from 'lucide-react';
+interface ExtendedClinicConfig {
+  name?: string;
+  owner?: string;
+  themeColor?: string;
+  address?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  logoUrl?: string;
+  specialty: string;
+  locale?: string;
+  publicBookingEnabled?: boolean;
+  aiEnabled?: boolean;
+  autoSummaries?: boolean;
+  openingHours?: OpeningHour[];
+  [key: string]: unknown;
+}
+
+interface OpeningHour {
+  day: string;
+  open: string;
+  close: string;
+  closed?: boolean;
+}
+import { User, Phone, Clock, Brain, Rocket, Package, Upload, Trash2, Download, AlertTriangle, X, Loader2, Check } from 'lucide-react';
 import { updateTenantConfigApi } from '../../hooks/useDashboardData';
 import { DashboardViewWithConfigProps } from './types';
 
 interface ConfigViewProps extends DashboardViewWithConfigProps {
-  onUpdateConfig: (config: any) => void;
-  tenantConfig: any;
+  onUpdateConfig: (config: Record<string, unknown>) => void;
+  tenantConfig?: Record<string, unknown>;
 }
 
 export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }: ConfigViewProps) {
@@ -46,9 +69,11 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
     }
   };
 
-  const updateClinicConfig = useCallback((newConfig: Partial<typeof clinicConfig>) => {
-    onUpdateConfig({ ...clinicConfig, ...newConfig });
-  }, [clinicConfig, onUpdateConfig]);
+  const configData = clinicConfig as ExtendedClinicConfig;
+
+  const updateClinicConfig = useCallback((newConfig: Partial<ExtendedClinicConfig>) => {
+    onUpdateConfig({ ...configData, ...newConfig });
+  }, [configData, onUpdateConfig]);
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -82,18 +107,18 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
 
   const handleSaveConfig = async () => {
     const ok = await updateTenantConfigApi({ 
-      name: clinicConfig.name, 
-      slug: clinicConfig.slug,
-      address: clinicConfig.address,
-      owner: clinicConfig.owner,
-      specialty: clinicConfig.specialty,
-      description: clinicConfig.description,
-      themeColor: clinicConfig.themeColor,
-      logoUrl: clinicConfig.logoUrl,
-      contactPhone: clinicConfig.contactPhone,
-      contactEmail: clinicConfig.contactEmail,
-      publicBookingEnabled: clinicConfig.publicBookingEnabled,
-      locale: clinicConfig.locale
+      name: configData.name, 
+      slug: configData.slug,
+      address: configData.address,
+      owner: configData.owner,
+      specialty: configData.specialty,
+      description: configData.description,
+      themeColor: configData.themeColor,
+      logoUrl: configData.logoUrl,
+      contactPhone: configData.contactPhone,
+      contactEmail: configData.contactEmail,
+      publicBookingEnabled: configData.publicBookingEnabled,
+      locale: configData.locale
     });
     if (ok) {
       alert('Configuración guardada correctamente.');
@@ -128,8 +153,8 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
               <label className={`text-[13px] font-bold ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Nombre de la Clínica</label>
               <input 
                 type="text" 
-                value={clinicConfig.name}
-                onChange={(e) => updateClinicConfig({ name: e.target.value })}
+                value={configData.name}
+                onChange={(e) => updateClinicConfig({ name: e.target.value as string })}
                 className={`w-full px-4 py-2 rounded-[6px] border text-[14px] outline-none transition-all ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white focus:border-[#5469d4]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] focus:border-[#5469d4]'}`}
               />
             </div>
@@ -137,7 +162,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
               <label className={`text-[13px] font-bold ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Titular / Director</label>
               <input 
                 type="text" 
-                value={clinicConfig.owner}
+                value={configData.owner}
                 onChange={(e) => updateClinicConfig({ owner: e.target.value })}
                 className={`w-full px-4 py-2 rounded-[6px] border text-[14px] outline-none transition-all ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white focus:border-[#5469d4]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] focus:border-[#5469d4]'}`}
               />
@@ -146,7 +171,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
               <label className={`text-[13px] font-bold ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Color Corporativo (Hex)</label>
               <input 
                 type="text" 
-                value={clinicConfig.themeColor || '#008477'}
+                value={configData.themeColor || '#008477'}
                 onChange={(e) => updateClinicConfig({ themeColor: e.target.value })}
                 className={`w-full px-4 py-2 rounded-[6px] border text-[14px] outline-none transition-all ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white focus:border-[#5469d4]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] focus:border-[#5469d4]'}`}
               />
@@ -155,7 +180,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
               <label className={`text-[13px] font-bold ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Dirección Física</label>
               <input 
                 type="text" 
-                value={clinicConfig.address}
+                value={configData.address}
                 onChange={(e) => updateClinicConfig({ address: e.target.value })}
                 className={`w-full px-4 py-2 rounded-[6px] border text-[14px] outline-none transition-all ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white focus:border-[#5469d4]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] focus:border-[#5469d4]'}`}
               />
@@ -164,7 +189,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
               <label className={`text-[13px] font-bold ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Teléfono de Contacto</label>
               <input 
                 type="text" 
-                value={clinicConfig.contactPhone || ''}
+                value={configData.contactPhone || ''}
                 onChange={(e) => updateClinicConfig({ contactPhone: e.target.value })}
                 className={`w-full px-4 py-2 rounded-[6px] border text-[14px] outline-none transition-all ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white focus:border-[#5469d4]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] focus:border-[#5469d4]'}`}
               />
@@ -173,7 +198,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
               <label className={`text-[13px] font-bold ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Email de Contacto</label>
               <input 
                 type="email" 
-                value={clinicConfig.contactEmail || ''}
+                value={configData.contactEmail || ''}
                 onChange={(e) => updateClinicConfig({ contactEmail: e.target.value })}
                 className={`w-full px-4 py-2 rounded-[6px] border text-[14px] outline-none transition-all ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white focus:border-[#5469d4]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] focus:border-[#5469d4]'}`}
               />
@@ -182,9 +207,9 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
             <div className="space-y-1.5">
               <label className={`text-[13px] font-bold ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Logo de la Clínica</label>
               <div className="flex items-center gap-3">
-                {clinicConfig.logoUrl ? (
+                {configData.logoUrl ? (
                   <div className="relative group">
-                    <img src={clinicConfig.logoUrl} alt="Logo" className="w-16 h-16 rounded-lg object-cover ring-1 ring-slate-200" />
+                    <img src={configData.logoUrl} alt="Logo" className="w-16 h-16 rounded-lg object-cover ring-1 ring-slate-200" />
                     <button onClick={handleLogoDelete} className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                       <Trash2 className="w-3 h-3" />
                     </button>
@@ -197,7 +222,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                 <div className="flex-1">
                   <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogoUpload} className="hidden" />
                   <button onClick={() => fileInputRef.current?.click()} disabled={uploading} className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-[13px] font-medium hover:bg-slate-200 transition-colors disabled:opacity-50">
-                    {uploading ? 'Subiendo...' : (clinicConfig.logoUrl ? 'Cambiar logo' : 'Subir logo')}
+                    {uploading ? 'Subiendo...' : (configData.logoUrl ? 'Cambiar logo' : 'Subir logo')}
                   </button>
                   <p className="text-[11px] text-gray-500 mt-1">PNG, JPG o WebP. Máximo 2 MB.</p>
                 </div>
@@ -206,7 +231,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
             <div className="space-y-1.5 md:col-span-2">
               <label className={`text-[13px] font-bold ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Especialidad Clínica Principal</label>
               <select 
-                value={clinicConfig.specialty}
+                value={configData.specialty}
                 onChange={(e) => updateClinicConfig({ specialty: e.target.value })}
                 className={`w-full px-4 py-2 rounded-[6px] border text-[14px] outline-none transition-all ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white focus:border-[#5469d4]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] focus:border-[#5469d4]'}`}
               >
@@ -220,7 +245,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
             <div className="space-y-1.5">
               <label className={`text-[13px] font-bold ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Idioma</label>
               <select
-                value={clinicConfig.locale || 'es'}
+                value={configData.locale || 'es'}
                 onChange={(e) => updateClinicConfig({ locale: e.target.value })}
                 className={`w-full px-4 py-2 rounded-[6px] border text-[14px] outline-none transition-all ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white focus:border-[#5469d4]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] focus:border-[#5469d4]'}`}
               >
@@ -240,7 +265,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
             </h3>
           </div>
           <div className="space-y-3">
-            {clinicConfig.openingHours.map((hour: any, idx: number) => (
+            {(configData.openingHours as OpeningHour[]).map((hour, idx) => (
               <div key={hour.day} className="flex flex-wrap items-center gap-4 py-3 border-b border-gray-100 dark:border-gray-800 last:border-0">
                 <div className={`w-24 text-[14px] font-bold ${isDarkMode ? 'text-gray-300' : 'text-[#1a1f36]'}`}>{hour.day}</div>
                 <div className="flex items-center gap-3">
@@ -249,7 +274,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                     value={hour.open}
                     disabled={hour.closed}
                     onChange={(e) => {
-                      const newHours = [...clinicConfig.openingHours];
+                      const newHours = [...(configData.openingHours || [])];
                       newHours[idx].open = e.target.value;
                       updateClinicConfig({ openingHours: newHours });
                     }}
@@ -261,7 +286,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                     value={hour.close}
                     disabled={hour.closed}
                     onChange={(e) => {
-                      const newHours = [...clinicConfig.openingHours];
+                      const newHours = [...(configData.openingHours || [])];
                       newHours[idx].close = e.target.value;
                       updateClinicConfig({ openingHours: newHours });
                     }}
@@ -270,7 +295,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                 </div>
                 <button 
                   onClick={() => {
-                    const newHours = [...clinicConfig.openingHours];
+                    const newHours = [...(configData.openingHours || [])];
                     newHours[idx].closed = !newHours[idx].closed;
                     updateClinicConfig({ openingHours: newHours });
                   }}
@@ -293,18 +318,18 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
           <div className="flex items-center justify-between p-4 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
             <div>
               <div className={`text-[14px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Reserva Online 24/7</div>
-              <div className="text-[12px] text-gray-400">Pacientes reservan sin cuenta. <span className="text-[#008477] font-medium">/book/{clinicConfig.slug || 'tu-slug'}</span></div>
+              <div className="text-[12px] text-gray-400">Pacientes reservan sin cuenta. <span className="text-[#008477] font-medium">/book/{String(configData.slug ?? 'tu-slug')}</span></div>
             </div>
             <button 
-              onClick={() => updateClinicConfig({ publicBookingEnabled: !clinicConfig.publicBookingEnabled })}
-              className={`w-12 h-6 rounded-full transition-colors relative ${clinicConfig.publicBookingEnabled ? 'bg-[#008477]' : 'bg-gray-300'}`}
+              onClick={() => updateClinicConfig({ publicBookingEnabled: !configData.publicBookingEnabled })}
+              className={`w-12 h-6 rounded-full transition-colors relative ${configData.publicBookingEnabled ? 'bg-[#008477]' : 'bg-gray-300'}`}
             >
-              <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${clinicConfig.publicBookingEnabled ? 'left-7' : 'left-1'}`} />
+              <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${configData.publicBookingEnabled ? 'left-7' : 'left-1'}`} />
             </button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <a href={window.location.origin + '/whatsapp-demo?slug=' + (clinicConfig.slug || localStorage.getItem('active_tenant_id') || '')} target="_blank" rel="noreferrer" className="p-4 border rounded-xl hover:border-[#25D366] transition-all flex flex-col gap-2 bg-gray-50 dark:bg-gray-800 dark:border-gray-700">
+            <a href={window.location.origin + '/whatsapp-demo?slug=' + String(configData.slug || localStorage.getItem('active_tenant_id') || '')} target="_blank" rel="noreferrer" className="p-4 border rounded-xl hover:border-[#25D366] transition-all flex flex-col gap-2 bg-gray-50 dark:bg-gray-800 dark:border-gray-700">
               <div className="font-bold text-[#25D366] flex items-center gap-2"><Phone className="w-4 h-4"/> Demo WhatsApp Bot</div>
               <div className={`text-[12px] ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Prueba tu asistente de WhatsApp de Nexora configurado para tu clínica.</div>
             </a>
@@ -323,10 +348,10 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                 <div className="text-[12px] text-gray-400">Activa el motor de IA para generación de notas y resúmenes.</div>
               </div>
               <button 
-                onClick={() => updateClinicConfig({ aiEnabled: !clinicConfig.aiEnabled })}
-                className={`w-12 h-6 rounded-full transition-colors relative ${clinicConfig.aiEnabled ? 'bg-[#5469d4]' : 'bg-gray-300'}`}
+                onClick={() => updateClinicConfig({ aiEnabled: !configData.aiEnabled })}
+                className={`w-12 h-6 rounded-full transition-colors relative ${configData.aiEnabled ? 'bg-[#5469d4]' : 'bg-gray-300'}`}
               >
-                <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${clinicConfig.aiEnabled ? 'left-7' : 'left-1'}`} />
+                <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${configData.aiEnabled ? 'left-7' : 'left-1'}`} />
               </button>
             </div>
             <div className="flex items-center justify-between p-4 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
@@ -335,10 +360,10 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                 <div className="text-[12px] text-gray-400">Generar resumen clínico automáticamente al terminar cada cita.</div>
               </div>
               <button 
-                onClick={() => updateClinicConfig({ autoSummaries: !clinicConfig.autoSummaries })}
-                className={`w-12 h-6 rounded-full transition-colors relative ${clinicConfig.autoSummaries ? 'bg-[#5469d4]' : 'bg-gray-300'}`}
+                onClick={() => updateClinicConfig({ autoSummaries: !configData.autoSummaries })}
+                className={`w-12 h-6 rounded-full transition-colors relative ${configData.autoSummaries ? 'bg-[#5469d4]' : 'bg-gray-300'}`}
               >
-                <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${clinicConfig.autoSummaries ? 'left-7' : 'left-1'}`} />
+                <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${configData.autoSummaries ? 'left-7' : 'left-1'}`} />
               </button>
             </div>
           </div>
@@ -355,7 +380,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                 <Rocket className="w-6 h-6" />
               </div>
               <div>
-                <div className={`text-[15px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Plan {clinicConfig.plan}</div>
+                <div className={`text-[15px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Plan {String(configData.plan ?? '')}</div>
                 <div className="text-[12px] text-gray-400">Tu suscripción se renueva el 15 de Mayo, 2026.</div>
               </div>
             </div>
@@ -381,9 +406,9 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                 {PLANS.map((plan) => (
                   <button
                     key={plan.key}
-                    disabled={planLoading || plan.key === clinicConfig.plan}
+                    disabled={planLoading || plan.key === configData.plan}
                     onClick={() => handleUpgradePlan(plan.key)}
-                    className={`w-full text-left p-4 rounded-[12px] border transition-all relative ${plan.key === clinicConfig.plan ? 'opacity-50 cursor-not-allowed border-gray-200 dark:border-gray-600' : plan.popular ? 'border-[#5469d4] bg-[#5469d4]/5 hover:bg-[#5469d4]/10' : 'border-gray-200 dark:border-gray-600 hover:border-[#5469d4] dark:hover:border-[#5469d4]'}`}
+                    className={`w-full text-left p-4 rounded-[12px] border transition-all relative ${plan.key === configData.plan ? 'opacity-50 cursor-not-allowed border-gray-200 dark:border-gray-600' : plan.popular ? 'border-[#5469d4] bg-[#5469d4]/5 hover:bg-[#5469d4]/10' : 'border-gray-200 dark:border-gray-600 hover:border-[#5469d4] dark:hover:border-[#5469d4]'}`}
                   >
                     {plan.popular && <span className="absolute -top-2.5 right-4 px-2.5 py-0.5 bg-[#5469d4] text-white text-[10px] font-bold rounded-full">MÁS POPULAR</span>}
                     <div className="flex items-center justify-between">
@@ -396,7 +421,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                         <div className="text-[11px] text-gray-400">/mes</div>
                       </div>
                     </div>
-                    {plan.key === clinicConfig.plan && (
+                    {plan.key === configData.plan && (
                       <div className="mt-2 flex items-center gap-1 text-[12px] text-green-600 font-medium">
                         <Check className="w-3.5 h-3.5" /> Plan actual
                       </div>

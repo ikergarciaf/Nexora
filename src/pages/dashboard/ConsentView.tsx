@@ -4,13 +4,29 @@ import SignaturePad from '../../components/SignaturePad';
 import type { DashboardViewProps } from './types';
 import { apiHeaders } from '../../services/api';
 
-export default function ConsentView({ isDarkMode, onNavigate }: DashboardViewProps) {
-  const [consents, setConsents] = useState<any[]>([]);
-  const [patients, setPatients] = useState<any[]>([]);
+interface ConsentData {
+  id: string;
+  title: string;
+  content: string;
+  status: string;
+  createdAt: string;
+  signedAt?: string;
+  signatureDataUrl?: string;
+  patient?: { id: string; fullName: string };
+}
+
+interface PatientBasic {
+  id: string;
+  fullName: string;
+}
+
+export default function ConsentView({ isDarkMode }: DashboardViewProps) {
+  const [consents, setConsents] = useState<ConsentData[]>([]);
+  const [patients, setPatients] = useState<PatientBasic[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
-  const [detailConsent, setDetailConsent] = useState<any>(null);
+  const [detailConsent, setDetailConsent] = useState<ConsentData | null>(null);
   const [search, setSearch] = useState('');
 
   const [form, setForm] = useState({ patientId: '', title: '', content: '' });
@@ -33,7 +49,9 @@ export default function ConsentView({ isDarkMode, onNavigate }: DashboardViewPro
         const json = await res.json();
         setPatients(json.data || json);
       }
-    } catch {}
+    } catch {
+      console.warn('[ConsentView] Failed to fetch patients');
+    }
   }, []);
 
   useEffect(() => { fetchConsents(); fetchPatients(); }, [fetchConsents, fetchPatients]);
@@ -72,12 +90,12 @@ export default function ConsentView({ isDarkMode, onNavigate }: DashboardViewPro
     fetchConsents();
   };
 
-  const handleView = (consent: any) => {
+  const handleView = (consent: ConsentData) => {
     setDetailConsent(consent);
     setShowDetailModal(true);
   };
 
-  const filtered = consents.filter((c: any) =>
+  const filtered = consents.filter((c) =>
     c.title?.toLowerCase().includes(search.toLowerCase()) ||
     c.patient?.fullName?.toLowerCase().includes(search.toLowerCase())
   );
@@ -133,7 +151,7 @@ export default function ConsentView({ isDarkMode, onNavigate }: DashboardViewPro
                 </tr>
               </thead>
               <tbody className={`divide-y ${isDarkMode ? 'divide-[#334155]' : 'divide-[#e3e8ee]'}`}>
-                {filtered.map((c: any) => {
+                {filtered.map((c) => {
                   const badge = statusBadge(c.status);
                   return (
                     <tr key={c.id} className={`transition-colors ${isDarkMode ? 'hover:bg-[#334155]' : 'hover:bg-[#f6f9fc]'}`}>
@@ -193,7 +211,7 @@ export default function ConsentView({ isDarkMode, onNavigate }: DashboardViewPro
                   className={`w-full px-3 py-2 border rounded-[4px] text-[13px] outline-none transition-all ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white' : 'bg-white border-[#e3e8ee] text-[#1a1f36]'}`}
                 >
                   <option value="">Seleccionar paciente...</option>
-                  {patients.map((p: any) => (
+                  {patients.map((p) => (
                     <option key={p.id} value={p.id}>{p.fullName}</option>
                   ))}
                 </select>

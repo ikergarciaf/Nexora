@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, Trash2, Package, Search, AlertCircle, Syringe } from 'lucide-react';
 
-interface Vial {
+export interface Vial {
   id: string;
   name: string;
   brand: string;

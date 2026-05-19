@@ -16,7 +16,7 @@ patientRouter.get('/', async (req, res) => {
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 20));
     const search = (req.query.search as string || '').trim();
 
-    const where: any = { tenantId };
+    const where: Record<string, unknown> = { tenantId };
     if (search) {
       where.OR = [
         { fullName: { contains: search, mode: 'insensitive' } },
@@ -39,7 +39,7 @@ patientRouter.get('/', async (req, res) => {
     ]);
 
     res.json({ data, total, page, limit });
-  } catch (error: any) {
+  } catch (error) {
     logger.error({ error }, 'Failed to fetch patients');
     res.status(500).json({ error: 'Error al obtener pacientes' });
   }
@@ -63,7 +63,7 @@ patientRouter.post('/', validate(patientSchema), async (req, res) => {
     });
 
     res.status(201).json(newPatient);
-  } catch (error: any) {
+  } catch (error) {
     logger.error({ error }, 'Failed to create patient');
     res.status(500).json({ error: 'Error al crear el paciente' });
   }
@@ -87,8 +87,9 @@ patientRouter.put('/:id', validateUuidParam('id'), requireRole(['OWNER', 'STAFF'
       },
     });
     res.json(updated);
-  } catch (error: any) {
-    if (error.code === 'P2025') return res.status(404).json({ error: 'Paciente no encontrado' });
+  } catch (error) {
+    const prismaError = error as { code?: string };
+    if (prismaError.code === 'P2025') return res.status(404).json({ error: 'Paciente no encontrado' });
     logger.error({ error }, 'Failed to update patient');
     res.status(500).json({ error: 'Error al actualizar el paciente' });
   }
@@ -101,8 +102,9 @@ patientRouter.delete('/:id', validateUuidParam('id'), requireRole(['ADMIN', 'OWN
     const { id } = req.params;
     await prisma.patient.delete({ where: { id_tenantId: { id, tenantId } } });
     res.json({ success: true });
-  } catch (error: any) {
-    if (error.code === 'P2025') return res.status(404).json({ error: 'Paciente no encontrado' });
+  } catch (error) {
+    const prismaError = error as { code?: string };
+    if (prismaError.code === 'P2025') return res.status(404).json({ error: 'Paciente no encontrado' });
     logger.error({ error }, 'Failed to delete patient');
     res.status(500).json({ error: 'Error al eliminar el paciente' });
   }

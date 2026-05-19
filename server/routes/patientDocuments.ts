@@ -16,7 +16,7 @@ documentRouter.use(requireAuth);
 documentRouter.get('/', async (req, res) => {
   try {
     const tenantId = getTenantId(req);
-    const patientId = (req.params as any).patientId;
+    const patientId = (req.params as Record<string, string>).patientId;
 
     const docs = await prisma.patientDocument.findMany({
       where: { patientId, tenantId },
@@ -32,7 +32,7 @@ documentRouter.get('/', async (req, res) => {
     });
 
     res.json(docs);
-  } catch (error: any) {
+  } catch (error) {
     logger.error({ error }, 'Failed to fetch patient documents');
     res.status(500).json({ error: 'Failed to fetch documents' });
   }
@@ -41,7 +41,7 @@ documentRouter.get('/', async (req, res) => {
 documentRouter.post('/', async (req, res) => {
   try {
     const tenantId = getTenantId(req);
-    const patientId = (req.params as any).patientId;
+    const patientId = (req.params as Record<string, string>).patientId;
     const { file, fileName } = req.body;
 
     if (!file || !fileName) {
@@ -95,7 +95,7 @@ documentRouter.post('/', async (req, res) => {
     logger.info({ tenantId, patientId, fileName }, 'Patient document uploaded');
 
     res.status(201).json(doc);
-  } catch (error: any) {
+  } catch (error) {
     logger.error({ error }, 'Patient document upload failed');
     res.status(500).json({ error: 'Upload failed' });
   }
@@ -104,8 +104,9 @@ documentRouter.post('/', async (req, res) => {
 documentRouter.delete('/:docId', async (req, res) => {
   try {
     const tenantId = getTenantId(req);
-    const patientId = (req.params as any).patientId;
-    const docId = (req.params as any).docId;
+    const p = req.params as Record<string, string>;
+    const patientId = p.patientId;
+    const docId = p.docId;
 
     const doc = await prisma.patientDocument.findFirst({
       where: { id: docId, patientId, tenantId },
@@ -123,7 +124,7 @@ documentRouter.delete('/:docId', async (req, res) => {
     });
 
     res.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
     logger.error({ error }, 'Failed to delete patient document');
     res.status(500).json({ error: 'Delete failed' });
   }

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, TrendingDown, TrendingUp, Minus } from 'lucide-react';
+import { Trash2, TrendingDown, TrendingUp, Minus } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
-interface WeightEntry {
+export interface WeightEntry {
   id: string;
   date: string;
   weight: number;

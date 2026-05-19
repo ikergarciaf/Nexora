@@ -15,7 +15,7 @@ treatmentRouter.get('/', async (req, res) => {
       select: { id: true, name: true, description: true, category: true, duration: true, price: true, tenantId: true },
     });
     res.json(treatments.map(t => ({ ...t, price: t.price / 100 })));
-  } catch (error: any) {
+  } catch (error) {
     logger.error({ error }, 'Failed to fetch treatments');
     res.status(500).json({ error: 'Failed to fetch treatments' });
   }
@@ -32,7 +32,7 @@ treatmentRouter.post('/', async (req, res) => {
     });
 
     res.status(201).json(treatment);
-  } catch (error: any) {
+  } catch (error) {
     logger.error({ error }, 'Failed to create treatment');
     res.status(500).json({ error: 'Failed to create treatment' });
   }

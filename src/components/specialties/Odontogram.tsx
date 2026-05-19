@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Circle, Square, Triangle, Hexagon, User } from 'lucide-react';
+import { User } from 'lucide-react';
 
-interface Tooth {
+export interface Tooth {
   id: number;
   status: 'healthy' | 'caries' | 'missing' | 'restored' | 'abscess';
 }

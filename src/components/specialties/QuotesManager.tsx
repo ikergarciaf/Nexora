@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, FileText, CheckCircle2, ChevronDown, Download } from 'lucide-react';
+import { Plus, Trash2, FileText, Download } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -10,7 +10,7 @@ interface QuoteItem {
   unitPrice: number;
 }
 
-interface Quote {
+export interface Quote {
   id: string;
   date: string;
   status: 'draft' | 'sent' | 'accepted' | 'rejected';
@@ -203,7 +203,7 @@ export const QuotesManager: React.FC<QuotesManagerProps> = ({ isDarkMode, value 
                   <div className="col-span-2">Total</div>
                </div>
                
-                  {selectedQuote.items.map((item, index) => (
+                  {selectedQuote.items.map((item) => (
                   <div key={item.id} className={`grid grid-cols-12 gap-4 items-center p-2 rounded-2xl border ${isDarkMode ? 'bg-slate-800 border-slate-700' : 'bg-gray-50 border-gray-100'}`}>
                      <div className="col-span-6">
                        <input 

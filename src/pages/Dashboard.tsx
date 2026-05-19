@@ -1,8 +1,8 @@
-import React, { lazy, Suspense, useState, useRef, useEffect, useMemo, useCallback, ReactNode } from 'react';
+import { lazy, Suspense, useState, useRef, useEffect, useMemo, useCallback, ReactNode } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Home, Users, Package, CreditCard, FileText, BarChart,
-  Code, Search, Grid, HelpCircle, Bell, Settings, Plus, ChevronDown, CheckCircle2, Info, X, Map, User, LogOut, ArrowRight, Menu, Phone, Sun, Moon, Brain, Clock, Sparkles, Stethoscope, Loader2,
+  Code, Search, Grid, HelpCircle, Bell, Settings, Plus, ChevronDown, CheckCircle2, Info, X, User, LogOut, ArrowRight, Menu, Phone, Sun, Moon, Loader2,
   Globe, Send
 } from 'lucide-react';
 import { useDashboardData } from '../hooks/useDashboardData';
@@ -39,8 +39,8 @@ function ViewLoader() {
 export default function Dashboard() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { stats, appointments, patients, tenantConfig, isLoading: isDashboardLoading, error: dashboardError, refreshData } = useDashboardData();
-  const { users, rooms, shifts, refreshStaffData } = useStaffData();
+  const { stats, tenantConfig, isLoading: isDashboardLoading, error: dashboardError, refreshData } = useDashboardData();
+  const { refreshStaffData } = useStaffData();
 
   const [activeView, setActiveView] = useState('inicio');
   const [toast, setToast] = useState<{ message: string, type: 'success' | 'error' } | null>(null);
@@ -200,7 +200,7 @@ export default function Dashboard() {
       insights: <InsightsView isDarkMode={isDarkMode} />,
       staff: <StaffView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
       automatizaciones: <AutomationsView isDarkMode={isDarkMode} />,
-      configuracion: <ConfigView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} onUpdateConfig={updateClinicConfig} tenantConfig={tenantConfig} />,
+      configuracion: <ConfigView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} onUpdateConfig={updateClinicConfig} tenantConfig={tenantConfig ?? undefined} />,
       whatsapp_bot: <WhatsAppBotView isDarkMode={isDarkMode} clinicConfig={clinicConfig} />,
       consentimientos: <ConsentView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
       inventario: <InventoryView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,

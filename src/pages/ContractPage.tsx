@@ -1,4 +1,4 @@
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { FrontendNavbar } from '../components/FrontendNavbar';
 import ContractForm from '../components/forms/ContractForm';
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Phone, Check, CheckCheck, Send, ArrowLeft, MoreVertical, Paperclip, Smile } from 'lucide-react';
+import { Phone, CheckCheck, Send, ArrowLeft, MoreVertical, Paperclip, Smile } from 'lucide-react';
 
 export default function WhatsAppDemo() {
   const [searchParams] = useSearchParams();

@@ -1,12 +1,12 @@
 import { useState, useMemo } from 'react';
-import { Users, Package, CreditCard, FileText, Brain, Calendar, ChevronDown, Plus, Settings, Grid, Info, X, Loader2, BarChart } from 'lucide-react';
+import { Users, Package, FileText, Brain, Calendar, ChevronDown, Plus, Settings, Grid, Info, X, Loader2 } from 'lucide-react';
 import { useDashboardData } from '../../hooks/useDashboardData';
-import { DashboardViewProps } from './types';
-import Dropdown, { DropdownItem, SelectDropdown } from '../../components/Dropdown';
+import { DashboardViewProps, type ClinicConfig, type SpecialtyConfig, type SpecialtyKpi } from './types';
+import Dropdown, { DropdownItem } from '../../components/Dropdown';
 
 interface HomeViewProps extends DashboardViewProps {
-  clinicConfig: any;
-  currentSpecialtyConfig: any;
+  clinicConfig: ClinicConfig;
+  currentSpecialtyConfig: SpecialtyConfig;
 }
 
 export default function HomeView({ isDarkMode, onNavigate, clinicConfig, currentSpecialtyConfig }: HomeViewProps) {
@@ -34,8 +34,6 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
       return diffMonths >= 6;
     });
   }, [patients]);
-
-  const [isToolbarAddOpen, setIsToolbarAddOpen] = useState(false);
 
   const formatCurrency = (val: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(val);
 
@@ -254,7 +252,7 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
             </div>
           </div>
 
-          {currentSpecialtyConfig.kpis.map((kpi: any, idx: number) => (
+          {currentSpecialtyConfig.kpis.map((kpi: SpecialtyKpi, idx: number) => (
             <div key={idx} className={`p-5 border-r flex flex-col h-[280px] transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
               <div className="flex items-center justify-between gap-1 mb-4">
                 <div className={`flex items-center gap-1 text-[13px] font-medium ${isDarkMode ? 'text-gray-300' : 'text-[#1a1f36]'}`}>

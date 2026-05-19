@@ -1,5 +1,3 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Check, Shield, Clock, Users, CreditCard } from 'lucide-react';
 import { useModal } from '../ModalContext';
 
@@ -65,7 +63,6 @@ interface ContractFormProps {
 }
 
 export default function ContractForm({ initialData = {} }: ContractFormProps) {
-  const navigate = useNavigate();
   const { openModal } = useModal();
   const specialty = initialData.specialty || 'dental';
   const data = SAAS_DATA[specialty];

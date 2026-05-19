@@ -1,4 +1,3 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useModal } from '../components/ModalContext';
 import { FrontendNavbar } from '../components/FrontendNavbar';

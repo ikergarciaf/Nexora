@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Package, Plus, AlertTriangle, Search, Loader2, Trash2, Edit3, X } from 'lucide-react';
+import { Plus, AlertTriangle, Search, Loader2, Trash2, Edit3, X } from 'lucide-react';
 import { DashboardViewProps } from './types';
 import { apiHeaders } from '../../services/api';
 

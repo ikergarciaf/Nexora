@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Send, Plus, Loader2, X, Megaphone } from 'lucide-react';
+import { Send, Plus, Loader2, X } from 'lucide-react';
 import { DashboardViewProps } from './types';
 import { apiHeaders } from '../../services/api';
 

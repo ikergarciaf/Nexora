@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Calendar, Clock, ChevronLeft, XCircle, Loader2, User, Phone, Mail, CheckCircle2 } from 'lucide-react';
+import { Calendar, Clock, ChevronLeft, XCircle, Loader2, Phone, Mail } from 'lucide-react';
 
 export default function PatientPortal() {
   const { slug, patientId } = useParams<{ slug: string; patientId: string }>();

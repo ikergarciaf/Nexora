@@ -1,7 +1,38 @@
 import React, { useState } from 'react';
 import { Grid, Plus, Search, CheckCircle2, MoreHorizontal, Pencil, Trash2, X } from 'lucide-react';
-import { useDashboardData, createAppointmentApi, updateAppointmentApi, deleteAppointmentApi } from '../../hooks/useDashboardData';
+import { useDashboardData, createAppointmentApi, updateAppointmentApi, deleteAppointmentApi, Appointment } from '../../hooks/useDashboardData';
 import { DashboardViewProps } from './types';
+
+interface AppointmentData {
+  id: string;
+  patientName: string;
+  patient?: { id: string; fullName: string; email?: string; phone?: string };
+  treatment?: { id: string; name: string; duration?: number; price?: number };
+  type: string;
+  startTime: string;
+  date?: string;
+  endTime?: string;
+  room: string;
+  status: string;
+  doctorId?: string;
+  roomId?: string;
+  aiAlert?: boolean;
+  aiScore?: number;
+}
+
+interface PatientBasic {
+  id: string;
+  fullName: string;
+}
+
+interface EditAppointmentForm {
+  id: string;
+  patientId: string;
+  durationMinutes: number;
+  date: string;
+  time: string;
+  status: string;
+}
 
 export default function AgendaView({ isDarkMode }: DashboardViewProps) {
   const { appointments, patients, refreshData } = useDashboardData();
@@ -11,7 +42,7 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
   const [isSubmittingAppointment, setIsSubmittingAppointment] = useState(false);
 
   const [isEditAppointmentModalOpen, setIsEditAppointmentModalOpen] = useState(false);
-  const [editingAppointment, setEditingAppointment] = useState<any>(null);
+  const [editingAppointment, setEditingAppointment] = useState<EditAppointmentForm | null>(null);
 
   const [copiedStates, setCopiedStates] = useState<{ [key: string]: boolean }>({});
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -51,7 +82,7 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
     e.preventDefault();
     if (!editingAppointment || !editingAppointment.patientId) return;
     setIsSubmittingAppointment(true);
-    const updateData: any = {
+    const updateData: Record<string, unknown> = {
       patientId: editingAppointment.patientId,
       durationMinutes: editingAppointment.durationMinutes,
       status: editingAppointment.status
@@ -62,7 +93,7 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
       const startDateTime = new Date(parseInt(year), parseInt(month) - 1, parseInt(day), parseInt(hours), parseInt(minutes));
       updateData.startTime = startDateTime.toISOString();
     }
-    await updateAppointmentApi(editingAppointment.id, updateData);
+    await updateAppointmentApi(editingAppointment.id, updateData as Partial<Appointment>);
     await refreshData();
     setIsEditAppointmentModalOpen(false);
     setIsSubmittingAppointment(false);
@@ -125,7 +156,7 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
             </thead>
             <tbody className={`divide-y transition-colors ${isDarkMode ? 'divide-[#334155]' : 'divide-[#e3e8ee]'}`}>
               {(searchTerm
-                ? appointments.filter((apt: any) =>
+                ? appointments.filter((apt: AppointmentData) =>
                     (apt.patientName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                     (apt.type || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                     (apt.status || '').toLowerCase().includes(searchTerm.toLowerCase())
@@ -149,13 +180,13 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
                 </tr>
               ) : (
                 (searchTerm
-                  ? appointments.filter((apt: any) =>
+                  ? appointments.filter((apt: AppointmentData) =>
                       (apt.patientName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                       (apt.type || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                       (apt.status || '').toLowerCase().includes(searchTerm.toLowerCase())
                     )
                   : appointments
-                ).map((apt: any) => (
+                ).map((apt: AppointmentData) => (
                   <tr key={apt.id} className={`transition-colors cursor-pointer group ${isDarkMode ? 'hover:bg-[#334155]' : 'hover:bg-[#f6f9fc]'}`}>
                     <td className="px-4 py-3">
                       <div className="flex flex-col">
@@ -210,7 +241,7 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
 
         <div className={`px-4 py-3 border-t transition-colors text-[12px] ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-gray-500' : 'bg-[#f6f9fc] border-[#e3e8ee] text-[#4f566b]'}`}>
           <span>Mostrando {(searchTerm
-            ? appointments.filter((apt: any) =>
+            ? appointments.filter((apt: AppointmentData) =>
                 (apt.patientName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                 (apt.type || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                 (apt.status || '').toLowerCase().includes(searchTerm.toLowerCase())
@@ -240,7 +271,7 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
                     className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] text-[13px] text-[#1a1f36] focus:border-[#5469d4] focus:ring-1 focus:ring-[#5469d4] outline-none shadow-sm transition-all"
                   >
                     <option value="" disabled>Selecciona un paciente</option>
-                    {patients.map((p: any) => (
+                    {patients.map((p: PatientBasic) => (
                       <option key={p.id} value={p.id}>{p.fullName}</option>
                     ))}
                   </select>
@@ -349,7 +380,7 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
                       className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] text-[13px] text-[#1a1f36] focus:border-[#5469d4] focus:ring-1 focus:ring-[#5469d4] outline-none shadow-sm transition-all"
                     >
                       <option value="" disabled>Selecciona un paciente</option>
-                      {patients.map((p: any) => (
+                      {patients.map((p: PatientBasic) => (
                         <option key={p.id} value={p.id}>{p.fullName}</option>
                       ))}
                     </select>

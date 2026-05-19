@@ -41,7 +41,6 @@ describe('Health Check', () => {
   });
 
   it('health check returns correct structure', async () => {
-    const dbOk = true;
     const timestamp = new Date().toISOString();
     const response = {
       status: 'ok',

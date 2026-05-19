@@ -13,7 +13,7 @@ staffRouter.get('/users', async (req, res) => {
       where: { tenantId: getTenantId(req) },
       include: { user: { select: { id: true, name: true, email: true } } },
     });
-    const users = (tenantUsers as any[]).map((tu: any) => ({
+    const users = tenantUsers.map((tu) => ({
       id: tu.user.id,
       name: tu.user.name,
       email: tu.user.email,
@@ -114,7 +114,7 @@ staffRouter.post('/shifts', async (req, res) => {
       include: { room: { select: { id: true, name: true } }, user: { select: { id: true, name: true } } },
     });
     res.status(201).json(newShift);
-  } catch (err: any) {
+  } catch (err) {
     logger.error({ error: err }, 'Failed to create shift');
     res.status(500).json({ error: 'Failed to create shift' });
   }
@@ -126,7 +126,7 @@ staffRouter.delete('/shifts/:id', async (req, res) => {
       where: { id: req.params.id, tenantId: getTenantId(req) },
     });
     res.json({ success: true });
-  } catch (err: any) {
+  } catch (err) {
     logger.error({ error: err }, 'Failed to delete shift');
     res.status(500).json({ error: 'Failed to delete shift' });
   }

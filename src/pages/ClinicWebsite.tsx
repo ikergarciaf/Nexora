@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Calendar, MapPin, Phone, Mail, Clock, ArrowRight, CheckCircle2, Stethoscope, Shield, Star } from 'lucide-react';
+import { Calendar, MapPin, Phone, Clock, ArrowRight, CheckCircle2, Stethoscope, Shield } from 'lucide-react';
 
 interface ClinicData {
   name: string;

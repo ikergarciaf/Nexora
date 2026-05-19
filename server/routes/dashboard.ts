@@ -7,7 +7,7 @@ export const dashboardRouter = Router();
 
 dashboardRouter.use(requireAuth);
 
-const statsCache = new Map<string, { data: any; expiry: number }>();
+const statsCache = new Map<string, { data: Record<string, unknown>; expiry: number }>();
 const CACHE_TTL = 30_000;
 
 function getCached(key: string) {
@@ -16,7 +16,7 @@ function getCached(key: string) {
   return null;
 }
 
-function setCache(key: string, data: any) {
+function setCache(key: string, data: Record<string, unknown>) {
   statsCache.set(key, { data, expiry: Date.now() + CACHE_TTL });
   if (statsCache.size > 500) {
     const now = Date.now();
@@ -73,15 +73,15 @@ dashboardRouter.get('/stats', async (req, res) => {
     let totalResolved = 0;
     let noShows = 0;
     for (const g of statusGroups) {
-      const count = (g as any)._count?.status as number || 0;
+      const count = ((g._count as Record<string, number>)?.status as number) || 0;
       if (g.status === 'COMPLETED' || g.status === 'NO_SHOW') {
         totalResolved += count;
         if (g.status === 'NO_SHOW') noShows += count;
       }
     }
     const noShowRate = totalResolved > 0 ? (noShows / totalResolved) * 100 : 0;
-    const monthlyRevenue = (currPeriod as any)._sum?.amount || 0;
-    const prevRevenue = (prevPeriod as any)._sum?.amount || 0;
+    const monthlyRevenue = (currPeriod._sum as Record<string, number>)?.amount || 0;
+    const prevRevenue = (prevPeriod._sum as Record<string, number>)?.amount || 0;
     const revenueGrowth = prevRevenue > 0 ? ((monthlyRevenue - prevRevenue) / prevRevenue) * 100 : 0;
 
     const data = {

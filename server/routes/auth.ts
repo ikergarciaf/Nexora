@@ -102,7 +102,7 @@ authRouter.post('/login', validate(loginSchema), async (req, res) => {
     const isValid = await bcrypt.compare(password, user.passwordHash);
     if (!isValid) {
       const newAttempts = (user.loginAttempts || 0) + 1;
-      const updateData: any = { loginAttempts: newAttempts };
+      const updateData: Record<string, unknown> = { loginAttempts: newAttempts };
       if (newAttempts >= MAX_LOGIN_ATTEMPTS) {
         updateData.lockedUntil = new Date(Date.now() + LOCKOUT_DURATION_MS);
         updateData.loginAttempts = 0;

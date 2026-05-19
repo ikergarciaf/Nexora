@@ -19,7 +19,6 @@ import {
   Shield,
   Play,
   FileText,
-  Clock,
   Quote,
   Zap,
 } from 'lucide-react';

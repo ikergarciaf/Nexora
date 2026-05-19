@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, Clock, Grid, Pencil, Trash2, X } from 'lucide-react';
 import { DashboardViewProps } from './types';
-import { useStaffData, createShiftApi, createRoomApi, updateRoomApi, deleteRoomApi } from '../../hooks/useStaffData';
+import { useStaffData, createShiftApi, createRoomApi, updateRoomApi, deleteRoomApi, StaffRoom } from '../../hooks/useStaffData';
 
 export default function StaffView({ isDarkMode }: DashboardViewProps) {
   const { users, rooms, shifts, refreshStaffData } = useStaffData();
@@ -10,14 +10,13 @@ export default function StaffView({ isDarkMode }: DashboardViewProps) {
   const [newShiftForm, setNewShiftForm] = useState({ userId: '', roomId: '', date: '', startTime: '09:00', endTime: '17:00', type: 'WORK', notes: '' });
   const [isSubmittingShift, setIsSubmittingShift] = useState(false);
   const [isAddRoomModalOpen, setIsAddRoomModalOpen] = useState(false);
-  const [editingRoom, setEditingRoom] = useState<any>(null);
+  const [editingRoom, setEditingRoom] = useState<StaffRoom | null>(null);
   const [isEditRoomModalOpen, setIsEditRoomModalOpen] = useState(false);
   const [newRoomForm, setNewRoomForm] = useState({ name: '' });
   const [isSubmittingRoom, setIsSubmittingRoom] = useState(false);
   const [activeStaffTab, setActiveStaffTab] = useState('cuadrante');
-  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
-  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+  const showToast = (message: string) => {
     alert(message);
   };
 
@@ -45,7 +44,7 @@ export default function StaffView({ isDarkMode }: DashboardViewProps) {
       showToast('Turno añadido con éxito');
     } catch (error) {
       console.error('Error adding shift:', error);
-      showToast('Error al generar el turno.', 'error');
+      showToast('Error al generar el turno.');
     } finally {
       setIsSubmittingShift(false);
     }
@@ -64,7 +63,7 @@ export default function StaffView({ isDarkMode }: DashboardViewProps) {
       showToast('Sala añadida con éxito');
     } catch (error) {
       console.error('Error adding room:', error);
-      showToast('Error al generar la sala.', 'error');
+      showToast('Error al generar la sala.');
     } finally {
       setIsSubmittingRoom(false);
     }
@@ -83,7 +82,7 @@ export default function StaffView({ isDarkMode }: DashboardViewProps) {
       showToast('Sala actualizada con éxito');
     } catch (error) {
       console.error('Error editing room:', error);
-      showToast('Error al actualizar la sala.', 'error');
+      showToast('Error al actualizar la sala.');
     } finally {
       setIsSubmittingRoom(false);
     }
@@ -96,7 +95,7 @@ export default function StaffView({ isDarkMode }: DashboardViewProps) {
         await refreshStaffData();
         showToast('Sala eliminada con éxito');
       } catch (error) {
-         showToast('Error al eliminar la sala.', 'error');
+         showToast('Error al eliminar la sala.');
       }
     }
   };
@@ -413,7 +412,7 @@ export default function StaffView({ isDarkMode }: DashboardViewProps) {
                   type="text" 
                   required
                   value={editingRoom?.name || ''}
-                  onChange={e => setEditingRoom({...editingRoom, name: e.target.value})}
+                  onChange={e => setEditingRoom(prev => prev ? { ...prev, name: e.target.value } : { id: '', name: e.target.value })}
                   className={`w-full px-3 py-2 border rounded-[6px] text-[14px] outline-none transition-colors ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500' : 'bg-white border-[#e3e8ee] text-[#1a1f36] focus:border-[#5469d4] focus:ring-1 focus:ring-[#5469d4]'}`}
                 />
               </div>

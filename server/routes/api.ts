@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Request, type Response, type NextFunction } from 'express';
 import { patientRouter } from './patients.ts';
 import { documentRouter } from './patientDocuments.ts';
 import { appointmentRouter } from './appointments.ts';
@@ -29,7 +29,7 @@ apiRouter.use('/auth', authRouter);
 apiRouter.use('/billing', billingRouter);
 apiRouter.use('/clinic', clinicRouter);
 
-const enforceBilling = process.env.NODE_ENV === 'production' ? requireActiveSubscription : (_req: any, _res: any, next: any) => next();
+const enforceBilling = process.env.NODE_ENV === 'production' ? requireActiveSubscription : (_req: Request, _res: Response, next: NextFunction) => next();
 
 apiRouter.use('/dashboard', requireAuth, enforceBilling, dashboardRouter);
 apiRouter.use('/patients', requireAuth, enforceBilling, patientRouter);

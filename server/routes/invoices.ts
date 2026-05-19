@@ -15,7 +15,7 @@ invoiceRouter.get('/', async (req, res) => {
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 50));
     const status = req.query.status as string | undefined;
 
-    const where: any = { tenantId };
+    const where: Record<string, unknown> = { tenantId };
     if (status) where.status = status;
 
     const [invoices, total] = await Promise.all([
@@ -83,7 +83,7 @@ invoiceRouter.put('/:id/status', async (req, res) => {
       return res.status(400).json({ error: 'Invalid status' });
     }
 
-    const data: any = { status };
+    const data: Record<string, unknown> = { status };
     if (status === 'PAID') data.paidAt = new Date();
 
     const updated = await prisma.invoice.update({
@@ -109,7 +109,7 @@ invoiceRouter.put('/:id/status', async (req, res) => {
   }
 });
 
-const invoiceStatsCache = new Map<string, { data: any; expiry: number }>();
+const invoiceStatsCache = new Map<string, { data: Record<string, unknown>; expiry: number }>();
 const INVOICE_CACHE_TTL = 30_000;
 
 invoiceRouter.get('/stats', async (req, res) => {

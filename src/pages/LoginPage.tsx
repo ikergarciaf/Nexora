@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { Loader2, ArrowRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import { NexoraLogo } from '../components/NexoraLogo';
 import { useModal } from '../components/ModalContext';

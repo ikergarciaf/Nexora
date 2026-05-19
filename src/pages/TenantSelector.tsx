@@ -24,7 +24,7 @@ export default function TenantSelector() {
   useEffect(() => {
     const token = localStorage.getItem('clinic_token');
     if (!token) { navigate('/login'); return; }
-    try { setUser(JSON.parse(localStorage.getItem('user_info') || '{}')); } catch {}
+    try { setUser(JSON.parse(localStorage.getItem('user_info') || '{}')); } catch { setUser(null); }
     fetchTenants();
   }, [navigate]);
 

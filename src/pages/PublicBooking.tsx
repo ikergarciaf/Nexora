@@ -49,10 +49,6 @@ export default function PublicBooking() {
   const formatDate = (d: Date) => d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
   const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const isToday = selectedDate.toDateString() === today.toDateString();
-
   if (!slug) return <div className="p-8 text-center text-gray-500">Enlace inválido</div>;
 
   return (

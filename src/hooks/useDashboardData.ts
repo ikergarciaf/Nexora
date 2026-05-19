@@ -33,7 +33,7 @@ export function useDashboardData() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [tenantConfig, setTenantConfig] = useState<any>(null);
+  const [tenantConfig, setTenantConfig] = useState<Record<string, unknown> | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,18 +45,18 @@ export function useDashboardData() {
       if (!token) { setIsLoading(false); return; }
 
       const [patientsRes, appointmentsRes, statsRes, configRes] = await Promise.all([
-        api.get<any>('/api/patients'),
-        api.get<any>('/api/appointments?limit=50'),
-        api.get<any>('/api/dashboard/stats'),
-        api.get<any>('/api/tenant/config'),
+        api.get<Patient[] | { data: Patient[] }>('/api/patients'),
+        api.get<Appointment[] | { data: Appointment[] }>('/api/appointments?limit=50'),
+        api.get<DashboardStats>('/api/dashboard/stats'),
+        api.get<Record<string, unknown>>('/api/tenant/config'),
       ]);
 
-      if (patientsRes) setPatients(Array.isArray(patientsRes) ? patientsRes : patientsRes.data || []);
-      if (appointmentsRes) setAppointments(Array.isArray(appointmentsRes) ? appointmentsRes : appointmentsRes.data || []);
-      if (statsRes) setStats(statsRes);
-      if (configRes) setTenantConfig(configRes);
-    } catch (error: any) {
-      setError(error?.message || 'Error al cargar los datos del dashboard');
+      if (patientsRes) setPatients(Array.isArray(patientsRes) ? patientsRes : (patientsRes as { data: Patient[] }).data || []);
+      if (appointmentsRes) setAppointments(Array.isArray(appointmentsRes) ? appointmentsRes : (appointmentsRes as { data: Appointment[] }).data || []);
+      if (statsRes) setStats(statsRes as DashboardStats);
+      if (configRes) setTenantConfig(configRes as Record<string, unknown>);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Error al cargar los datos del dashboard');
     } finally {
       setIsLoading(false);
     }
@@ -73,8 +73,8 @@ export async function createPatientApi(data: { fullName: string, email?: string,
   return api.post<Patient>('/api/patients', data);
 }
 
-export async function updatePatientApi(id: string, data: any): Promise<boolean> {
-  const res = await api.put(`/api/patients/${id}`, data);
+export async function updatePatientApi(id: string, data: Partial<Patient>): Promise<boolean> {
+  const res = await api.put(`/api/patients/${id}`, data as Record<string, unknown>);
   return res !== null;
 }
 
@@ -83,17 +83,17 @@ export async function deletePatientApi(id: string): Promise<boolean> {
   return res !== null;
 }
 
-export async function updateTenantConfigApi(data: any): Promise<boolean> {
+export async function updateTenantConfigApi(data: Record<string, unknown>): Promise<boolean> {
   const res = await api.post('/api/tenant/config', data);
   return res !== null;
 }
 
 export async function createAppointmentApi(data: { patientId: string, doctorId?: string, startTime: string, durationMinutes: number }): Promise<Appointment | null> {
-  return api.post<Appointment>('/api/appointments', data);
+  return api.post<Appointment>('/api/appointments', data as Record<string, unknown>);
 }
 
-export async function updateAppointmentApi(id: string, data: any): Promise<boolean> {
-  const res = await api.put(`/api/appointments/${id}`, data);
+export async function updateAppointmentApi(id: string, data: Partial<Appointment>): Promise<boolean> {
+  const res = await api.put(`/api/appointments/${id}`, data as Record<string, unknown>);
   return res !== null;
 }
 
@@ -102,15 +102,15 @@ export async function deleteAppointmentApi(id: string): Promise<boolean> {
   return res !== null;
 }
 
-export async function fetchPatientRecordApi(id: string): Promise<any | null> {
-  return api.get(`/api/patients/${id}`);
+export async function fetchPatientRecordApi(id: string): Promise<Record<string, unknown> | null> {
+  return api.get<Record<string, unknown>>(`/api/patients/${id}`);
 }
 
-export async function savePatientRecordApi(id: string, record: any): Promise<boolean> {
+export async function savePatientRecordApi(id: string, record: Record<string, unknown>): Promise<boolean> {
   const res = await api.put(`/api/patients/${id}`, {
     medicalRecord: record,
-    nutritionalPlan: record.nutritionPlan,
-  });
+    nutritionalPlan: (record as Record<string, unknown>).nutritionPlan,
+  } as Record<string, unknown>);
   return res !== null;
 }
 

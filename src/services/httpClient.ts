@@ -1,4 +1,4 @@
-const inflightRequests = new Map<string, Promise<any>>();
+const inflightRequests = new Map<string, Promise<unknown>>();
 let isRefreshing = false;
 let refreshPromise: Promise<boolean> | null = null;
 
@@ -13,13 +13,17 @@ function getTenantId(): string {
 function setTokens(accessToken: string): void {
   try {
     localStorage.setItem('clinic_token', accessToken);
-  } catch {}
+  } catch {
+    console.warn('[httpClient] Failed to save token');
+  }
 }
 
 function clearTokens(): void {
   try {
     localStorage.removeItem('clinic_token');
-  } catch {}
+  } catch {
+    console.warn('[httpClient] Failed to clear token');
+  }
 }
 
 async function attemptTokenRefresh(): Promise<boolean> {
@@ -56,8 +60,8 @@ function inflightKey(url: string, options: RequestInit): string {
 
 export class ApiError extends Error {
   status: number;
-  data: any;
-  constructor(message: string, status: number, data?: any) {
+  data: Record<string, unknown> | undefined;
+  constructor(message: string, status: number, data?: Record<string, unknown>) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
@@ -65,12 +69,12 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T = any>(url: string, options: RequestInit = {}): Promise<T> {
+async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const key = inflightKey(url, options);
   const isGet = !options.method || options.method === 'GET';
 
   if (isGet && inflightRequests.has(key)) {
-    return inflightRequests.get(key)!;
+    return inflightRequests.get(key) as Promise<T>;
   }
 
   const doFetch = async (attempt: number): Promise<T> => {
@@ -81,7 +85,7 @@ async function request<T = any>(url: string, options: RequestInit = {}): Promise
       });
 
       if (!res.ok) {
-        const errorData = await res.json().catch(() => ({ error: res.statusText }));
+        const errorData: { error?: string; code?: string } = await res.json().catch(() => ({ error: res.statusText }));
 
         if (res.status === 401) {
           if (errorData?.code === 'TOKEN_EXPIRED' && !isRefreshing) {
@@ -149,16 +153,16 @@ async function request<T = any>(url: string, options: RequestInit = {}): Promise
 }
 
 export const api = {
-  get: <T = any>(url: string) => request<T>(url),
-  post: <T = any>(url: string, body?: any) => request<T>(url, {
+  get: <T = unknown>(url: string) => request<T>(url),
+  post: <T = unknown>(url: string, body?: Record<string, unknown>) => request<T>(url, {
     method: 'POST',
     body: body ? JSON.stringify(body) : undefined,
   }),
-  put: <T = any>(url: string, body?: any) => request<T>(url, {
+  put: <T = unknown>(url: string, body?: Record<string, unknown>) => request<T>(url, {
     method: 'PUT',
     body: body ? JSON.stringify(body) : undefined,
   }),
-  delete: <T = any>(url: string) => request<T>(url, { method: 'DELETE' }),
+  delete: <T = unknown>(url: string) => request<T>(url, { method: 'DELETE' }),
 };
 
 export function apiHeaders() {

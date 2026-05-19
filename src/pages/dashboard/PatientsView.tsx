@@ -3,15 +3,26 @@ import { Users, Plus, Search, Mail, Phone, MoreHorizontal, Pencil, Trash2, X, Ch
 import { createPatientApi, updatePatientApi, deletePatientApi } from '../../hooks/useDashboardData';
 import type { DashboardViewProps } from './types';
 
+interface PatientRow {
+  id: string;
+  fullName: string;
+  email?: string;
+  phone?: string;
+  tags?: string;
+  dob?: string;
+  lastVisit?: string;
+  createdAt?: string;
+}
+
 interface PaginatedResponse {
-  data: any[];
+  data: PatientRow[];
   total: number;
   page: number;
   limit: number;
 }
 
 export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewProps) {
-  const [patients, setPatients] = useState<any[]>([]);
+  const [patients, setPatients] = useState<PatientRow[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
@@ -23,7 +34,7 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
   const [newPatientForm, setNewPatientForm] = useState({ fullName: '', email: '', phone: '' });
   const [isSubmittingPatient, setIsSubmittingPatient] = useState(false);
   const [isEditPatientModalOpen, setIsEditPatientModalOpen] = useState(false);
-  const [editingPatient, setEditingPatient] = useState<any>(null);
+  const [editingPatient, setEditingPatient] = useState<PatientRow | null>(null);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
   const totalPages = Math.ceil(total / limit);
@@ -50,7 +61,8 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
 
   useEffect(() => {
     fetchPatients(page, search);
-  }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page]);
 
   const handleSearch = (val: string) => {
     setSearch(val);
@@ -158,7 +170,7 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
                   </td>
                 </tr>
               ) : (
-                patients.map((patient: any) => (
+                patients.map((patient) => (
                   <tr 
                     key={patient.id} 
                     onClick={() => handlePatientClick(patient.id)}

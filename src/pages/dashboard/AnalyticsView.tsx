@@ -1,4 +1,4 @@
-﻿import { Download, FileText, FileSpreadsheet } from 'lucide-react';
+﻿import { FileText, FileSpreadsheet } from 'lucide-react';
 import { ResponsiveContainer, BarChart as RechartsBarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, PieChart, Pie, Cell } from 'recharts';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -88,7 +88,7 @@ export default function AnalyticsView({ isDarkMode }: AnalyticsViewProps) {
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie data={serviceData} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={5} dataKey="value">
-                  {serviceData.map((entry, index) => (
+                  {serviceData.map((_, index) => (
                     <Cell key={`cell-${index}`} fill={['#5469d4', '#80e9ff', '#7a32fc', isDarkMode ? '#334155' : '#e3e8ee'][index % 4]} />
                   ))}
                 </Pie>

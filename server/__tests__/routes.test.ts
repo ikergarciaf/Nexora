@@ -109,35 +109,6 @@ vi.mock('dotenv/config', () => ({}));
 
 import prisma from '../db';
 
-interface ReqOpts {
-  method?: string;
-  body?: any;
-  params?: Record<string, string>;
-  query?: Record<string, string>;
-  headers?: Record<string, string>;
-  user?: any;
-}
-
-function makeReq(opts: ReqOpts = {}): any {
-  return {
-    method: opts.method || 'GET',
-    body: opts.body || {},
-    params: opts.params || {},
-    query: opts.query || {},
-    headers: opts.headers || {},
-    user: opts.user || { id: 'user-1', tenantId: 'tenant-1', isSuperAdmin: false },
-    get: (h: string) => (opts.headers || {})[h],
-  };
-}
-
-function makeRes(): any {
-  const res: any = {};
-  res.status = vi.fn().mockReturnValue(res);
-  res.json = vi.fn().mockReturnValue(res);
-  res.send = vi.fn().mockReturnValue(res);
-  return res;
-}
-
 describe('Patient Route Handlers', () => {
   beforeEach(() => {
     vi.clearAllMocks();
