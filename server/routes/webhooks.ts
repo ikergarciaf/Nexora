@@ -5,26 +5,28 @@ import logger from '../services/logger.ts';
 
 export const webhookRouter = Router();
 
-const processedEvents = new Set<string>();
-const PROCESSED_EVENT_TTL = 60 * 60 * 1000;
-
-setInterval(() => {
-  if (processedEvents.size > 10000) processedEvents.clear();
-}, PROCESSED_EVENT_TTL);
-
-function isEventProcessed(eventId: string): boolean {
-  if (processedEvents.has(eventId)) return true;
-  processedEvents.add(eventId);
-  if (processedEvents.size > 10000) {
-    const iterator = processedEvents.values();
-    for (let i = 0; i < 1000; i++) {
-      const val = iterator.next();
-      if (val.done) break;
-      processedEvents.delete(val.value);
-    }
+async function isEventProcessed(eventId: string): Promise<boolean> {
+  try {
+    await prisma.webhookEvent.create({ data: { id: eventId } });
+    return false;
+  } catch (err: any) {
+    if (err?.code === 'P2002') return true;
+    logger.error({ error: err, eventId }, 'WebhookEvent dedup error');
+    return false;
   }
-  return false;
 }
+
+async function cleanOldEvents(): Promise<void> {
+  const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  try {
+    const deleted = await prisma.webhookEvent.deleteMany({ where: { processedAt: { lt: cutoff } } });
+    if (deleted.count > 0) logger.info({ count: deleted.count }, 'Cleaned old webhook events');
+  } catch (err) {
+    logger.error({ error: err }, 'Failed to clean old webhook events');
+  }
+}
+cleanOldEvents();
+setInterval(cleanOldEvents, 24 * 60 * 60 * 1000);
 
 webhookRouter.post('/stripe', raw({ type: 'application/json' }), async (req, res) => {
   const sig = req.headers['stripe-signature'];
@@ -44,7 +46,7 @@ webhookRouter.post('/stripe', raw({ type: 'application/json' }), async (req, res
     return res.status(400).send(`Webhook Error: ${err.message}`);
   }
 
-  if (isEventProcessed(event.id)) {
+  if (await isEventProcessed(event.id)) {
     logger.info({ eventId: event.id, type: event.type }, 'Webhook already processed, skipping');
     return res.json({ received: true, deduplicated: true });
   }

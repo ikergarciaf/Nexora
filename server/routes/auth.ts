@@ -288,7 +288,7 @@ authRouter.post('/demo-register', validate(demoRegisterSchema), async (req, res)
       data: { email: cleanEmail, name: sanitize(name), passwordHash, isActive: true },
     });
 
-    const slug = clinicName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + crypto.randomUUID().slice(0, 6);
+    const slug = clinicName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + crypto.randomUUID();
 
     const tenant = await prisma.tenant.create({
       data: {

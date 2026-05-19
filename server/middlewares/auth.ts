@@ -70,7 +70,18 @@ export const csrfProtection = (req: Request, res: Response, next: NextFunction):
   }
   const cookieToken = req.cookies?.[CSRF_COOKIE];
   const headerToken = req.headers['x-csrf-token'] as string;
-  if (!cookieToken || !headerToken || cookieToken !== headerToken) {
+  if (!cookieToken || !headerToken || cookieToken.length !== headerToken.length) {
+    res.status(403).json({ error: 'CSRF token inválido' });
+    return;
+  }
+  try {
+    const a = Buffer.from(cookieToken, 'utf8');
+    const b = Buffer.from(headerToken, 'utf8');
+    if (!crypto.timingSafeEqual(a, b)) {
+      res.status(403).json({ error: 'CSRF token inválido' });
+      return;
+    }
+  } catch {
     res.status(403).json({ error: 'CSRF token inválido' });
     return;
   }

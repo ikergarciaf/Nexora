@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import crypto from 'crypto';
+import rateLimit from 'express-rate-limit';
 import prisma from '../db.ts';
 import logger from '../services/logger.ts';
 import { sendEmail } from '../services/emailService.ts';
@@ -6,6 +8,42 @@ import { sendAppointmentReminders } from '../services/notificationWorker.ts';
 import { validate, publicBookingSchema } from '../validation.ts';
 
 export const publicRouter = Router();
+
+const PORTAL_SECRET = process.env.JWT_SECRET || 'fallback-portal-secret';
+
+function generatePortalToken(patientId: string): string {
+  return crypto.createHmac('sha256', PORTAL_SECRET).update(patientId).digest('hex').slice(0, 16);
+}
+
+function verifyPortalToken(patientId: string, token: string): boolean {
+  if (!token) return false;
+  try {
+    const a = Buffer.from(generatePortalToken(patientId), 'utf8');
+    const b = Buffer.from(token, 'utf8');
+    if (a.length !== b.length) return false;
+    return crypto.timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
+}
+
+const bookingLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.ip || 'anonymous',
+  message: { error: 'Demasiadas reservas. Inténtalo más tarde.' },
+});
+
+const portalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.ip || 'anonymous',
+  message: { error: 'Demasiadas solicitudes. Inténtalo más tarde.' },
+});
 
 function getSlotsForDay(
   dayStart: Date,
@@ -90,7 +128,7 @@ publicRouter.get('/:slug/slots', async (req, res) => {
   }
 });
 
-publicRouter.post('/:slug/book', validate(publicBookingSchema), async (req, res) => {
+publicRouter.post('/:slug/book', bookingLimiter, validate(publicBookingSchema), async (req, res) => {
   try {
     const { slug } = req.params;
     const { startTime, fullName, email, phone } = req.body;
@@ -137,7 +175,8 @@ publicRouter.post('/:slug/book', validate(publicBookingSchema), async (req, res)
 
     if (email) {
       const appUrl = process.env.APP_URL || 'http://localhost:3000';
-      const portalLink = `${appUrl}/portal/${slug}/${patient.id}`;
+      const portalToken = generatePortalToken(patient.id);
+      const portalLink = `${appUrl}/portal/${slug}/${patient.id}?token=${portalToken}`;
       sendEmail({
         to: email,
         subject: 'Cita confirmada — Nexora',
@@ -153,9 +192,13 @@ publicRouter.post('/:slug/book', validate(publicBookingSchema), async (req, res)
   }
 });
 
-publicRouter.get('/:slug/portal/:patientId', async (req, res) => {
+publicRouter.get('/:slug/portal/:patientId', portalLimiter, async (req, res) => {
   try {
     const { slug, patientId } = req.params;
+    const token = req.query.token as string;
+    if (!verifyPortalToken(patientId, token)) {
+      return res.status(403).json({ error: 'Acceso denegado. Enlace inválido.' });
+    }
 
     const tenant = await prisma.tenant.findUnique({
       where: { slug },
@@ -206,10 +249,13 @@ publicRouter.post('/cron/reminders', async (req, res) => {
   }
 });
 
-publicRouter.post('/:slug/portal/:patientId/cancel', async (req, res) => {
+publicRouter.post('/:slug/portal/:patientId/cancel', portalLimiter, async (req, res) => {
   try {
     const { slug, patientId } = req.params;
-    const { appointmentId } = req.body;
+    const { appointmentId, token } = req.body;
+    if (!verifyPortalToken(patientId, token)) {
+      return res.status(403).json({ error: 'Acceso denegado. Token inválido.' });
+    }
 
     const tenant = await prisma.tenant.findUnique({ where: { slug }, select: { id: true } });
     if (!tenant) return res.status(404).json({ error: 'Clínica no encontrada' });

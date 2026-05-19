@@ -206,10 +206,6 @@ async function startServer() {
       next();
       return;
     }
-    if (req.headers.authorization?.startsWith('Bearer ')) {
-      next();
-      return;
-    }
     csrfProtection(req, res, next);
   });
 

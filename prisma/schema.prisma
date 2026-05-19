@@ -114,10 +114,13 @@ model Patient {
 
   @@unique([id, tenantId])
   @@index([tenantId])
-  @@index([tenantId, email])
-  @@index([tenantId, fullName])
-  @@index([email])
-  @@index([tenantId, lastVisit])
+}
+
+model WebhookEvent {
+  id          String   @id
+  processedAt DateTime @default(now())
+
+  @@index([processedAt])
 }
 
 model Appointment {
