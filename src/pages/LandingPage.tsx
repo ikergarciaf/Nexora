@@ -651,16 +651,13 @@ export default function LandingPage() {
                           <span className="text-lg text-slate-300 line-through">{plan.monthly}€</span>
                         )}
                       </div>
-                      <div className="mt-1.5 flex items-center gap-2">
-                        <span className="text-[13px] text-slate-400 font-medium">
-                          {plan.yearly * 12}€ facturados al año
-                        </span>
-                        {plan.monthly > plan.yearly && (
+                      {plan.monthly > plan.yearly && (
+                        <div className="mt-1">
                           <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
-                            Ahorras {(plan.monthly - plan.yearly) * 12}€
+                            Ahorras {(plan.monthly - plan.yearly) * 12}€/año
                           </span>
-                        )}
-                      </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1059,11 +1056,7 @@ function BillingToggle({
           {b === 'monthly' ? 'Mensual' : 'Anual'}
         </button>
       ))}
-      {billing === 'yearly' && (
-        <div className="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full bg-amber-400 text-[9px] font-bold text-amber-900 shadow-sm">
-          🏆 MEJOR OFERTA
-        </div>
-      )}
+
     </div>
   );
 }
