@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect, ReactNode } from 'react';
+import { useState, useRef, useEffect, memo, ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 
 interface DropdownProps {
   label: ReactNode;
@@ -7,7 +8,7 @@ interface DropdownProps {
   className?: string;
 }
 
-export default function Dropdown({ label, children, align = 'left', className = '' }: DropdownProps) {
+const Dropdown = memo(function Dropdown({ label, children, align = 'left', className = '' }: DropdownProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -42,9 +43,9 @@ export default function Dropdown({ label, children, align = 'left', className = 
       )}
     </div>
   );
-}
+});
 
-export function DropdownItem({ onClick, children, className = '' }: { onClick?: () => void; children: ReactNode; className?: string }) {
+export const DropdownItem = memo(function DropdownItem({ onClick, children, className = '' }: { onClick?: () => void; children: ReactNode; className?: string }) {
   return (
     <button
       role="menuitem"
@@ -54,4 +55,31 @@ export function DropdownItem({ onClick, children, className = '' }: { onClick?: 
       {children}
     </button>
   );
+});
+
+interface SelectDropdownProps<T extends string> {
+  value: T;
+  options: T[];
+  onChange: (value: T) => void;
+  align?: 'left' | 'right';
+  className?: string;
+  renderLabel?: (value: T) => ReactNode;
 }
+
+export function SelectDropdown<T extends string>({ value, options, onChange, align = 'left', className = '', renderLabel }: SelectDropdownProps<T>) {
+  return (
+    <Dropdown label={
+      <span className="flex items-center gap-1 text-[13px] font-medium">
+        {renderLabel ? renderLabel(value) : value} <ChevronDown className="w-3.5 h-3.5" />
+      </span>
+    } align={align} className={className}>
+      {options.map(option => (
+        <DropdownItem key={option} onClick={() => onChange(option)}>
+          {option}
+        </DropdownItem>
+      ))}
+    </Dropdown>
+  );
+}
+
+export default Dropdown;

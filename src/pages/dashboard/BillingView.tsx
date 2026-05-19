@@ -34,7 +34,7 @@ export default function BillingView({ isDarkMode }: DashboardViewProps) {
       if (invRes.ok) setInvoices(await invRes.json());
       if (statsRes.ok) setStats(await statsRes.json());
     } catch (err) {
-      console.error('Failed to load invoices', err);
+      console.error('Error al cargar facturas', err);
     } finally {
       setLoading(false);
     }

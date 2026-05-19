@@ -1,8 +1,9 @@
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useState, lazy, Suspense, ReactNode } from 'react';
 import Modal from './Modal';
-import DemoForm from './forms/DemoForm';
-import ContractForm from './forms/ContractForm';
-import ForgotPasswordForm from './forms/ForgotPasswordForm';
+
+const DemoForm = lazy(() => import('./forms/DemoForm'));
+const ContractForm = lazy(() => import('./forms/ContractForm'));
+const ForgotPasswordForm = lazy(() => import('./forms/ForgotPasswordForm'));
 
 type ModalType = 'demo' | 'contract' | 'forgot-password' | null;
 
@@ -55,7 +56,9 @@ export function ModalProvider({ children }: ModalProviderProps) {
     <ModalContext.Provider value={{ openModal, closeModal }}>
       {children}
       <Modal isOpen={modal !== null} onClose={closeModal}>
-        {renderModal()}
+        <Suspense fallback={<div className="p-8 text-center text-sm text-slate-500">Cargando...</div>}>
+          {renderModal()}
+        </Suspense>
       </Modal>
     </ModalContext.Provider>
   );

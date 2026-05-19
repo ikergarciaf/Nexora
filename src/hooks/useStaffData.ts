@@ -19,7 +19,7 @@ export function useStaffData() {
       if (roomsData) setRooms(Array.isArray(roomsData) ? roomsData : []);
       if (shiftsData) setShifts(Array.isArray(shiftsData) ? shiftsData : []);
     } catch (error) {
-      console.error('Failed to load staff data:', error);
+      console.error('Error al cargar datos del personal:', error);
     } finally {
       setIsLoading(false);
     }
@@ -42,30 +42,30 @@ async function apiPut(path: string, body: any) {
 
 export async function createShiftApi(data: any) {
   const res = await apiPost('/api/staff/shifts', data);
-  if (!res) throw new Error('Failed to create shift');
+  if (!res) throw new Error('Error al crear el turno');
   return res;
 }
 
 export async function deleteShiftApi(id: string) {
   const res = await apiDelete(`/api/staff/shifts/${id}`);
-  if (!res) throw new Error('Failed to delete shift');
+  if (!res) throw new Error('Error al eliminar el turno');
   return res;
 }
 
 export async function createRoomApi(data: any) {
   const res = await apiPost('/api/staff/rooms', data);
-  if (!res) throw new Error('Failed to create room');
+  if (!res) throw new Error('Error al crear la sala');
   return res;
 }
 
 export async function updateRoomApi(id: string, data: any) {
   const res = await apiPut(`/api/staff/rooms/${id}`, data);
-  if (!res) throw new Error('Failed to update room');
+  if (!res) throw new Error('Error al actualizar la sala');
   return res;
 }
 
 export async function deleteRoomApi(id: string) {
   const res = await apiDelete(`/api/staff/rooms/${id}`);
-  if (!res) throw new Error('Failed to delete room');
+  if (!res) throw new Error('Error al eliminar la sala');
   return res;
 }

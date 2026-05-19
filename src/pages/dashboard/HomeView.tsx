@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Users, Package, CreditCard, FileText, Brain, Calendar, ChevronDown, Plus, Settings, Grid, Info, X, Loader2, BarChart } from 'lucide-react';
 import { useDashboardData } from '../../hooks/useDashboardData';
 import { DashboardViewProps } from './types';
-import Dropdown, { DropdownItem } from '../../components/Dropdown';
+import Dropdown, { DropdownItem, SelectDropdown } from '../../components/Dropdown';
 
 interface HomeViewProps extends DashboardViewProps {
   clinicConfig: any;
@@ -321,10 +321,10 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className={`border-b transition-colors ${isDarkMode ? 'border-gray-800 bg-[#0f172a]' : 'border-[#e3e8ee] bg-[#f6f9fc]'}`}>
-                  <th className="px-4 py-2 text-[12px] font-medium text-[#4f566b] uppercase tracking-wider w-[100px] dark:text-gray-500">Hora</th>
-                  <th className="px-4 py-2 text-[12px] font-medium text-[#4f566b] uppercase tracking-wider dark:text-gray-500">Paciente</th>
-                  <th className="px-4 py-2 text-[12px] font-medium text-[#4f566b] uppercase tracking-wider dark:text-gray-500">Tratamiento</th>
-                  <th className="px-4 py-2 text-[12px] font-medium text-[#4f566b] uppercase tracking-wider text-right dark:text-gray-500">Estado</th>
+                  <th scope="col" className="px-4 py-2 text-[12px] font-medium text-[#4f566b] uppercase tracking-wider w-[100px] dark:text-gray-500">Hora</th>
+                  <th scope="col" className="px-4 py-2 text-[12px] font-medium text-[#4f566b] uppercase tracking-wider dark:text-gray-500">Paciente</th>
+                  <th scope="col" className="px-4 py-2 text-[12px] font-medium text-[#4f566b] uppercase tracking-wider dark:text-gray-500">Tratamiento</th>
+                  <th scope="col" className="px-4 py-2 text-[12px] font-medium text-[#4f566b] uppercase tracking-wider text-right dark:text-gray-500">Estado</th>
                 </tr>
               </thead>
               <tbody className="divide-y transition-colors divide-gray-200 dark:divide-gray-800">

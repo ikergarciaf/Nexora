@@ -108,7 +108,7 @@ export default function App() {
           <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[300] focus:px-4 focus:py-2 focus:bg-white focus:text-blue-700 focus:rounded-lg focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
             Saltar al contenido principal
           </a>
-          <div id="main-content">
+          <div id="main-content" tabIndex={-1}>
           <Suspense fallback={<PageLoader />}>
             <Routes>
             <Route path="/" element={<LandingPage />} />

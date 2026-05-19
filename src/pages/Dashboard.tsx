@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import React, { lazy, Suspense, useState, useRef, useEffect, useMemo, useCallback, ReactNode } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Home, Users, Package, CreditCard, FileText, BarChart,
@@ -39,7 +39,7 @@ function ViewLoader() {
 export default function Dashboard() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { stats, appointments, patients, tenantConfig, refreshData } = useDashboardData();
+  const { stats, appointments, patients, tenantConfig, isLoading: isDashboardLoading, error: dashboardError, refreshData } = useDashboardData();
   const { users, rooms, shifts, refreshStaffData } = useStaffData();
 
   const [activeView, setActiveView] = useState('inicio');
@@ -188,120 +188,68 @@ export default function Dashboard() {
     setActiveView(view);
   }, []);
 
-  const renderView = () => {
+  const renderView = useMemo(() => {
+    const views: Record<string, ReactNode> = {
+      inicio: <HomeView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} currentSpecialtyConfig={currentSpecialtyConfig} />,
+      agenda: <AgendaView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
+      pacientes: <PatientsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
+      historial_clinico: <ClinicalHistoryView isDarkMode={isDarkMode} clinicConfig={clinicConfig} onNavigate={handleNavigate} onBack={() => setActiveView('pacientes')} />,
+      tratamientos: <TreatmentsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
+      'facturación': <BillingView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
+      'análisis': <AnalyticsView isDarkMode={isDarkMode} />,
+      insights: <InsightsView isDarkMode={isDarkMode} />,
+      staff: <StaffView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
+      automatizaciones: <AutomationsView isDarkMode={isDarkMode} />,
+      configuracion: <ConfigView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} onUpdateConfig={updateClinicConfig} tenantConfig={tenantConfig} />,
+      whatsapp_bot: <WhatsAppBotView isDarkMode={isDarkMode} clinicConfig={clinicConfig} />,
+      consentimientos: <ConsentView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
+      inventario: <InventoryView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
+      campanas: <CampaignsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
+    };
+
     const specializedView = currentSpecialtyConfig.specializedItems.find((item: any) => item.id === activeView);
     if (specializedView) {
       return (
         <Suspense fallback={<ViewLoader />}>
-          <SpecialtyModuleView
-            isDarkMode={isDarkMode}
-            activeView={activeView}
-            clinicConfig={clinicConfig}
-            onNavigate={handleNavigate}
-          />
+          <SpecialtyModuleView isDarkMode={isDarkMode} activeView={activeView} clinicConfig={clinicConfig} onNavigate={handleNavigate} />
         </Suspense>
       );
     }
 
-    switch (activeView) {
-      case 'inicio':
-        return (
-          <Suspense fallback={<ViewLoader />}>
-            <HomeView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} currentSpecialtyConfig={currentSpecialtyConfig} />
-          </Suspense>
-        );
-      case 'agenda':
-        return (
-          <Suspense fallback={<ViewLoader />}>
-            <AgendaView isDarkMode={isDarkMode} onNavigate={handleNavigate} />
-          </Suspense>
-        );
-      case 'pacientes':
-        return (
-          <Suspense fallback={<ViewLoader />}>
-            <PatientsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />
-          </Suspense>
-        );
-      case 'historial_clinico':
-        return (
-          <Suspense fallback={<ViewLoader />}>
-            <ClinicalHistoryView isDarkMode={isDarkMode} clinicConfig={clinicConfig} onNavigate={handleNavigate} onBack={() => setActiveView('pacientes')} />
-          </Suspense>
-        );
-      case 'tratamientos':
-        return (
-          <Suspense fallback={<ViewLoader />}>
-            <TreatmentsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />
-          </Suspense>
-        );
-      case 'facturación':
-        return (
-          <Suspense fallback={<ViewLoader />}>
-            <BillingView isDarkMode={isDarkMode} onNavigate={handleNavigate} />
-          </Suspense>
-        );
-      case 'análisis':
-        return (
-          <Suspense fallback={<ViewLoader />}>
-            <AnalyticsView isDarkMode={isDarkMode} />
-          </Suspense>
-        );
-      case 'insights':
-        return (
-          <Suspense fallback={<ViewLoader />}>
-            <InsightsView isDarkMode={isDarkMode} />
-          </Suspense>
-        );
-      case 'staff':
-        return (
-          <Suspense fallback={<ViewLoader />}>
-            <StaffView isDarkMode={isDarkMode} onNavigate={handleNavigate} />
-          </Suspense>
-        );
-      case 'automatizaciones':
-        return (
-          <Suspense fallback={<ViewLoader />}>
-            <AutomationsView isDarkMode={isDarkMode} />
-          </Suspense>
-        );
-      case 'configuracion':
-        return (
-          <Suspense fallback={<ViewLoader />}>
-            <ConfigView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} onUpdateConfig={updateClinicConfig} tenantConfig={tenantConfig} />
-          </Suspense>
-        );
-      case 'whatsapp_bot':
-        return (
-          <Suspense fallback={<ViewLoader />}>
-            <WhatsAppBotView isDarkMode={isDarkMode} clinicConfig={clinicConfig} />
-          </Suspense>
-        );
-      case 'consentimientos':
-        return (
-          <Suspense fallback={<ViewLoader />}>
-            <ConsentView isDarkMode={isDarkMode} onNavigate={handleNavigate} />
-          </Suspense>
-        );
-      case 'inventario':
-        return (
-          <Suspense fallback={<ViewLoader />}>
-            <InventoryView isDarkMode={isDarkMode} onNavigate={handleNavigate} />
-          </Suspense>
-        );
-      case 'campanas':
-        return (
-          <Suspense fallback={<ViewLoader />}>
-            <CampaignsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />
-          </Suspense>
-        );
-      default:
-        return (
-          <Suspense fallback={<ViewLoader />}>
-            <HomeView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} currentSpecialtyConfig={currentSpecialtyConfig} />
-          </Suspense>
-        );
-    }
-  };
+    return <Suspense fallback={<ViewLoader />}>{views[activeView] || views.inicio}</Suspense>;
+  }, [activeView, isDarkMode, clinicConfig, currentSpecialtyConfig, handleNavigate, updateClinicConfig, tenantConfig]);
+
+  if (isDashboardLoading && !stats) {
+    return (
+      <div className={`flex flex-col h-screen w-full font-sans overflow-hidden transition-colors duration-300 ${isDarkMode ? 'bg-[#0f172a] text-[#f8fafc] dark' : 'bg-[#f6f9fc] text-[#425466]'}`}>
+        <div className="flex-1 flex items-center justify-center">
+          <div className="flex flex-col items-center gap-3">
+            <Loader2 className="w-8 h-8 animate-spin text-[#5469d4]" />
+            <span className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Cargando dashboard...</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (dashboardError && !stats) {
+    return (
+      <div className={`flex flex-col h-screen w-full font-sans overflow-hidden transition-colors duration-300 ${isDarkMode ? 'bg-[#0f172a] text-[#f8fafc] dark' : 'bg-[#f6f9fc] text-[#425466]'}`}>
+        <div className="flex-1 flex items-center justify-center p-8">
+          <div className="text-center max-w-md">
+            <div className={`text-lg font-semibold mb-2 ${isDarkMode ? 'text-red-400' : 'text-red-600'}`}>Error al cargar el dashboard</div>
+            <p className={`text-sm mb-4 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>{dashboardError}</p>
+            <button
+              onClick={() => refreshData()}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#5469d4] text-white text-sm font-medium hover:bg-[#4c5ed1] transition-colors"
+            >
+              Reintentar
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`flex flex-col h-screen w-full font-sans overflow-hidden transition-colors duration-300 ${isDarkMode ? 'bg-[#0f172a] text-[#f8fafc] dark' : 'bg-[#f6f9fc] text-[#425466]'}`}>
@@ -474,6 +422,7 @@ export default function Dashboard() {
             </a>
             <button
               onClick={() => setIsNexoraAiOpen(!isNexoraAiOpen)}
+              aria-expanded={isNexoraAiOpen}
               className={`w-full flex items-center justify-between px-3 py-1.5 rounded-[4px] font-medium text-[13px] transition-colors ${isDarkMode ? 'text-gray-400 hover:text-white hover:bg-[#334155]' : 'text-[#425466] hover:text-[#1a1f36] hover:bg-[#e3e8ee]'} ${isNexoraAiOpen ? (isDarkMode ? 'text-white' : 'text-[#1a1f36]') : ''}`}
             >
               <div className="flex items-center gap-3">
@@ -607,7 +556,7 @@ export default function Dashboard() {
             </div>
           </header>
 
-          {renderView()}
+          {renderView}
 
         </main>
       </div>

@@ -29,7 +29,7 @@ export default function TreatmentsView({ isDarkMode }: DashboardViewProps) {
       const res = await fetch('/api/treatments', { headers: apiHeaders() });
       if (res.ok) setServices(await res.json());
     } catch (err) {
-      console.error('Failed to load treatments', err);
+      console.error('Error al cargar tratamientos', err);
     } finally {
       setLoading(false);
     }

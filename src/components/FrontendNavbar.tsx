@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronDown, Menu, X } from 'lucide-react';
@@ -15,7 +15,7 @@ const SPECIALTIES = [
   { label: 'Desarrollo web', slug: 'web-clinicas' },
 ];
 
-export const FrontendNavbar = ({ brandName }: { brandName?: string }) => {
+export const FrontendNavbar = memo(({ brandName }: { brandName?: string }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { openModal } = useModal();
@@ -74,6 +74,8 @@ export const FrontendNavbar = ({ brandName }: { brandName?: string }) => {
             <button
               className="flex items-center gap-1 px-3 h-10 text-[14px] font-medium text-slate-600 hover:text-slate-900 transition-colors"
               onClick={() => setOpenDropdown((v) => !v)}
+              aria-expanded={openDropdown}
+              aria-haspopup="menu"
             >
               Especialidades
               <ChevronDown
@@ -89,10 +91,11 @@ export const FrontendNavbar = ({ brandName }: { brandName?: string }) => {
                   transition={{ duration: 0.12 }}
                   className="absolute top-full left-0 pt-2"
                 >
-                  <div className="w-64 bg-white rounded-xl shadow-lg ring-1 ring-slate-200/70 py-2">
+                  <div className="w-64 bg-white rounded-xl shadow-lg ring-1 ring-slate-200/70 py-2" role="menu">
                     {SPECIALTIES.map((s) => (
                       <button
                         key={s.slug}
+                        role="menuitem"
                         onClick={() => navigate(`/soluciones/${s.slug}`)}
                         className="w-full text-left px-4 py-2 text-[14px] text-slate-600 hover:text-[#008477] hover:bg-slate-50 transition-colors flex items-center justify-between"
                       >
@@ -201,4 +204,4 @@ export const FrontendNavbar = ({ brandName }: { brandName?: string }) => {
       </AnimatePresence>
     </header>
   );
-};
+});

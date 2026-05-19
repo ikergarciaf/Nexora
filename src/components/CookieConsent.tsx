@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo } from 'react';
 
 const COOKIE_CONSENT_KEY = 'nexora_cookie_consent';
 
-export default function CookieConsent() {
+const CookieConsent = memo(function CookieConsent() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -45,4 +45,6 @@ export default function CookieConsent() {
       </div>
     </div>
   );
-}
+});
+
+export default CookieConsent;

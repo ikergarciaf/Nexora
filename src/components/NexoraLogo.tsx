@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 
 interface LogoProps {
   className?: string;
@@ -6,7 +6,7 @@ interface LogoProps {
   color?: string;
 }
 
-export const NexoraLogo: React.FC<LogoProps> = ({ className = "", size = 40, color = "#008477" }) => {
+export const NexoraLogo: React.FC<LogoProps> = memo(({ className = "", size = 40, color = "#008477" }) => {
   return (
     <svg
       width={size}
@@ -21,6 +21,6 @@ export const NexoraLogo: React.FC<LogoProps> = ({ className = "", size = 40, col
       <path d="M55 70L70 70" stroke="white" strokeWidth="7" strokeLinecap="round" />
     </svg>
   );
-};
+});
 
 export default NexoraLogo;
