@@ -29,7 +29,7 @@ importRouter.post('/patients', async (req, res) => {
         phone: p.phone || null,
         dob: p.dob ? new Date(p.dob) : null,
         medicalHistoryNotes: p.notes || null,
-        tags: p.tags ? JSON.stringify(p.tags) : '["imported"]',
+        tags: p.tags ? (typeof p.tags === 'string' ? JSON.parse(p.tags) : p.tags) : ['imported'],
       })),
       skipDuplicates: true,
     });

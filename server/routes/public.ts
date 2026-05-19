@@ -159,7 +159,7 @@ publicRouter.post('/:slug/book', bookingLimiter, validate(publicBookingSchema), 
     });
     if (!patient) {
       patient = await prisma.patient.create({
-        data: { tenantId: tenant.id, fullName, email, phone, tags: '["booking_online"]' },
+        data: { tenantId: tenant.id, fullName, email, phone, tags: ['booking_online'] },
       });
     }
 

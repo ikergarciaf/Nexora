@@ -226,3 +226,16 @@ export const requireRole = (allowedRoles: string[]) => {
     next();
   };
 };
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function validateUuidParam(paramName: string): (req: Request, res: Response, next: NextFunction) => void {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const value = req.params[paramName];
+    if (!value || !UUID_REGEX.test(value)) {
+      res.status(400).json({ error: `${paramName} inválido` });
+      return;
+    }
+    next();
+  };
+}

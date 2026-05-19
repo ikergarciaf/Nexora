@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Loader2, ArrowRight } from 'lucide-react';
+import { GoogleLogin } from '@react-oauth/google';
 import { NexoraLogo } from '../components/NexoraLogo';
 import { useModal } from '../components/ModalContext';
 import { setTokens } from '../services/httpClient';
@@ -58,11 +59,6 @@ export default function LoginPage() {
   const handleMockGoogleLogin = async () => {
     try {
       setLoading(true);
-      if (!import.meta.env.VITE_GOOGLE_CLIENT_ID) {
-        setError('Google login no está configurado. Regístrate con email y contraseña.');
-        setLoading(false);
-        return;
-      }
       const res = await fetch('/api/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -70,6 +66,25 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error en demo login');
+
+      handleAuthSuccess(data);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSuccess = async (credentialResponse: any) => {
+    try {
+      setLoading(true);
+      const res = await fetch('/api/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential: credentialResponse.credential })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Error en login con Google');
 
       handleAuthSuccess(data);
     } catch (err: any) {
@@ -171,15 +186,27 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <div className="mt-4">
-                <button
-                  type="button"
-                  onClick={handleMockGoogleLogin}
-                  disabled={loading}
-                  className="w-full inline-flex justify-center items-center gap-2 py-2.5 px-4 border border-[#008477]/30 rounded-lg shadow-sm bg-white text-sm font-medium text-[#008477] hover:bg-teal-50 transition-colors disabled:opacity-60"
-                >
-                  Demo rápido (sin Google)
-                </button>
+              <div className="mt-4 flex flex-col gap-3">
+                {import.meta.env.VITE_GOOGLE_CLIENT_ID ? (
+                  <GoogleLogin
+                    onSuccess={handleGoogleSuccess}
+                    onError={() => setError('Error al iniciar sesión con Google')}
+                    theme="outline"
+                    size="large"
+                    text="signin_with"
+                    shape="rectangular"
+                    width="100%"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleMockGoogleLogin}
+                    disabled={loading}
+                    className="w-full inline-flex justify-center items-center gap-2 py-2.5 px-4 border border-[#008477]/30 rounded-lg shadow-sm bg-white text-sm font-medium text-[#008477] hover:bg-teal-50 transition-colors disabled:opacity-60"
+                  >
+                    Demo rápido (sin Google)
+                  </button>
+                )}
               </div>
             </div>
           )}

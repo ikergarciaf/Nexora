@@ -39,13 +39,15 @@ export const appointmentSchema = z.object({
   durationMinutes: z.number().int().min(5).max(480).default(30),
 });
 
+const appointmentStatuses = ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW'] as const;
+
 export const appointmentUpdateSchema = z.object({
   patientId: z.string().uuid().optional(),
   doctorId: z.string().optional(),
   roomId: z.string().optional(),
   startTime: z.string().datetime().optional(),
   durationMinutes: z.number().int().min(5).max(480).optional(),
-  status: z.string().max(50).optional(),
+  status: z.enum(appointmentStatuses).optional(),
 });
 
 export const tenantConfigSchema = z.object({

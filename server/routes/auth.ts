@@ -20,6 +20,9 @@ export const authRouter = Router();
 
 const googleClient = new OAuth2Client(process.env.VITE_GOOGLE_CLIENT_ID || 'dummy');
 
+const MAX_LOGIN_ATTEMPTS = 5;
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
+
 authRouter.get('/csrf', (_req, res) => {
   const token = generateCsrfToken();
   res.cookie('nexora_csrf', token, {
@@ -47,6 +50,7 @@ authRouter.post('/register', validate(registerSchema), async (req, res) => {
     if (existingUser) return res.status(409).json({ error: 'Este email ya está registrado' });
 
     const passwordHash = await bcrypt.hash(password, 12);
+    const verificationToken = crypto.randomUUID();
 
     const user = await prisma.user.create({
       data: {
@@ -54,15 +58,18 @@ authRouter.post('/register', validate(registerSchema), async (req, res) => {
         name: sanitize(name),
         passwordHash,
         isActive: true,
+        emailVerificationToken: verificationToken,
       },
     });
 
+    const verifyUrl = `${process.env.APP_URL || 'http://localhost:3000'}/verify-email?token=${verificationToken}`;
+
     sendEmail({
       to: user.email,
-      subject: 'Bienvenido a Nexora',
-      text: `Hola ${user.name},\n\nGracias por registrarte en Nexora. Tu cuenta ha sido creada correctamente.\n\nYa puedes iniciar sesión y configurar tu clínica.\n\n— Nexora`,
-      html: `<p>Hola <strong>${user.name}</strong>,</p><p>Gracias por registrarte en <strong>Nexora</strong>.</p><p>Tu cuenta ha sido creada correctamente. Ya puedes iniciar sesión y configurar tu clínica.</p><p>— Nexora</p>`,
-    }).catch(err => logger.error({ error: err }, 'Failed to send welcome email'));
+      subject: 'Confirma tu email — Nexora',
+      text: `Hola ${user.name},\n\nGracias por registrarte en Nexora. Confirma tu email haciendo clic en el siguiente enlace:\n\n${verifyUrl}\n\n— Nexora`,
+      html: `<p>Hola <strong>${user.name}</strong>,</p><p>Gracias por registrarte en <strong>Nexora</strong>.</p><p><a href="${verifyUrl}" style="display:inline-block;padding:12px 24px;background:#008477;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold">Confirmar email</a></p><p>— Nexora</p>`,
+    }).catch(err => logger.error({ error: err }, 'Failed to send verification email'));
 
     const tokens = generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
     setRefreshTokenCookie(res, tokens.refreshToken);
@@ -70,6 +77,7 @@ authRouter.post('/register', validate(registerSchema), async (req, res) => {
     res.status(201).json({
       accessToken: tokens.accessToken,
       user: safeUser(user),
+      emailVerificationSent: true,
     });
   } catch (error) {
     logger.error({ error }, 'Registration error');
@@ -87,14 +95,25 @@ authRouter.post('/login', validate(loginSchema), async (req, res) => {
       return res.status(401).json({ error: 'Credenciales inválidas' });
     }
 
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      return res.status(423).json({ error: 'Cuenta bloqueada temporalmente por muchos intentos. Intenta de nuevo en 15 minutos.' });
+    }
+
     const isValid = await bcrypt.compare(password, user.passwordHash);
     if (!isValid) {
+      const newAttempts = (user.loginAttempts || 0) + 1;
+      const updateData: any = { loginAttempts: newAttempts };
+      if (newAttempts >= MAX_LOGIN_ATTEMPTS) {
+        updateData.lockedUntil = new Date(Date.now() + LOCKOUT_DURATION_MS);
+        updateData.loginAttempts = 0;
+      }
+      await prisma.user.update({ where: { id: user.id }, data: updateData });
       return res.status(401).json({ error: 'Credenciales inválidas' });
     }
 
     await prisma.user.update({
       where: { id: user.id },
-      data: { lastLoginAt: new Date() },
+      data: { lastLoginAt: new Date(), loginAttempts: 0, lockedUntil: null },
     });
 
     const tokens = generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
@@ -124,6 +143,28 @@ authRouter.post('/refresh', requireRefreshAuth, async (req, res) => {
 authRouter.post('/logout', (_req, res) => {
   clearRefreshTokenCookie(res);
   res.json({ success: true });
+});
+
+authRouter.get('/verify-email', async (req, res) => {
+  try {
+    const token = req.query.token as string;
+    if (!token) return res.status(400).json({ error: 'Token de verificación requerido' });
+
+    const user = await prisma.user.findFirst({
+      where: { emailVerificationToken: token },
+    });
+    if (!user) return res.status(400).json({ error: 'Token de verificación inválido' });
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { emailVerifiedAt: new Date(), emailVerificationToken: null, isActive: true },
+    });
+
+    res.json({ success: true, message: 'Email verificado correctamente' });
+  } catch (error) {
+    logger.error({ error }, 'Email verification error');
+    res.status(500).json({ error: 'Error al verificar email' });
+  }
 });
 
 authRouter.post('/google', async (req, res) => {
@@ -284,9 +325,20 @@ authRouter.post('/demo-register', validate(demoRegisterSchema), async (req, res)
 
     const passwordHash = await bcrypt.hash(password, 12);
 
+    const verificationToken = crypto.randomUUID();
+
     const user = await prisma.user.create({
-      data: { email: cleanEmail, name: sanitize(name), passwordHash, isActive: true },
+      data: { email: cleanEmail, name: sanitize(name), passwordHash, isActive: true, emailVerificationToken: verificationToken },
     });
+
+    const verifyUrl = `${process.env.APP_URL || 'http://localhost:3000'}/verify-email?token=${verificationToken}`;
+
+    sendEmail({
+      to: user.email,
+      subject: 'Confirma tu email — Nexora',
+      text: `Hola ${user.name},\n\nConfirma tu email para activar tu clínica:\n\n${verifyUrl}\n\n— Nexora`,
+      html: `<p>Hola <strong>${user.name}</strong>,</p><p>Confirma tu email para activar tu clínica:</p><p><a href="${verifyUrl}" style="display:inline-block;padding:12px 24px;background:#008477;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold">Confirmar email</a></p><p>— Nexora</p>`,
+    }).catch(err => logger.error({ error: err }, 'Failed to send verification email'));
 
     const slug = clinicName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + crypto.randomUUID();
 
@@ -329,8 +381,13 @@ authRouter.post('/demo-register', validate(demoRegisterSchema), async (req, res)
 
 authRouter.post('/tenants', requireAuth, validate(createTenantSchema), async (req, res) => {
   try {
+    const user = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { emailVerifiedAt: true } });
+    if (!user?.emailVerifiedAt) {
+      return res.status(403).json({ error: 'Debes verificar tu email antes de crear una clínica. Revisa tu bandeja de entrada.' });
+    }
+
     const { name, specialty } = req.body;
-    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + crypto.randomUUID().slice(0, 6);
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + crypto.randomUUID();
 
     const tenant = await prisma.tenant.create({
       data: {

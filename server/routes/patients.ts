@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import prisma from '../db.ts';
-import { requireAuth, requireRole, getTenantId } from '../middlewares/auth.ts';
+import { requireAuth, requireRole, getTenantId, validateUuidParam } from '../middlewares/auth.ts';
 import logger from '../services/logger.ts';
 import { validate, patientSchema, patientUpdateSchema } from '../validation.ts';
 
@@ -55,7 +55,7 @@ patientRouter.post('/', validate(patientSchema), async (req, res) => {
       data: {
         tenantId, fullName,
         email: email || undefined, phone: phone || undefined,
-        tags: '["new"]',
+        tags: ['new'],
         medicalRecord: medicalRecord || undefined,
         nutritionalPlan: nutritionalPlan || undefined,
         createdById: req.user!.id,
@@ -69,7 +69,7 @@ patientRouter.post('/', validate(patientSchema), async (req, res) => {
   }
 });
 
-patientRouter.put('/:id', requireRole(['OWNER', 'STAFF', 'ADMIN']), validate(patientUpdateSchema), async (req, res) => {
+patientRouter.put('/:id', validateUuidParam('id'), requireRole(['OWNER', 'STAFF', 'ADMIN']), validate(patientUpdateSchema), async (req, res) => {
   try {
     let tenantId: string;
     try { tenantId = getTenantId(req); } catch { return res.status(400).json({ error: 'No tenant context' }); }
@@ -94,7 +94,7 @@ patientRouter.put('/:id', requireRole(['OWNER', 'STAFF', 'ADMIN']), validate(pat
   }
 });
 
-patientRouter.delete('/:id', requireRole(['ADMIN', 'OWNER']), async (req, res) => {
+patientRouter.delete('/:id', validateUuidParam('id'), requireRole(['ADMIN', 'OWNER']), async (req, res) => {
   try {
     let tenantId: string;
     try { tenantId = getTenantId(req); } catch { return res.status(400).json({ error: 'No tenant context' }); }
@@ -108,7 +108,7 @@ patientRouter.delete('/:id', requireRole(['ADMIN', 'OWNER']), async (req, res) =
   }
 });
 
-patientRouter.get('/:id', async (req, res) => {
+patientRouter.get('/:id', validateUuidParam('id'), async (req, res) => {
   try {
     let tenantId: string;
     try { tenantId = getTenantId(req); } catch { return res.status(400).json({ error: 'No tenant context' }); }

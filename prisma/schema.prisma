@@ -54,23 +54,27 @@ model Tenant {
 }
 
 model User {
-  id                  String        @id @default(uuid())
-  email               String        @unique
-  passwordHash        String?
-  googleId            String?
-  name                String
-  isActive            Boolean       @default(true)
-  isSuperAdmin        Boolean       @default(false)
-  lastLoginAt         DateTime?
-  resetToken          String?       @unique
-  resetTokenExpiresAt DateTime?
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
-  memberships         TenantUser[]
-  shifts              Shift[]
-  createdPatients     Patient[]
-  createdTreatments   Treatment[]
-  createdInvoices     Invoice[]
+  id                    String        @id @default(uuid())
+  email                 String        @unique
+  passwordHash          String?
+  googleId              String?
+  name                  String
+  isActive              Boolean       @default(true)
+  isSuperAdmin          Boolean       @default(false)
+  emailVerifiedAt       DateTime?
+  emailVerificationToken String?
+  loginAttempts         Int           @default(0)
+  lockedUntil           DateTime?
+  lastLoginAt           DateTime?
+  resetToken            String?       @unique
+  resetTokenExpiresAt   DateTime?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  memberships           TenantUser[]
+  shifts                Shift[]
+  createdPatients       Patient[]
+  createdTreatments     Treatment[]
+  createdInvoices       Invoice[]
 }
 
 model TenantUser {
@@ -96,12 +100,12 @@ model Patient {
   phone               String?
   email               String?
   medicalHistoryNotes String?
-  tags                String?
+  tags                Json          @default("[]")
   aiSummary           String?
   cachedAt            DateTime?
   lastVisit           DateTime?
-  nutritionalPlan     String?       @default("{}")
-  medicalRecord       String?       @default("{}")
+  nutritionalPlan     Json?         @default("{}")
+  medicalRecord       Json?         @default("{}")
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
   createdById         String?

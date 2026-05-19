@@ -47,7 +47,7 @@ campaignRouter.post('/:id/send', async (req, res) => {
       where: {
         tenantId,
         email: { not: null },
-        ...(campaign.segment !== 'ALL' ? { tags: { contains: campaign.segment } } : {}),
+        ...(campaign.segment !== 'ALL' ? { tags: { array_contains: campaign.segment } } : {}),
       },
     });
 

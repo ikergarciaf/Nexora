@@ -71,7 +71,12 @@ export default function WhatsAppDemo() {
       
       // Call Gemini from Frontend (Rule requirement)
       const { aiService } = await import('../services/aiService');
-      let reply = await aiService.generateChatbotReply(newMsg.text, contextData.patientContext || 'Sin contexto disponible.');
+      let reply = '';
+      try {
+        reply = await aiService.generateChatbotReply(newMsg.text, contextData.patientContext || 'Sin contexto disponible.');
+      } catch {
+        reply = 'Lo siento, el asistente IA no está disponible en este momento.';
+      }
 
       // Check for action tags
       if (reply.includes('[ACTION:BOOK:')) {
