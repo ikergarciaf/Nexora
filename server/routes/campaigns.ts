@@ -51,8 +51,10 @@ campaignRouter.post('/:id/send', async (req, res) => {
       },
     });
 
+    const recipients = patients.filter(p => p.email);
+
     const results = await Promise.allSettled(
-      patients.filter(p => p.email).map(p =>
+      recipients.map(p =>
         sendEmail({
           to: p.email!,
           subject: campaign.subject,
@@ -61,14 +63,53 @@ campaignRouter.post('/:id/send', async (req, res) => {
         })
       ),
     );
-    const sent = results.filter(r => r.status === 'fulfilled' && r.value).length;
+
+    const recipientData = recipients.map((p, i) => {
+      const r = results[i];
+      return {
+        campaignId: campaign.id,
+        patientId: p.id,
+        email: p.email!,
+        sentAt: r.status === 'fulfilled' && r.value ? new Date() : null,
+        failed: r.status !== 'fulfilled' || !r.value,
+        error: r.status === 'rejected' ? (r.reason?.message || 'Error') : (!r.value ? 'SMTP not configured' : null),
+      };
+    });
+
+    await prisma.campaignRecipient.createMany({ data: recipientData });
+
+    const sent = recipientData.filter(r => !r.failed).length;
     await prisma.campaign.update({
       where: { id: campaign.id },
       data: { status: 'SENT', sentAt: new Date() },
     });
-    res.json({ success: true, sent });
+    res.json({ success: true, sent, total: recipients.length });
   } catch (error) {
     logger.error({ error }, 'Campaign send error');
     res.status(500).json({ error: 'Error al enviar campaña' });
+  }
+});
+
+campaignRouter.get('/:id/stats', async (req, res) => {
+  try {
+    const tenantId = getTenantId(req);
+    const campaign = await prisma.campaign.findFirst({
+      where: { id: req.params.id, tenantId },
+    });
+    if (!campaign) return res.status(404).json({ error: 'Campaña no encontrada' });
+
+    const [sent, opened, failed] = await Promise.all([
+      prisma.campaignRecipient.count({ where: { campaignId: campaign.id, failed: false } }),
+      prisma.campaignRecipient.count({ where: { campaignId: campaign.id, openedAt: { not: null } } }),
+      prisma.campaignRecipient.count({ where: { campaignId: campaign.id, failed: true } }),
+    ]);
+
+    res.json({
+      campaign: { id: campaign.id, name: campaign.name, status: campaign.status, sentAt: campaign.sentAt },
+      metrics: { sent, opened, failed, total: sent + failed, openRate: sent > 0 ? Math.round((opened / sent) * 100) : 0 },
+    });
+  } catch (error) {
+    logger.error({ error }, 'Campaign stats error');
+    res.status(500).json({ error: 'Error al obtener estadísticas' });
   }
 });

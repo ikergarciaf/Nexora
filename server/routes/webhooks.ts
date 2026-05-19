@@ -190,6 +190,45 @@ webhookRouter.post('/stripe', raw({ type: 'application/json' }), async (req, res
         break;
       }
 
+      case 'charge.dispute.created':
+      case 'charge.dispute.updated': {
+        const dispute = event.data.object as any;
+        const chargeId = dispute.charge;
+        if (chargeId) {
+          try {
+            const charge = await stripe.charges.retrieve(chargeId) as any;
+            const invoiceId: string | undefined = charge.metadata?.stripeInvoiceId || charge.invoice;
+            if (invoiceId) {
+              const status = dispute.status;
+              const reason = dispute.reason;
+              const invoice = await prisma.invoice.findFirst({
+                where: { stripeInvoiceId: invoiceId as string },
+                select: { id: true, tenantId: true },
+              });
+              if (invoice) {
+                await prisma.invoice.update({
+                  where: { id: invoice.id },
+                  data: {
+                    disputeStatus: status,
+                    disputeReason: reason,
+                    status: status === 'lost' ? 'DISPUTED_LOST' : 'DISPUTED',
+                  },
+                });
+                if (status === 'lost' && invoice.tenantId) {
+                  await prisma.tenant.update({
+                    where: { id: invoice.tenantId },
+                    data: { subscriptionStatus: 'past_due' },
+                  });
+                }
+                logger.info({ invoiceId: invoice.id, disputeStatus: status }, 'Dispute tracked on invoice');
+              }
+            }
+          } catch (err) {
+            logger.error({ error: err, disputeId: dispute.id }, 'Failed to process dispute');
+          }
+        }
+        break;
+      }
       case 'customer.subscription.trial_will_end': {
         const trialSub = event.data.object as any;
         const trialTenantId = trialSub.metadata?.tenantId;

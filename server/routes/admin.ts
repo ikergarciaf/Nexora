@@ -43,17 +43,26 @@ adminRouter.get('/stats', async (_req, res) => {
   }
 });
 
-adminRouter.get('/tenants', async (_req, res) => {
+adminRouter.get('/tenants', async (req, res) => {
   try {
-    const tenants = await prisma.tenant.findMany({
-      include: {
-        memberships: {
-          include: { user: { select: { id: true, name: true, email: true } } },
+    const page = Math.max(1, parseInt(req.query.page as string) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 20));
+    const skip = (page - 1) * limit;
+
+    const [tenants, total] = await Promise.all([
+      prisma.tenant.findMany({
+        skip,
+        take: limit,
+        include: {
+          memberships: {
+            include: { user: { select: { id: true, name: true, email: true } } },
+          },
+          _count: { select: { patients: true, appointments: true, invoices: true } },
         },
-        _count: { select: { patients: true, appointments: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.tenant.count(),
+    ]);
 
     const mapped = tenants.map(t => ({
       id: t.id,
@@ -65,28 +74,38 @@ adminRouter.get('/tenants', async (_req, res) => {
       users: t.memberships.length,
       patientCount: t._count.patients,
       appointmentCount: t._count.appointments,
+      invoiceCount: t._count.invoices,
       owner: t.memberships.find(m => m.role === 'OWNER')?.user,
       createdAt: t.createdAt,
     }));
 
-    res.json(mapped);
+    res.json({ data: mapped, total, page, limit });
   } catch (error) {
     logger.error({ error }, 'Admin tenants error');
     res.status(500).json({ error: 'Failed to fetch tenants' });
   }
 });
 
-adminRouter.get('/users', async (_req, res) => {
+adminRouter.get('/users', async (req, res) => {
   try {
-    const users = await prisma.user.findMany({
-      select: {
-        id: true, name: true, email: true, isActive: true, isSuperAdmin: true, googleId: true, createdAt: true,
-        memberships: {
-          select: { role: true, tenant: { select: { id: true, name: true } } },
+    const page = Math.max(1, parseInt(req.query.page as string) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 20));
+    const skip = (page - 1) * limit;
+
+    const [users, total] = await Promise.all([
+      prisma.user.findMany({
+        skip,
+        take: limit,
+        select: {
+          id: true, name: true, email: true, isActive: true, isSuperAdmin: true, googleId: true, createdAt: true,
+          memberships: {
+            select: { role: true, tenant: { select: { id: true, name: true } } },
+          },
         },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.user.count(),
+    ]);
 
     const mapped = users.map(u => ({
       id: u.id,
@@ -99,7 +118,7 @@ adminRouter.get('/users', async (_req, res) => {
       createdAt: u.createdAt,
     }));
 
-    res.json(mapped);
+    res.json({ data: mapped, total, page, limit });
   } catch (error) {
     logger.error({ error }, 'Admin users error');
     res.status(500).json({ error: 'Failed to fetch users' });

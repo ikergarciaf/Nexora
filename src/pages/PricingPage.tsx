@@ -126,7 +126,13 @@ export default function PricingPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error al iniciar pago');
-      if (data.url) window.location.href = data.url;
+      if (data.url) {
+        window.location.href = data.url;
+      } else if (data.success || data.sessionId) {
+        navigate('/dashboard?purchase=success');
+      } else {
+        openModal('demo', { plan: PLAN_KEY[planName] || 'STARTER', interval, error: 'No se pudo iniciar el pago. Prueba con el plan gratuito.' });
+      }
     } catch (err: any) {
       openModal('demo', { plan: PLAN_KEY[planName] || 'STARTER', interval, error: err.message });
     } finally {

@@ -33,7 +33,10 @@ dashboardRouter.get('/stats', async (req, res) => {
       return res.status(400).json({ error: 'No tenant context' });
     }
 
-    const cached = getCached(tenantId);
+    const period = (req.query.period as string) || '30d';
+    const comparePeriod = req.query.compare as string;
+
+    const cached = !comparePeriod ? getCached(tenantId + '_' + period) : null;
     if (cached) return res.json(cached);
 
     const now = new Date();
@@ -41,8 +44,16 @@ dashboardRouter.get('/stats', async (req, res) => {
     const endOfToday = new Date(startOfToday);
     endOfToday.setDate(endOfToday.getDate() + 1);
 
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    let periodDays: number;
+    switch (period) {
+      case '7d': periodDays = 7; break;
+      case 'today': periodDays = 1; break;
+      case 'year': periodDays = 365; break;
+      default: periodDays = 30; break;
+    }
+
+    const periodStart = new Date();
+    periodStart.setDate(periodStart.getDate() - periodDays);
 
     const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
     const endOfWeek = new Date(startOfWeek);
@@ -50,12 +61,12 @@ dashboardRouter.get('/stats', async (req, res) => {
     const sixMonthsAgo = new Date();
     sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
 
-    const [appointmentsThisWeek, activePatients, statusGroups, currMonth, prevMonth, todayAppointments] = await Promise.all([
+    const [appointmentsThisWeek, activePatients, statusGroups, currPeriod, prevPeriod, todayAppointments] = await Promise.all([
       prisma.appointment.count({ where: { tenantId, startTime: { gte: startOfWeek, lt: endOfWeek } } }),
       prisma.patient.count({ where: { tenantId, appointments: { some: { startTime: { gte: sixMonthsAgo } } } } }),
-      prisma.appointment.groupBy({ by: ['status'], where: { tenantId, startTime: { gte: thirtyDaysAgo } }, _count: { status: true } }),
-      prisma.invoice.aggregate({ _sum: { amount: true }, where: { tenantId, status: 'PAID', issuedDate: { gte: thirtyDaysAgo } } }),
-      prisma.invoice.aggregate({ _sum: { amount: true }, where: { tenantId, status: 'PAID', issuedDate: { gte: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000), lt: thirtyDaysAgo } } }),
+      prisma.appointment.groupBy({ by: ['status'], where: { tenantId, startTime: { gte: periodStart } }, _count: { status: true } }),
+      prisma.invoice.aggregate({ _sum: { amount: true }, where: { tenantId, status: 'PAID', issuedDate: { gte: periodStart } } }),
+      prisma.invoice.aggregate({ _sum: { amount: true }, where: { tenantId, status: 'PAID', issuedDate: { gte: new Date(Date.now() - periodDays * 2 * 24 * 60 * 60 * 1000), lt: periodStart } } }),
       prisma.appointment.count({ where: { tenantId, startTime: { gte: startOfToday, lt: endOfToday } } }),
     ]);
 
@@ -69,8 +80,8 @@ dashboardRouter.get('/stats', async (req, res) => {
       }
     }
     const noShowRate = totalResolved > 0 ? (noShows / totalResolved) * 100 : 0;
-    const monthlyRevenue = (currMonth as any)._sum?.amount || 0;
-    const prevRevenue = (prevMonth as any)._sum?.amount || 0;
+    const monthlyRevenue = (currPeriod as any)._sum?.amount || 0;
+    const prevRevenue = (prevPeriod as any)._sum?.amount || 0;
     const revenueGrowth = prevRevenue > 0 ? ((monthlyRevenue - prevRevenue) / prevRevenue) * 100 : 0;
 
     const data = {
@@ -81,7 +92,7 @@ dashboardRouter.get('/stats', async (req, res) => {
       noShowRate: Number(noShowRate.toFixed(1)),
       todayAppointments,
     };
-    setCache(tenantId, data);
+    if (!comparePeriod) setCache(tenantId + '_' + period, data);
     res.json(data);
   } catch (error) {
     logger.error({ error }, 'Dashboard stats error');

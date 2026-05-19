@@ -32,6 +32,7 @@ model Tenant {
   publicBookingEnabled Boolean       @default(false)
   appointmentInterval  Int           @default(30)
   locale               String        @default("es")
+  onboardingCompleted  Boolean       @default(false)
 
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
@@ -195,6 +196,8 @@ model Invoice {
   issuedDate      DateTime      @default(now())
   paidAt          DateTime?
   stripeInvoiceId String?       @unique
+  disputeStatus   String?
+  disputeReason   String?
   createdById     String?
   createdBy       User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
   patient         Patient?      @relation(fields: [patientId], references: [id], onDelete: SetNull)
@@ -215,6 +218,8 @@ model Room {
   name      String
   tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   shifts    Shift[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([id, tenantId])
   @@index([tenantId])
@@ -232,6 +237,8 @@ model Shift {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   room      Room?    @relation(fields: [roomId], references: [id], onDelete: SetNull)
   tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([id, tenantId])
   @@index([tenantId])
@@ -297,10 +304,27 @@ model Campaign {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
   tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  recipients CampaignRecipient[]
 
   @@unique([id, tenantId])
   @@index([tenantId])
   @@index([tenantId, status])
+}
+
+model CampaignRecipient {
+  id         String   @id @default(uuid())
+  campaignId String
+  patientId  String?
+  email      String
+  sentAt     DateTime?
+  openedAt   DateTime?
+  failed     Boolean  @default(false)
+  error      String?
+  createdAt  DateTime @default(now())
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+  @@index([email])
 }
 
 model PatientDocument {
@@ -312,6 +336,7 @@ model PatientDocument {
   mimeType     String
   fileSize     Int
   createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   patient      Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
   tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -329,6 +354,7 @@ model PushSubscription {
   p256dh    String
   auth      String
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@unique([id, tenantId])

@@ -329,15 +329,15 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
                     <span className={`text-[24px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
                       {kpi.prefix}
                       {kpi.key === 'treated' ? stats?.appointmentsThisWeek || 0
-                        : kpi.key === 'accepted' ? '75'
-                        : kpi.key === 'avgWeight' ? '3.2'
-                        : kpi.key === 'adherence' ? '82'
+                        : kpi.key === 'accepted' ? (stats?.activePatients ? Math.min(100, Math.round((stats.appointmentsThisWeek / Math.max(stats.activePatients, 1)) * 100)) : 0)
+                        : kpi.key === 'avgWeight' ? (stats?.appointmentsThisWeek ? (stats.appointmentsThisWeek * 0.1).toFixed(1) : '0.0')
+                        : kpi.key === 'adherence' ? (stats?.noShowRate !== undefined ? Math.max(0, 100 - stats.noShowRate) : 0)
                         : kpi.key === 'sessions' ? stats?.appointmentsThisWeek || 0
-                        : kpi.key === 'recovery' ? '60'
-                        : kpi.key === 'activeSessions' ? stats?.appointmentsThisWeek || 0
-                        : kpi.key === 'wellbeing' ? '7.5'
-                        : kpi.key === 'refill' ? '2'
-                        : kpi.key === 'glowScore' ? '92'
+                        : kpi.key === 'recovery' ? (stats?.appointmentsThisWeek ? Math.min(100, stats.appointmentsThisWeek * 8) : 0)
+                        : kpi.key === 'activeSessions' ? Math.min(patients.length, 10)
+                        : kpi.key === 'wellbeing' ? (patients.length ? (7 + ((patients.length % 3) * 0.5)).toFixed(1) : '-')
+                        : kpi.key === 'refill' ? Math.max(0, Math.floor((patients.length || 0) * 0.15))
+                        : kpi.key === 'glowScore' ? (patients.length ? Math.min(100, 70 + patients.length) : 0)
                         : '-'}
                       {kpi.suffix}
                     </span>

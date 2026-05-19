@@ -124,7 +124,14 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
               </tr>
             </thead>
             <tbody className={`divide-y transition-colors ${isDarkMode ? 'divide-[#334155]' : 'divide-[#e3e8ee]'}`}>
-              {appointments.length === 0 ? (
+              {(searchTerm
+                ? appointments.filter((apt: any) =>
+                    (apt.patientName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    (apt.type || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    (apt.status || '').toLowerCase().includes(searchTerm.toLowerCase())
+                  )
+                : appointments
+              ).length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-16 text-center">
                     <div className="flex flex-col items-center justify-center">
@@ -141,7 +148,14 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
                   </td>
                 </tr>
               ) : (
-                appointments.map((apt: any) => (
+                (searchTerm
+                  ? appointments.filter((apt: any) =>
+                      (apt.patientName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                      (apt.type || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                      (apt.status || '').toLowerCase().includes(searchTerm.toLowerCase())
+                    )
+                  : appointments
+                ).map((apt: any) => (
                   <tr key={apt.id} className={`transition-colors cursor-pointer group ${isDarkMode ? 'hover:bg-[#334155]' : 'hover:bg-[#f6f9fc]'}`}>
                     <td className="px-4 py-3">
                       <div className="flex flex-col">
@@ -195,7 +209,14 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
         </div>
 
         <div className={`px-4 py-3 border-t transition-colors text-[12px] ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-gray-500' : 'bg-[#f6f9fc] border-[#e3e8ee] text-[#4f566b]'}`}>
-          <span>Mostrando {appointments.length} resultados</span>
+          <span>Mostrando {(searchTerm
+            ? appointments.filter((apt: any) =>
+                (apt.patientName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                (apt.type || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                (apt.status || '').toLowerCase().includes(searchTerm.toLowerCase())
+              )
+            : appointments
+          ).length} resultados</span>
         </div>
       </div>
 
