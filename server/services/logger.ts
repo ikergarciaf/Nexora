@@ -1,10 +1,22 @@
 import pino from 'pino';
 
+const isProd = process.env.NODE_ENV === 'production';
+
 const transport = pino.transport({
   targets: [
     { target: 'pino/file', options: { destination: 1 } },
-    ...(process.env.NODE_ENV === 'production'
-      ? [{ target: 'pino/file', options: { destination: 'logs/app.log', mkdir: true } }]
+    ...(isProd
+      ? [{
+          target: 'pino-roll',
+          options: {
+            file: 'logs/app.log',
+            frequency: 'daily',
+            mkdir: true,
+            maxFiles: 14,
+            maxSize: '50m',
+            dateBasedRolling: true,
+          },
+        }]
       : []),
   ],
 });

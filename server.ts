@@ -23,23 +23,51 @@ import "dotenv/config";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-function validateEnvironment(): string[] {
-  const required = ['JWT_SECRET', 'DATABASE_URL'];
+function validateEnvironment(): void {
+  const isProd = process.env.NODE_ENV === 'production';
+
+  const CRITICAL = ['JWT_SECRET', 'DATABASE_URL'];
+  const STRIPE_KEYS = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_STARTER', 'STRIPE_PRICE_PRO', 'STRIPE_PRICE_PREMIUM'];
+  const EMAIL_KEYS = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'];
+  const AI_KEYS = ['GEMINI_API_KEY', 'GOOGLE_GENAI_API_KEY'];
+  const AUTH_KEYS = ['VITE_GOOGLE_CLIENT_ID'];
+
+  const required: string[] = [...CRITICAL];
+
+  if (isProd) {
+    required.push(...STRIPE_KEYS, ...EMAIL_KEYS, 'CORS_ORIGIN', 'CRON_API_KEY');
+  }
+
   const missing = required.filter(key => !process.env[key]);
+  const warnings: string[] = [];
+
+  if (missing.length > 0) {
+    logger.fatal({ missing }, `Missing required environment variables: ${missing.join(', ')}`);
+    process.exit(1);
+  }
+
   if (!process.env.DATABASE_URL_DIRECT) {
-    logger.warn('DATABASE_URL_DIRECT not set — run prisma db push manually to sync schema');
+    warnings.push('DATABASE_URL_DIRECT not set — run prisma db push manually to sync schema');
   }
-  if (!process.env.STRIPE_SECRET_KEY) {
-    logger.warn('STRIPE_SECRET_KEY not set — payments will not work');
+
+  if (!isProd) {
+    const devOptional = [...STRIPE_KEYS, ...EMAIL_KEYS, ...AI_KEYS, ...AUTH_KEYS, 'CORS_ORIGIN', 'CRON_API_KEY'];
+    const devMissing = devOptional.filter(k => !process.env[k]);
+    if (devMissing.length > 0) {
+      warnings.push(`Development: missing optional vars: ${devMissing.join(', ')}`);
+    }
   }
-  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    logger.warn('SMTP not fully configured — emails will not be sent');
-  }
+
   const stripeWarnings = validateStripePrices();
-  for (const warning of stripeWarnings) {
-    logger.warn(warning);
+  warnings.push(...stripeWarnings);
+
+  if (process.env.NODE_ENV !== 'production' && process.env.JWT_SECRET?.startsWith('change-this')) {
+    warnings.push('JWT_SECRET is still the default placeholder — generate a strong secret for production');
   }
-  return missing;
+
+  for (const w of warnings) {
+    logger.warn(w);
+  }
 }
 
 async function checkDatabaseConnection(): Promise<boolean> {
@@ -56,11 +84,7 @@ async function checkDatabaseConnection(): Promise<boolean> {
 }
 
 async function startServer() {
-  const missingEnv = validateEnvironment();
-  if (missingEnv.length > 0) {
-    logger.error({ missingEnv }, 'Missing required environment variables');
-    process.exit(1);
-  }
+  validateEnvironment();
 
   const dbConnected = await checkDatabaseConnection();
   if (!dbConnected) {
@@ -92,12 +116,19 @@ async function startServer() {
 
   app.use(cookieParser());
 
-  const corsOrigins = process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(',').map(s => s.trim()).filter(Boolean)
-    : '*';
+  const rawCors = process.env.CORS_ORIGIN;
+  if (!rawCors && process.env.NODE_ENV === 'production') {
+    logger.fatal('CORS_ORIGIN is required in production — set it to your frontend URL (e.g. https://nexora.co)');
+    process.exit(1);
+  }
+  const corsOrigins = rawCors
+    ? rawCors.split(',').map(s => s.trim()).filter(Boolean)
+    : isDev
+      ? ['http://localhost:3000', 'http://localhost:5173']
+      : [];
 
   app.use(cors({
-    origin: corsOrigins === '*' ? (process.env.APP_URL || true) : corsOrigins,
+    origin: corsOrigins.length > 0 ? corsOrigins : false,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Tenant-ID', 'X-CSRF-Token'],
     credentials: true,

@@ -4,11 +4,11 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: nexora
-      # IMPORTANTE: Cambiar esta contraseña en producción por una segura
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required in production}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
       POSTGRES_DB: nexora
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./backups:/backups
     ports:
       - "5432:5432"
     healthcheck:
@@ -16,6 +16,14 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
 
   app:
     build: .
@@ -43,11 +51,41 @@ services:
       SMTP_USER: ${SMTP_USER}
       SMTP_PASS: ${SMTP_PASS}
       SMTP_FROM: ${SMTP_FROM:-noreply@nexora.com}
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      CORS_ORIGIN: ${CORS_ORIGIN}
       CRON_API_KEY: ${CRON_API_KEY}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     volumes:
       - app_logs:/app/logs
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+  # Backup automático de la BD (se ejecuta cada 24h)
+  db-backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGUSER: nexora
+      PGPASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
+      PGHOST: db
+      PGDATABASE: nexora
+    volumes:
+      - ./backups:/backups
+      - ./scripts:/scripts
+    entrypoint: |
+      sh -c '
+        echo "0 3 * * * pg_dump -Fc -f /backups/nexora_$$(date +\\%Y\\%m\\%d_\\%H\\%M\\%S).dump && find /backups -name "*.dump" -mtime +30 -delete" > /tmp/crontab
+        crontab /tmp/crontab
+        crond -f -l 2
+      '
 
 volumes:
   pgdata:
