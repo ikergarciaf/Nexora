@@ -14,19 +14,35 @@ services:
       - key: APP_URL
         value: https://nexora-9gyt.onrender.com
       - key: CORS_ORIGIN
-        value: https://nexora-9gyt.onrender.com
+        value: https://nexora-9gyt.onrender.com,http://localhost:5173,http://localhost:3000
       - key: PORT
         value: "3000"
+
+      # === Stripe Prices (mensuales y anuales) ===
       - key: STRIPE_PRICE_STARTER
         value: price_1TVYVv7pCyLGxps7eGGDg6cz
+      - key: STRIPE_PRICE_STARTER_YEAR
+        sync: false
       - key: STRIPE_PRICE_PRO
         value: price_1TVYWR7pCyLGxps7DS0kYMMv
+      - key: STRIPE_PRICE_PRO_YEAR
+        sync: false
       - key: STRIPE_PRICE_PREMIUM
         value: price_1TVYWt7pCyLGxps77zB5n9IQ
+      - key: STRIPE_PRICE_PREMIUM_YEAR
+        sync: false
+
+      # === Stripe (pagos) ===
+      - key: STRIPE_PAYMENT_METHODS
+        value: card,paypal,bizum
+
+      # === SMTP ===
       - key: SMTP_PORT
         value: "587"
       - key: SMTP_FROM
         value: noreply@nexora.com
+
+      # === Secrets (set in Render Dashboard) ===
       - key: DATABASE_URL
         sync: false
       - key: DATABASE_URL_DIRECT
