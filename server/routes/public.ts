@@ -12,13 +12,15 @@ export const publicRouter = Router();
 const DEFAULT_WORK_START = parseInt(process.env.WORKING_HOURS_START || '9', 10);
 const DEFAULT_WORK_END = parseInt(process.env.WORKING_HOURS_END || '20', 10);
 
-const PORTAL_SECRET = (() => {
-  if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET environment variable is required for portal token generation');
+function getPortalSecret(): string {
+  if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET environment variable is required for portal token generation');
+  }
   return process.env.JWT_SECRET;
-})();
+}
 
 function generatePortalToken(patientId: string): string {
-  return crypto.createHmac('sha256', PORTAL_SECRET).update(patientId).digest('hex').slice(0, 16);
+  return crypto.createHmac('sha256', getPortalSecret()).update(patientId).digest('hex').slice(0, 16);
 }
 
 function verifyPortalToken(patientId: string, token: string): boolean {
