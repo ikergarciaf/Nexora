@@ -40,7 +40,6 @@ const bookingLimiter = rateLimit({
   max: 30,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => req.ip || 'anonymous',
   message: { error: 'Demasiadas reservas. Inténtalo más tarde.' },
 });
 
@@ -49,7 +48,6 @@ const portalLimiter = rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => req.ip || 'anonymous',
   message: { error: 'Demasiadas solicitudes. Inténtalo más tarde.' },
 });
 

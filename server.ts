@@ -12,7 +12,7 @@ import { webhookRouter } from "./server/routes/webhooks.ts";
 import { gdprRouter } from "./server/routes/gdpr.ts";
 import { uploadRouter } from "./server/routes/upload.ts";
 import { publicRouter } from "./server/routes/public.ts";
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import logger from "./server/services/logger.ts";
 import prisma from "./server/db.ts";
 import { requireAuth, csrfProtection } from "./server/middlewares/auth.ts";
@@ -219,7 +219,7 @@ async function startServer() {
     max: 300,
     standardHeaders: true,
     legacyHeaders: false,
-    keyGenerator: (req) => req.user?.id || req.ip || 'anonymous',
+    keyGenerator: (req) => req.user?.id || ipKeyGenerator(req.ip || ''),
     message: { error: "Demasiadas solicitudes. Inténtalo de nuevo en 15 minutos." },
   });
   app.use("/api", apiLimiter);
@@ -233,7 +233,6 @@ async function startServer() {
     max: 20,
     standardHeaders: true,
     legacyHeaders: false,
-    keyGenerator: (req) => req.ip || 'anonymous',
     message: { error: "Demasiados intentos. Inténtalo de nuevo en 15 minutos." },
   });
   app.use("/api/auth/login", authLimiter);

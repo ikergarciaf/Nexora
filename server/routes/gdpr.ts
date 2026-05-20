@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import prisma from '../db.ts';
 import { requireAuth } from '../middlewares/auth.ts';
 import logger from '../services/logger.ts';
@@ -13,7 +13,7 @@ const gdprLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => req.user?.id || req.ip || 'anonymous',
+  keyGenerator: (req) => req.user?.id || ipKeyGenerator(req.ip || ''),
   message: { error: 'Demasiadas solicitudes. Inténtalo de nuevo en 1 hora.' },
 });
 
