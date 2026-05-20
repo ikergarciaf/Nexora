@@ -35,7 +35,7 @@ function validateEnvironment(): void {
   const required: string[] = [...CRITICAL];
 
   if (isProd) {
-    required.push(...STRIPE_KEYS, ...EMAIL_KEYS, 'CORS_ORIGIN', 'CRON_API_KEY');
+    required.push('CORS_ORIGIN', 'CRON_API_KEY');
   }
 
   const missing = required.filter(key => !process.env[key]);
@@ -52,7 +52,16 @@ function validateEnvironment(): void {
     warnings.push('DATABASE_URL_DIRECT not set — run prisma db push manually to sync schema');
   }
 
-  if (!isProd) {
+  if (isProd) {
+    const missingStripe = STRIPE_KEYS.filter(k => !process.env[k]);
+    const missingEmail = EMAIL_KEYS.filter(k => !process.env[k]);
+    if (missingStripe.length > 0) {
+      warnings.push(`Stripe is not fully configured. Missing: ${missingStripe.join(', ')}`);
+    }
+    if (missingEmail.length > 0) {
+      warnings.push(`Email is not fully configured. Missing: ${missingEmail.join(', ')}`);
+    }
+  } else {
     const devOptional = [...STRIPE_KEYS, ...EMAIL_KEYS, ...AI_KEYS, ...AUTH_KEYS, 'CORS_ORIGIN', 'CRON_API_KEY'];
     const devMissing = devOptional.filter(k => !process.env[k]);
     if (devMissing.length > 0) {

@@ -12,6 +12,10 @@ function getDatabaseUrl() {
 
 getDatabaseUrl();
 
+if (!process.env.DATABASE_URL_DIRECT && process.env.DATABASE_URL) {
+  process.env.DATABASE_URL_DIRECT = process.env.DATABASE_URL;
+}
+
 const globalForPrisma = globalThis as unknown as { prisma: PrismaClient | undefined };
 
 const prisma = globalForPrisma.prisma ?? new PrismaClient({
