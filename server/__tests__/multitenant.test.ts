@@ -87,8 +87,8 @@ describe('Multi-tenant Isolation', () => {
     expect(() => getTenantIdSafe(reqNull)).toThrow('No hay contexto de clínica');
   });
 
-  it('getTenantIdSafe returns valid tenant ID', () => {
-    const { getTenantIdSafe } = require('../utils/errors.ts');
+  it('getTenantIdSafe returns valid tenant ID', async () => {
+    const { getTenantIdSafe } = await import('../utils/errors.ts');
     const req = { user: { tenantId: 'tenant-valid' } } as any;
     expect(getTenantIdSafe(req)).toBe('tenant-valid');
   });
