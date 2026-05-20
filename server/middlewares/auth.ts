@@ -3,10 +3,10 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import prisma from '../db.ts';
 
-const JWT_SECRET = (() => {
+function getJwtSecret(): string {
   if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET environment variable is required');
   return process.env.JWT_SECRET;
-})();
+}
 
 const ACCESS_TOKEN_EXPIRY = '15m';
 const REFRESH_TOKEN_EXPIRY = '7d';
@@ -31,10 +31,10 @@ declare global {
 }
 
 export function generateTokens(payload: { id: string; isSuperAdmin: boolean }) {
-  const accessToken = jwt.sign(payload, JWT_SECRET, { expiresIn: ACCESS_TOKEN_EXPIRY });
-  const refreshToken = jwt.sign(
+  const accessToken = jwt.sign(payload, getJwtSecret(), { expiresIn: ACCESS_TOKEN_EXPIRY });
+    const refreshToken = jwt.sign(
     { id: payload.id, type: 'refresh' },
-    JWT_SECRET,
+    getJwtSecret(),
     { expiresIn: REFRESH_TOKEN_EXPIRY },
   );
   return { accessToken, refreshToken };
@@ -98,7 +98,7 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
 
     const token = authHeader.split(' ')[1];
 
-    const decoded = jwt.verify(token, JWT_SECRET) as { id: string; isSuperAdmin: boolean };
+    const decoded = jwt.verify(token, getJwtSecret()) as { id: string; isSuperAdmin: boolean };
 
     const user = await prisma.user.findUnique({
       where: { id: decoded.id },
@@ -178,7 +178,7 @@ export const requireRefreshAuth = async (req: Request, res: Response, next: Next
       return;
     }
 
-    const decoded = jwt.verify(refreshToken, JWT_SECRET) as { id: string; type: string };
+    const decoded = jwt.verify(refreshToken, getJwtSecret()) as { id: string; type: string };
     if (decoded.type !== 'refresh') {
       res.status(401).json({ error: 'Invalid token type' });
       return;
