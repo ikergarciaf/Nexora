@@ -2,7 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import { AppError } from '../utils/errors.ts';
 import logger from '../services/logger.ts';
 import { Prisma } from '@prisma/client';
-import { JsonWebTokenError, TokenExpiredError } from 'jsonwebtoken';
+import jwt from 'jsonwebtoken';
+const { JsonWebTokenError, TokenExpiredError } = jwt;
 
 export function errorHandler(err: Error, _req: Request, res: Response, _next: NextFunction): void {
   if (err instanceof AppError) {
