@@ -18,6 +18,8 @@ export interface Appointment {
   status: string;
   aiAlert?: boolean;
   aiScore?: number;
+  patient?: { id: string; fullName: string; email?: string; phone?: string };
+  treatment?: { id: string; name: string; duration?: number; price?: number };
 }
 
 export interface DashboardStats {
@@ -52,7 +54,22 @@ export function useDashboardData() {
       ]);
 
       if (patientsRes) setPatients(Array.isArray(patientsRes) ? patientsRes : (patientsRes as { data: Patient[] }).data || []);
-      if (appointmentsRes) setAppointments(Array.isArray(appointmentsRes) ? appointmentsRes : (appointmentsRes as { data: Appointment[] }).data || []);
+      if (appointmentsRes) {
+        const rawAppointments = Array.isArray(appointmentsRes) ? appointmentsRes : (appointmentsRes as { data: Appointment[] }).data || [];
+        const mapped = (rawAppointments as unknown as Array<Record<string, unknown>>).map((apt) => ({
+          id: apt.id as string,
+          patientName: (apt.patient as { fullName?: string } | undefined)?.fullName || (apt.patientName as string) || '',
+          type: (apt.treatment as { name?: string } | undefined)?.name || (apt.type as string) || '',
+          startTime: apt.startTime as string,
+          room: (apt.room as { name?: string } | undefined)?.name || (apt.room as string) || '',
+          status: apt.status as string,
+          aiAlert: apt.aiAlert as boolean | undefined,
+          aiScore: apt.aiScore as number | undefined,
+          patient: apt.patient as Appointment['patient'],
+          treatment: apt.treatment as Appointment['treatment'],
+        }));
+        setAppointments(mapped);
+      }
       if (statsRes) setStats(statsRes as DashboardStats);
       if (configRes) setTenantConfig(configRes as Record<string, unknown>);
     } catch (err: unknown) {

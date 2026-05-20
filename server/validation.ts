@@ -84,6 +84,12 @@ export const createTenantSchema = z.object({
   specialty: z.string().max(100).optional(),
 });
 
+export const consentSchema = z.object({
+  patientId: z.string().uuid(),
+  title: z.string().min(1).max(200),
+  content: z.string().max(10000).optional().default(''),
+});
+
 export const publicBookingSchema = z.object({
   startTime: z.string().datetime(),
   fullName: z.string().min(1).max(200),

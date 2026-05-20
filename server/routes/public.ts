@@ -9,7 +9,13 @@ import { validate, publicBookingSchema } from '../validation.ts';
 
 export const publicRouter = Router();
 
-const PORTAL_SECRET = process.env.JWT_SECRET || 'fallback-portal-secret';
+const DEFAULT_WORK_START = parseInt(process.env.WORKING_HOURS_START || '9', 10);
+const DEFAULT_WORK_END = parseInt(process.env.WORKING_HOURS_END || '20', 10);
+
+const PORTAL_SECRET = (() => {
+  if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET environment variable is required for portal token generation');
+  return process.env.JWT_SECRET;
+})();
 
 function generatePortalToken(patientId: string): string {
   return crypto.createHmac('sha256', PORTAL_SECRET).update(patientId).digest('hex').slice(0, 16);
@@ -88,9 +94,9 @@ publicRouter.get('/:slug/slots', async (req, res) => {
     else targetDate = new Date();
 
     const dayStart = new Date(targetDate);
-    dayStart.setHours(9, 0, 0, 0);
+    dayStart.setHours(DEFAULT_WORK_START, 0, 0, 0);
     const dayEnd = new Date(targetDate);
-    dayEnd.setHours(20, 0, 0, 0);
+    dayEnd.setHours(DEFAULT_WORK_END, 0, 0, 0);
 
     if (dayStart < new Date()) dayStart.setTime(Date.now() + 3600000);
 

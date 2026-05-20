@@ -97,7 +97,7 @@ billingRouter.post('/checkout', validate(checkoutSchema), async (req, res) => {
       });
       if (existingSubscriptions.data.length > 0) {
         const subscription = await stripe.subscriptions.retrieve(existingSubscriptions.data[0].id);
-        const currentPriceId = subscription.items.data[0].price.id;
+        const currentPriceId = subscription.items?.data?.[0]?.price?.id;
         if (currentPriceId !== priceId) {
           const portalSession = await stripe.billingPortal.sessions.create({
             customer: tenant.stripeCustomerId!,
@@ -109,7 +109,7 @@ billingRouter.post('/checkout', validate(checkoutSchema), async (req, res) => {
       }
     }
 
-    const idempotencyKey = `checkout_${tenantId}_${planKey}_${validInterval}_${Date.now()}`;
+    const idempotencyKey = `checkout_${tenantId}_${planKey}_${validInterval}`;
     const session = await stripe.checkout.sessions.create(sessionParams, {
       idempotencyKey,
     });

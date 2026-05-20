@@ -18,7 +18,9 @@ import {
 
 export const authRouter = Router();
 
-const googleClient = new OAuth2Client(process.env.VITE_GOOGLE_CLIENT_ID || 'dummy');
+const GOOGLE_CLIENT_ID = process.env.VITE_GOOGLE_CLIENT_ID;
+const googleClient = GOOGLE_CLIENT_ID ? new OAuth2Client(GOOGLE_CLIENT_ID) : null;
+const APP_URL = process.env.APP_URL || 'http://localhost:3000';
 
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
@@ -62,7 +64,7 @@ authRouter.post('/register', validate(registerSchema), async (req, res) => {
       },
     });
 
-    const verifyUrl = `${process.env.APP_URL || 'http://localhost:3000'}/verify-email?token=${verificationToken}`;
+    const verifyUrl = `${APP_URL}/verify-email?token=${verificationToken}`;
 
     sendEmail({
       to: user.email,
@@ -171,6 +173,7 @@ authRouter.post('/google', async (req, res) => {
   try {
     const { credential } = req.body;
     if (!credential) return res.status(400).json({ error: 'Credencial de Google requerida' });
+    if (!googleClient) return res.status(503).json({ error: 'Inicio de sesión con Google no disponible' });
 
     try {
       const ticket = await googleClient.verifyIdToken({ idToken: credential });
@@ -243,7 +246,7 @@ authRouter.post('/forgot-password', validate(forgotPasswordSchema), async (req, 
       data: { resetToken: hashedToken, resetTokenExpiresAt: expiresAt },
     });
 
-    const resetUrl = `${process.env.APP_URL || 'http://localhost:3000'}/reset-password?token=${resetToken}`;
+    const resetUrl = `${APP_URL}/reset-password?token=${resetToken}`;
 
     await sendEmail({
       to: email,
@@ -331,7 +334,7 @@ authRouter.post('/demo-register', validate(demoRegisterSchema), async (req, res)
       data: { email: cleanEmail, name: sanitize(name), passwordHash, isActive: true, emailVerificationToken: verificationToken },
     });
 
-    const verifyUrl = `${process.env.APP_URL || 'http://localhost:3000'}/verify-email?token=${verificationToken}`;
+    const verifyUrl = `${APP_URL}/verify-email?token=${verificationToken}`;
 
     sendEmail({
       to: user.email,

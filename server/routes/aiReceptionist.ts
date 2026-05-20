@@ -2,6 +2,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import prisma from '../db.ts';
 import logger from '../services/logger.ts';
+import { requireAuth } from '../middlewares/auth.ts';
 
 export const aiReceptionistRouter = Router();
 
@@ -13,10 +14,15 @@ const receptionistLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-aiReceptionistRouter.post('/interpret', receptionistLimiter, async (req, res) => {
+aiReceptionistRouter.post('/interpret', requireAuth, receptionistLimiter, async (req, res) => {
   try {
     const { message, tenantId } = req.body;
     if (!message || !tenantId) return res.status(400).json({ error: 'Faltan datos' });
+
+    const membership = await prisma.tenantUser.findUnique({
+      where: { userId_tenantId: { userId: req.user!.id, tenantId } },
+    });
+    if (!membership) return res.status(403).json({ error: 'No tienes acceso a esta clínica' });
 
     const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { name: true, specialty: true } });
     if (!tenant) return res.status(404).json({ error: 'Clínica no encontrada' });
@@ -25,9 +31,26 @@ aiReceptionistRouter.post('/interpret', receptionistLimiter, async (req, res) =>
 
     if (lower.includes('agendar') || lower.includes('reservar') || lower.includes('cita') || lower.includes('hora')) {
       const today = new Date();
+      const now = new Date();
       const dayStart = new Date(today); dayStart.setHours(9, 0, 0, 0);
       const dayEnd = new Date(today); dayEnd.setHours(20, 0, 0, 0);
-      if (dayStart < new Date()) dayStart.setTime(Date.now() + 3600000);
+
+      if (now >= dayEnd) {
+        return res.json({
+          response: `Hoy ya hemos cerrado en ${tenant.name}. Nuestro horario es de 9:00 a 20:00. ¿Quieres que busque disponibilidad para mañana?`,
+          action: 'ask_date',
+          slots: [],
+        });
+      }
+
+      if (dayStart < now) dayStart.setTime(now.getTime() + 3600000);
+      if (dayStart >= dayEnd) {
+        return res.json({
+          response: `Lo siento, no hay horarios disponibles hoy en ${tenant.name}. Estamos abiertos de 9:00 a 20:00. ¿Quieres que busque para otro día?`,
+          action: 'ask_date',
+          slots: [],
+        });
+      }
 
       const appointments = await prisma.appointment.findMany({
         where: { tenantId, startTime: { gte: dayStart, lt: dayEnd }, status: { not: 'CANCELLED' } },

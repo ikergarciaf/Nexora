@@ -56,6 +56,12 @@ export const requireActiveSubscription = async (req: Request, _res: Response, ne
   next();
 };
 
+const PLAN_HIERARCHY: Record<string, number> = {
+  STARTER: 0,
+  PRO: 1,
+  PREMIUM: 2,
+};
+
 export function requirePlanFeature(feature: string) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     if (req.user?.isSuperAdmin) return next();
@@ -64,12 +70,12 @@ export function requirePlanFeature(feature: string) {
     if (!minPlans) return next();
 
     const userPlan = req.user?.subscriptionPlan || 'STARTER';
-    const userPlanIndex = Object.keys(PLAN_FEATURES).indexOf(userPlan);
-    const featureMinIndex = Math.min(
-      ...minPlans.map(p => Object.keys(PLAN_FEATURES).indexOf(p))
+    const userLevel = PLAN_HIERARCHY[userPlan] ?? -1;
+    const minLevel = Math.min(
+      ...minPlans.map(p => PLAN_HIERARCHY[p] ?? Infinity)
     );
 
-    if (userPlanIndex < featureMinIndex) {
+    if (userLevel < minLevel) {
       throw new ForbiddenError(
         `Tu plan actual no incluye esta funcionalidad. Actualiza a ${minPlans[0]} para acceder.`
       );

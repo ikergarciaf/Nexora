@@ -1,5 +1,4 @@
 const inflightRequests = new Map<string, Promise<unknown>>();
-let isRefreshing = false;
 let refreshPromise: Promise<boolean> | null = null;
 
 function getToken(): string {
@@ -88,24 +87,12 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
         const errorData: { error?: string; code?: string } = await res.json().catch(() => ({ error: res.statusText }));
 
         if (res.status === 401) {
-          if (errorData?.code === 'TOKEN_EXPIRED' && !isRefreshing) {
-            isRefreshing = true;
-            refreshPromise = attemptTokenRefresh();
-            const refreshed = await refreshPromise;
-            isRefreshing = false;
-            refreshPromise = null;
-
-            if (refreshed) {
-              const retryRes = await fetch(url, {
-                ...options,
-                headers: { ...buildHeaders(), ...(options.headers as Record<string, string> || {}) },
-              });
-              if (retryRes.ok) {
-                return retryRes.status !== 204 ? await retryRes.json() : {} as T;
-              }
+          if (errorData?.code === 'TOKEN_EXPIRED') {
+            if (!refreshPromise) {
+              refreshPromise = attemptTokenRefresh().finally(() => { refreshPromise = null; });
             }
-          } else if (isRefreshing && refreshPromise) {
             const refreshed = await refreshPromise;
+
             if (refreshed) {
               const retryRes = await fetch(url, {
                 ...options,

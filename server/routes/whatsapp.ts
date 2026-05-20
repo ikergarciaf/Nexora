@@ -15,7 +15,7 @@ const webhookLimiter = rateLimit({
 });
 
 // This simulates a webhook that WhatsApp would hit when a user sends a message
-router.post('/webhook', webhookLimiter, async (req, res) => {
+router.post('/webhook', requireAuth, webhookLimiter, async (req, res) => {
   try {
     const { fromPhone, message: _message, clinicSlug } = req.body;
 
@@ -24,7 +24,8 @@ router.post('/webhook', webhookLimiter, async (req, res) => {
         OR: [
           { slug: clinicSlug },
           { id: clinicSlug }
-        ]
+        ],
+        memberships: { some: { userId: req.user!.id } }
       }
     });
 
@@ -87,8 +88,25 @@ router.post('/book-from-chat', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Missing data' });
     }
 
+    const membership = await prisma.tenantUser.findUnique({
+      where: { userId_tenantId: { userId: req.user!.id, tenantId: clinicId } },
+    });
+    if (!membership) return res.status(403).json({ error: 'No tienes acceso a esta clínica' });
+
     const requestedDate = new Date(date);
     const endTime = new Date(requestedDate.getTime() + 30 * 60000);
+
+    const conflict = await prisma.appointment.findFirst({
+      where: {
+        tenantId: clinicId,
+        startTime: { lt: endTime },
+        endTime: { gt: requestedDate },
+        status: { not: 'CANCELLED' },
+      },
+    });
+    if (conflict) {
+      return res.status(409).json({ error: 'Ese horario ya está ocupado. Por favor elige otro.' });
+    }
 
     const appointment = await prisma.appointment.create({
       data: {

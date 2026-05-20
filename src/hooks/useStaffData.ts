@@ -28,9 +28,11 @@ export function useStaffData() {
   const [rooms, setRooms] = useState<StaffRoom[]>([]);
   const [shifts, setShifts] = useState<StaffShift[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchStaffData = useCallback(async () => {
     setIsLoading(true);
+    setError(null);
     try {
       const [usersData, roomsData, shiftsData] = await Promise.all([
         api.get<StaffUser[]>('/api/staff/users'),
@@ -41,13 +43,14 @@ export function useStaffData() {
       if (roomsData) setRooms(Array.isArray(roomsData) ? roomsData : []);
       if (shiftsData) setShifts(Array.isArray(shiftsData) ? shiftsData : []);
     } catch (error) {
-      console.error('Error al cargar datos del personal:', error);
+      const message = error instanceof Error ? error.message : 'Error al cargar datos del personal';
+      setError(message);
     } finally {
       setIsLoading(false);
     }
   }, []);
 
-  return { users, rooms, shifts, isLoading, refreshStaffData: fetchStaffData };
+  return { users, rooms, shifts, isLoading, error, refreshStaffData: fetchStaffData };
 }
 
 async function apiPost(path: string, body: Record<string, unknown>) {

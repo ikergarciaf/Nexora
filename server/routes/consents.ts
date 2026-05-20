@@ -37,6 +37,15 @@ consentRouter.put('/:id/sign', async (req, res) => {
   try {
     const tenantId = getTenantId(req);
     const { signatureDataUrl } = req.body;
+    if (!signatureDataUrl || typeof signatureDataUrl !== 'string') {
+      return res.status(400).json({ error: 'Firma requerida' });
+    }
+    if (signatureDataUrl.length > 500000) {
+      return res.status(400).json({ error: 'La firma es demasiado grande (máx 500KB)' });
+    }
+    if (!signatureDataUrl.startsWith('data:image/')) {
+      return res.status(400).json({ error: 'Formato de firma no válido' });
+    }
     const updated = await prisma.consent.update({
       where: { id_tenantId: { id: req.params.id, tenantId } },
       data: { signatureDataUrl, status: 'signed', signedAt: new Date() },

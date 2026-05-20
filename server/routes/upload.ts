@@ -20,15 +20,15 @@ uploadRouter.post('/logo', async (req, res) => {
     const rawBody = req.body;
     if (!rawBody || !rawBody.image) return res.status(400).json({ error: 'No image provided' });
 
-    const allowedExtensions = ['png', 'jpeg', 'jpg', 'gif', 'webp', 'svg+xml'];
-    const match = rawBody.image.match(/^data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,/);
-    if (!match) return res.status(400).json({ error: 'Formato de imagen no válido. Usa PNG, JPG, GIF, WebP o SVG' });
+    const allowedExtensions = ['png', 'jpeg', 'jpg', 'gif', 'webp'];
+    const match = rawBody.image.match(/^data:image\/(png|jpeg|jpg|gif|webp);base64,/);
+    if (!match) return res.status(400).json({ error: 'Formato de imagen no válido. Usa PNG, JPG, GIF o WebP' });
 
     if (!allowedExtensions.includes(match[1])) {
       return res.status(400).json({ error: 'Extensión de imagen no permitida' });
     }
 
-    const extMap: Record<string, string> = { png: 'png', jpeg: 'jpg', jpg: 'jpg', gif: 'gif', webp: 'webp', 'svg+xml': 'svg' };
+    const extMap: Record<string, string> = { png: 'png', jpeg: 'jpg', jpg: 'jpg', gif: 'gif', webp: 'webp' };
     const ext = extMap[match[1]] || 'jpg';
     const base64Data = rawBody.image.replace(/^data:image\/\w+(;base64)?,/, '');
     const buffer = Buffer.from(base64Data, 'base64');

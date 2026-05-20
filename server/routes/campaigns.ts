@@ -43,13 +43,16 @@ campaignRouter.post('/:id/send', async (req, res) => {
     });
     if (!campaign) return res.status(404).json({ error: 'Campaña no encontrada' });
 
-    const patients = await prisma.patient.findMany({
-      where: {
-        tenantId,
-        email: { not: null },
-        ...(campaign.segment !== 'ALL' ? { tags: { array_contains: campaign.segment } } : {}),
-      },
+    const allPatients = await prisma.patient.findMany({
+      where: { tenantId, email: { not: null } },
     });
+
+    const patients = campaign.segment === 'ALL'
+      ? allPatients
+      : allPatients.filter(p => {
+          const tags = Array.isArray(p.tags) ? (p.tags as string[]) : [];
+          return tags.includes(campaign.segment);
+        });
 
     const recipients = patients.filter(p => p.email);
 

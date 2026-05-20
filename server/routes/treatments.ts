@@ -44,7 +44,7 @@ treatmentRouter.put('/:id', async (req, res) => {
     const { name, description, category, duration, price } = req.body;
 
     const updated = await prisma.treatment.update({
-      where: { id, tenantId: req.user!.tenantId! },
+      where: { id, tenantId: getTenantId(req) },
       data: { name, description, category, duration, price: price ? Math.round(parseFloat(price) * 100) : 0 },
     });
 

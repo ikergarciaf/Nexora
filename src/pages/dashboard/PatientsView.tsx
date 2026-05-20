@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Users, Plus, Search, Mail, Phone, MoreHorizontal, Pencil, Trash2, X, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { createPatientApi, updatePatientApi, deletePatientApi } from '../../hooks/useDashboardData';
+import { api } from '../../services/httpClient';
 import type { DashboardViewProps } from './types';
 
 interface PatientRow {
@@ -42,18 +43,16 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
   const fetchPatients = useCallback(async (p: number, s: string) => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('clinic_token');
       const params = new URLSearchParams({ page: String(p), limit: String(limit) });
       if (s) params.set('search', s);
-      const res = await fetch(`/api/patients?${params}`, {
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-      });
-      if (res.ok) {
-        const json: PaginatedResponse = await res.json();
+      const json = await api.get<PaginatedResponse>(`/api/patients?${params}`);
+      if (json) {
         setPatients(json.data);
         setTotal(json.total);
         setPage(json.page);
       }
+    } catch (err) {
+      console.error('Error fetching patients:', err);
     } finally {
       setLoading(false);
     }

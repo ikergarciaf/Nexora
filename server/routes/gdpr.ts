@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
+import rateLimit from 'express-rate-limit';
 import prisma from '../db.ts';
 import { requireAuth } from '../middlewares/auth.ts';
 import logger from '../services/logger.ts';
@@ -7,7 +8,18 @@ import { NotFoundError, AuthError, ValidationError } from '../utils/errors.ts';
 
 export const gdprRouter = Router();
 
+const gdprLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user?.id || req.ip || 'anonymous',
+  message: { error: 'Demasiadas solicitudes. Inténtalo de nuevo en 1 hora.' },
+});
+
 gdprRouter.use(requireAuth);
+
+gdprRouter.use(gdprLimiter);
 
 gdprRouter.post('/export', async (req, res) => {
   const userId = req.user!.id;
