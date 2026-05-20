@@ -23,6 +23,7 @@ declare global {
         role: string;
         isSuperAdmin: boolean;
         subscriptionStatus?: string | null;
+        subscriptionPlan?: string | null;
         trialEndsAt?: string | null;
       };
     }
@@ -114,6 +115,7 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
     let tenantId: string | null = null;
     let role = 'USER';
     let subscriptionStatus: string | null = null;
+    let subscriptionPlan: string | null = null;
     let trialEndsAt: string | null = null;
 
     if (requestedTenantId) {
@@ -132,7 +134,7 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
           }),
           prisma.tenant.findUnique({
             where: { id: requestedTenantId },
-            select: { subscriptionStatus: true, trialEndsAt: true },
+            select: { subscriptionStatus: true, subscriptionPlan: true, trialEndsAt: true },
           }),
         ]);
 
@@ -143,6 +145,7 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
         tenantId = membership.tenantId;
         role = membership.role;
         subscriptionStatus = tenant?.subscriptionStatus ?? null;
+        subscriptionPlan = tenant?.subscriptionPlan ?? null;
         trialEndsAt = tenant?.trialEndsAt?.toISOString() ?? null;
       }
     }
@@ -153,6 +156,7 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
       role,
       isSuperAdmin: decoded.isSuperAdmin,
       subscriptionStatus,
+      subscriptionPlan,
       trialEndsAt,
     };
 

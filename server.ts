@@ -18,6 +18,7 @@ import logger from "./server/services/logger.ts";
 import prisma from "./server/db.ts";
 import { requireAuth, csrfProtection } from "./server/middlewares/auth.ts";
 import { validateStripePrices } from "./server/services/stripeService.ts";
+import { errorHandler } from "./server/middlewares/errorHandler.ts";
 import "dotenv/config";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -277,13 +278,12 @@ async function startServer() {
     });
   }
 
-  app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
     errorStats.total++;
     const type = err.name || 'UnknownError';
     errorStats.byType[type] = (errorStats.byType[type] || 0) + 1;
     errorStats.lastError = err.message;
-    logger.error({ error: err.message, stack: err.stack }, 'Unhandled error');
-    res.status(500).json({ error: 'Error interno del servidor' });
+    errorHandler(err, req, res, next);
   });
 
   const server = app.listen(PORT, "0.0.0.0", () => {

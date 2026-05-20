@@ -48,6 +48,7 @@ model Tenant {
   campaigns            Campaign[]
   pushSubscriptions    PushSubscription[]
   patientDocuments     PatientDocument[]
+  prescriptions        Prescription[]
 
   @@index([subscriptionStatus])
   @@index([subscriptionPlan])
@@ -76,6 +77,7 @@ model User {
   createdPatients       Patient[]
   createdTreatments     Treatment[]
   createdInvoices       Invoice[]
+  prescriptions         Prescription[]
 }
 
 model TenantUser {
@@ -115,6 +117,7 @@ model Patient {
   invoices            Invoice[]
   consents            Consent[]
   documents           PatientDocument[]
+  prescriptions       Prescription[]
   tenant              Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@unique([id, tenantId])
@@ -345,6 +348,30 @@ model PatientDocument {
   @@index([tenantId])
   @@index([patientId])
   @@index([tenantId, patientId])
+}
+
+model Prescription {
+  id            String    @id @default(uuid())
+  tenantId      String
+  patientId     String
+  doctorId      String?
+  medication    String
+  dosage        String
+  frequency     String
+  duration      String?
+  notes         String?
+  status        String    @default("active")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  patient       Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor        User?     @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  tenant        Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([id, tenantId])
+  @@index([tenantId])
+  @@index([patientId])
+  @@index([tenantId, status])
 }
 
 model PushSubscription {

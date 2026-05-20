@@ -56,7 +56,7 @@ const PLANS = [
     icon: Brain,
   },
   {
-    name: 'Web Pro',
+    name: 'Premium',
     desc: 'Software Pro + Web médica premium y SEO local.',
     monthly: 89,
     yearly: 75,
@@ -94,7 +94,7 @@ export default function PricingPage() {
   const PLAN_KEY: Record<string, string> = {
     Starter: 'STARTER',
     Pro: 'PRO',
-    'Web Pro': 'PREMIUM',
+    Premium: 'PREMIUM',
   };
 
   const handleBuy = async (planName: string) => {

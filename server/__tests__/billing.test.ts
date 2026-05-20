@@ -69,11 +69,9 @@ describe('Billing / Subscription', () => {
   it('requireActiveSubscription blocks without active sub', async () => {
     const { requireActiveSubscription } = await import('../middlewares/subscription.ts');
     const req = { user: { tenantId: 'tenant-1', isSuperAdmin: false, subscriptionStatus: 'canceled', trialEndsAt: null } } as any;
-    const res = { status: vi.fn().mockReturnThis(), json: vi.fn() } as any;
     const next = vi.fn();
     
-    await requireActiveSubscription(req, res, next);
-    expect(res.status).toHaveBeenCalledWith(402);
+    await expect(requireActiveSubscription(req, {} as any, next)).rejects.toThrow('Tu prueba gratuita ha terminado');
     expect(next).not.toHaveBeenCalled();
   });
 

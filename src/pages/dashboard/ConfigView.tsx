@@ -41,9 +41,9 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
   const [planLoading, setPlanLoading] = useState(false);
 
   const PLANS = [
-    { key: 'STARTER', name: 'Starter', price: '29€', features: ['1 Profesional', 'Agenda básica', 'Recordatorios Email'], popular: false },
-    { key: 'PRO', name: 'Pro', price: '79€', features: ['3 Profesionales', 'IA Insights', 'WhatsApp Automation'], popular: true },
-    { key: 'PREMIUM', name: 'Premium', price: '149€', features: ['Profesionales ilimitados', 'Modelos IA personalizados', 'Soporte prioritario'], popular: false },
+    { key: 'STARTER', name: 'Starter', price: '29€', features: ['1 Profesional', 'Agenda inteligente', 'Historial clínico digital', 'Facturación básica'], popular: false },
+    { key: 'PRO', name: 'Pro', price: '59€', features: ['5 Profesionales', 'IA generativa', 'WhatsApp Automation', 'Firma digital', 'Campañas email'], popular: true },
+    { key: 'PREMIUM', name: 'Premium', price: '89€', features: ['Profesionales ilimitados', 'Web médica personalizada', 'Reserva online', 'Portal paciente', 'Soporte 24/7'], popular: false },
   ];
 
   const handleUpgradePlan = async (planKey: string) => {

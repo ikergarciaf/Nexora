@@ -19,8 +19,8 @@ import { inventoryRouter } from './inventory.ts';
 import { campaignRouter } from './campaigns.ts';
 import { integrationRouter } from './integrations.ts';
 import { aiReceptionistRouter } from './aiReceptionist.ts';
+import { prescriptionRouter } from './prescriptions.ts';
 import { requireActiveSubscription } from '../middlewares/subscription.ts';
-
 import { requireAuth } from '../middlewares/auth.ts';
 
 export const apiRouter = Router();
@@ -48,3 +48,4 @@ apiRouter.use('/campaigns', requireAuth, enforceBilling, campaignRouter);
 apiRouter.use('/integrations', requireAuth, integrationRouter);
 apiRouter.use('/whatsapp', requireAuth, enforceBilling, whatsappRouter);
 apiRouter.use('/ai-receptionist', requireAuth, enforceBilling, aiReceptionistRouter);
+apiRouter.use('/prescriptions', requireAuth, enforceBilling, prescriptionRouter);

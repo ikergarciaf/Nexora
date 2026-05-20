@@ -3,80 +3,129 @@ import bcrypt from 'bcryptjs';
 import prisma from '../db.ts';
 import { requireAuth } from '../middlewares/auth.ts';
 import logger from '../services/logger.ts';
+import { NotFoundError, AuthError, ValidationError } from '../utils/errors.ts';
 
 export const gdprRouter = Router();
 
 gdprRouter.use(requireAuth);
 
 gdprRouter.post('/export', async (req, res) => {
-  try {
-    const userId = req.user!.id;
+  const userId = req.user!.id;
 
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, email: true, name: true, isActive: true },
-    });
-    if (!user) return res.status(404).json({ error: 'User not found' });
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, email: true, name: true, isActive: true, createdAt: true },
+  });
+  if (!user) throw new NotFoundError('Usuario');
 
-    const memberships = await prisma.tenantUser.findMany({
-      where: { userId },
-      include: {
-        tenant: {
-          select: { id: true, name: true, specialty: true, createdAt: true },
-        },
+  const memberships = await prisma.tenantUser.findMany({
+    where: { userId },
+    include: {
+      tenant: {
+        select: { id: true, name: true, slug: true, specialty: true, subscriptionPlan: true, createdAt: true },
       },
-    });
+    },
+  });
 
-    const allData = { user, memberships };
-    logger.info({ userId }, 'User exported their data');
+  const tenantIds = memberships.map(m => m.tenantId);
 
-    res.json(allData);
-  } catch (error) {
-    logger.error({ error }, 'Export failed');
-    res.status(500).json({ error: 'Export failed' });
-  }
+  const patients = await prisma.patient.findMany({
+    where: { createdById: userId, tenantId: { in: tenantIds } },
+    select: { id: true, fullName: true, email: true, phone: true, createdAt: true, tenantId: true },
+  });
+
+  const appointments = await prisma.appointment.findMany({
+    where: { doctorId: userId, tenantId: { in: tenantIds } },
+    select: { id: true, startTime: true, endTime: true, status: true, type: true, tenantId: true },
+  });
+
+  const invoices = await prisma.invoice.findMany({
+    where: { createdById: userId, tenantId: { in: tenantIds } },
+    select: { id: true, number: true, amount: true, status: true, issuedDate: true, tenantId: true },
+  });
+
+  const allData = {
+    exportedAt: new Date().toISOString(),
+    user,
+    memberships: memberships.map(m => ({
+      tenantId: m.tenantId,
+      role: m.role,
+      tenant: m.tenant,
+    })),
+    patients,
+    appointments,
+    invoices,
+  };
+
+  logger.info({ userId }, 'User exported their GDPR data');
+  res.json(allData);
 });
 
 gdprRouter.post('/delete', async (req, res) => {
-  try {
-    const userId = req.user!.id;
-    const { password } = req.body;
+  const userId = req.user!.id;
+  const { password } = req.body;
 
-    if (!password) return res.status(400).json({ error: 'Password is required to delete account' });
+  if (!password) throw new ValidationError('Contraseña requerida para eliminar la cuenta');
 
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user) return res.status(404).json({ error: 'User not found' });
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw new NotFoundError('Usuario');
 
-    if (user.passwordHash) {
-      const valid = await bcrypt.compare(password, user.passwordHash);
-      if (!valid) return res.status(403).json({ error: 'Invalid password' });
-    }
+  if (user.passwordHash) {
+    const valid = await bcrypt.compare(password, user.passwordHash);
+    if (!valid) throw new AuthError('Contraseña incorrecta');
+  }
 
-    await prisma.$transaction(async (tx) => {
-      const memberships = await tx.tenantUser.findMany({ where: { userId }, select: { tenantId: true } });
-      const tenantIds = memberships.map(m => m.tenantId);
-
-      for (const tenantId of tenantIds) {
-        const userPatients = await tx.patient.findMany({
-          where: { tenantId, appointments: { some: { doctorId: userId } } },
-          select: { id: true },
-        });
-        const patientIds = userPatients.map(p => p.id);
-
-        await tx.consent.deleteMany({ where: { patientId: { in: patientIds }, tenantId } });
-        await tx.invoice.deleteMany({ where: { patientId: { in: patientIds }, tenantId } });
-        await tx.appointment.deleteMany({ where: { doctorId: userId, tenantId } });
-      }
-
-      await tx.shift.deleteMany({ where: { userId } });
-      await tx.tenantUser.deleteMany({ where: { userId } });
-      await tx.user.delete({ where: { id: userId } });
+  await prisma.$transaction(async (tx) => {
+    const memberships = await tx.tenantUser.findMany({
+      where: { userId },
+      select: { tenantId: true, role: true },
     });
 
-    logger.info({ userId }, 'User deleted their account');
-    res.json({ success: true });
-  } catch (error) {
-    logger.error({ error }, 'Account deletion failed');
-    res.status(500).json({ error: 'Account deletion failed' });
-  }
+    const ownedTenantIds = memberships
+      .filter(m => m.role === 'OWNER')
+      .map(m => m.tenantId);
+
+    for (const tenantId of ownedTenantIds) {
+      const otherOwners = await tx.tenantUser.count({
+        where: { tenantId, role: 'OWNER', userId: { not: userId } },
+      });
+
+      if (otherOwners === 0) {
+        const tenantPatients = await tx.patient.findMany({
+          where: { tenantId },
+          select: { id: true, fullName: true },
+        });
+        const allPatientIds = tenantPatients.map(p => p.id);
+
+        await tx.campaignRecipient.deleteMany({ where: { campaign: { tenantId } } });
+        await tx.campaign.deleteMany({ where: { tenantId } });
+        await tx.inventoryItem.deleteMany({ where: { tenantId } });
+        await tx.pushSubscription.deleteMany({ where: { tenantId } });
+        await tx.patientDocument.deleteMany({ where: { patientId: { in: allPatientIds }, tenantId } });
+        await tx.consent.deleteMany({ where: { patientId: { in: allPatientIds }, tenantId } });
+        await tx.appointment.deleteMany({ where: { patientId: { in: allPatientIds }, tenantId } });
+        await tx.invoice.deleteMany({ where: { patientId: { in: allPatientIds }, tenantId } });
+        await tx.patient.deleteMany({ where: { tenantId } });
+        await tx.shift.deleteMany({ where: { tenantId } });
+        await tx.room.deleteMany({ where: { tenantId } });
+        await tx.treatment.deleteMany({ where: { tenantId } });
+        await tx.tenantUser.deleteMany({ where: { tenantId } });
+        await tx.tenant.delete({ where: { id: tenantId } });
+
+        logger.info({ tenantId }, 'Tenant fully deleted (no remaining owners)');
+      }
+    }
+
+    const remainingTenantIds = memberships
+      .filter(m => !ownedTenantIds.includes(m.tenantId))
+      .map(m => m.tenantId);
+
+    await tx.appointment.deleteMany({ where: { doctorId: userId, tenantId: { in: remainingTenantIds } } });
+    await tx.shift.deleteMany({ where: { userId } });
+    await tx.tenantUser.deleteMany({ where: { userId } });
+    await tx.user.delete({ where: { id: userId } });
+  });
+
+  logger.info({ userId }, 'User GDPR account deletion completed');
+  res.json({ success: true, message: 'Cuenta eliminada correctamente' });
 });
