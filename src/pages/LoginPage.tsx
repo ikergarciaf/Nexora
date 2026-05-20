@@ -56,25 +56,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleMockGoogleLogin = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch('/api/auth/google', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential: 'demo-google-token' })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error en demo login');
-
-      handleAuthSuccess(data);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleGoogleSuccess = async (credentialResponse: any) => {
     try {
       setLoading(true);
@@ -198,14 +179,14 @@ export default function LoginPage() {
                     width="100%"
                   />
                 ) : (
-                  <button
-                    type="button"
-                    onClick={handleMockGoogleLogin}
-                    disabled={loading}
-                    className="w-full inline-flex justify-center items-center gap-2 py-2.5 px-4 border border-[#008477]/30 rounded-lg shadow-sm bg-white text-sm font-medium text-[#008477] hover:bg-teal-50 transition-colors disabled:opacity-60"
-                  >
-                    Demo rápido (sin Google)
-                  </button>
+                  <div className="text-center">
+                    <button
+                      onClick={() => navigate('/demo')}
+                      className="text-sm font-medium text-[#008477] hover:text-[#007066]"
+                    >
+                      Probar demo →
+                    </button>
+                  </div>
                 )}
               </div>
             </div>

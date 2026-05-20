@@ -26,6 +26,58 @@ import { motion } from 'motion/react';
 import { NexoraLogo } from '../components/NexoraLogo';
 import { FrontendNavbar } from '../components/FrontendNavbar';
 
+const WEB_CLINICAS_PLANS = [
+  {
+    name: 'Básico',
+    desc: 'Perfecto para profesionales que empiezan o quieren una presencia digital profesional.',
+    features: [
+      'Landing page 1 sección',
+      'Diseño responsive',
+      'Reserva online integrada',
+      'Formulario de contacto',
+      'Certificado SSL',
+      'Hosting 6 meses',
+    ],
+  },
+  {
+    name: 'Profesional',
+    desc: 'Lo más elegido. Web completa con blog y SEO para atraer pacientes de forma orgánica.',
+    features: [
+      'Hasta 5 páginas',
+      'Blog de salud integrado',
+      'SEO On-page completo',
+      'Reserva online integrada',
+      'Galería de imágenes',
+      'Hosting 12 meses',
+      'Google My Business',
+      'Formulario inteligente',
+    ],
+    featured: true,
+  },
+  {
+    name: 'Premium',
+    desc: 'Solución integral con SEO continuo, mantenimiento y prioridad absoluta en soporte.',
+    features: [
+      'Web ilimitada en páginas',
+      'SEO Local + Maps',
+      'Blog + calendario editorial',
+      'Mantenimiento 12 meses',
+      'Hosting 12 meses',
+      'Dominio .es/.com 1 año',
+      'Analítica y reportes',
+      'Soporte prioritario 24/7',
+      'Copywriting profesional',
+    ],
+  },
+];
+
+const WEB_CLINICAS_PROCESS = [
+  { step: '01', title: 'Análisis', desc: 'Estudiamos tu clínica, competencia y objetivos para definir la estrategia digital.' },
+  { step: '02', title: 'Diseño', desc: 'Creamos el mockup y lo revisamos contigo hasta que esté perfecto.' },
+  { step: '03', title: 'Desarrollo', desc: 'Maquetamos, integramos reserva online y optimizamos para velocidad y SEO.' },
+  { step: '04', title: 'Publicación', desc: 'Subimos la web, configuramos dominio y te formamos para gestionarla.' },
+];
+
 interface SpecialtyData {
   brandName?: string;
   title: string;
@@ -427,50 +479,7 @@ export default function SpecialtyLanding() {
                 </h2>
               </div>
               <div className="grid md:grid-cols-3 gap-6">
-                {[
-                  {
-                    name: 'Básico',
-                    desc: 'Perfecto para profesionales que empiezan o quieren una presencia digital profesional.',
-                    features: [
-                      'Landing page 1 sección',
-                      'Diseño responsive',
-                      'Reserva online integrada',
-                      'Formulario de contacto',
-                      'Certificado SSL',
-                      'Hosting 6 meses',
-                    ],
-                  },
-                  {
-                    name: 'Profesional',
-                    desc: 'Lo más elegido. Web completa con blog y SEO para atraer pacientes de forma orgánica.',
-                    features: [
-                      'Hasta 5 páginas',
-                      'Blog de salud integrado',
-                      'SEO On-page completo',
-                      'Reserva online integrada',
-                      'Galería de imágenes',
-                      'Hosting 12 meses',
-                      'Google My Business',
-                      'Formulario inteligente',
-                    ],
-                    featured: true,
-                  },
-                  {
-                    name: 'Premium',
-                    desc: 'Solución integral con SEO continuo, mantenimiento y prioridad absoluta en soporte.',
-                    features: [
-                      'Web ilimitada en páginas',
-                      'SEO Local + Maps',
-                      'Blog + calendario editorial',
-                      'Mantenimiento 12 meses',
-                      'Hosting 12 meses',
-                      'Dominio .es/.com 1 año',
-                      'Analítica y reportes',
-                      'Soporte prioritario 24/7',
-                      'Copywriting profesional',
-                    ],
-                  },
-                ].map((plan) => (
+                {WEB_CLINICAS_PLANS.map((plan) => (
                   <div
                     key={plan.name}
                     className={`relative p-6 rounded-xl bg-white ring-1 transition-all hover:shadow-lg ${
@@ -516,12 +525,7 @@ export default function SpecialtyLanding() {
                 </h2>
               </div>
               <div className="grid md:grid-cols-4 gap-6">
-                {[
-                  { step: '01', title: 'Análisis', desc: 'Estudiamos tu clínica, competencia y objetivos para definir la estrategia digital.' },
-                  { step: '02', title: 'Diseño', desc: 'Creamos el mockup y lo revisamos contigo hasta que esté perfecto.' },
-                  { step: '03', title: 'Desarrollo', desc: 'Maquetamos, integramos reserva online y optimizamos para velocidad y SEO.' },
-                  { step: '04', title: 'Publicación', desc: 'Subimos la web, configuramos dominio y te formamos para gestionarla.' },
-                ].map((p) => (
+                {WEB_CLINICAS_PROCESS.map((p) => (
                   <div key={p.step} className="text-center">
                     <div className="w-12 h-12 rounded-full bg-[#008477]/10 text-[#008477] text-lg font-bold flex items-center justify-center mx-auto mb-4">
                       {p.step}

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Calendar, Clock, ChevronLeft, XCircle, Loader2, Phone, Mail } from 'lucide-react';
+import { Calendar, Clock, ChevronLeft, XCircle, Loader2, Phone, Mail, Repeat } from 'lucide-react';
 
 export default function PatientPortal() {
   const { slug, patientId } = useParams<{ slug: string; patientId: string }>();
@@ -8,6 +8,11 @@ export default function PatientPortal() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [cancelling, setCancelling] = useState<string | null>(null);
+  const [rescheduling, setRescheduling] = useState<string | null>(null);
+  const [rescheduleDate, setRescheduleDate] = useState('');
+  const [rescheduleTime, setRescheduleTime] = useState('');
+  const [resubmitting, setResubmitting] = useState(false);
+  const [rescheduleError, setRescheduleError] = useState('');
 
   useEffect(() => {
     if (!slug || !patientId) return;
@@ -37,6 +42,38 @@ export default function PatientPortal() {
     } finally {
       setCancelling(null);
     }
+  };
+
+  const openReschedule = (apt: any) => {
+    const d = new Date(apt.startTime);
+    setRescheduleDate(d.toISOString().slice(0, 10));
+    setRescheduleTime(d.toTimeString().slice(0, 5));
+    setRescheduling(apt.id);
+    setRescheduleError('');
+  };
+
+  const handleReschedule = async () => {
+    if (!rescheduleDate || !rescheduleTime) { setRescheduleError('Selecciona una fecha y hora'); return; }
+    setResubmitting(true);
+    setRescheduleError('');
+    try {
+      const newStartTime = new Date(`${rescheduleDate}T${rescheduleTime}:00`).toISOString();
+      const res = await fetch(`/api/public/${slug}/portal/${patientId}/reschedule`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ appointmentId: rescheduling, newStartTime }),
+      });
+      if (!res.ok) { const err = await res.json(); setRescheduleError(err.error || 'Error al reprogramar'); return; }
+      const updated = await res.json();
+      setData((prev: any) => ({
+        ...prev,
+        upcomingAppointments: prev.upcomingAppointments.map((a: any) =>
+          a.id === rescheduling ? { ...a, startTime: newStartTime } : a
+        ),
+      }));
+      setRescheduling(null);
+    } catch { setRescheduleError('Error de conexión'); }
+    setResubmitting(false);
   };
 
   const formatDate = (d: string) => new Date(d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -71,19 +108,29 @@ export default function PatientPortal() {
               ) : (
                 <div className="space-y-3">
                   {data.upcomingAppointments.map((apt: any) => (
-                    <div key={apt.id} className="flex items-center justify-between p-4 border border-gray-100 rounded-xl">
+                    <div key={apt.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border border-gray-100 rounded-xl gap-2">
                       <div>
                         <p className="font-semibold text-gray-700">{formatDate(apt.startTime)}</p>
                         <p className="text-sm text-gray-400 flex items-center gap-1"><Clock className="w-3.5 h-3.5" />{formatTime(apt.startTime)}</p>
                       </div>
-                      <button
-                        onClick={() => handleCancel(apt.id)}
-                        disabled={cancelling === apt.id}
-                        className="flex items-center gap-1 text-sm text-red-500 hover:text-red-700 font-medium"
-                      >
-                        {cancelling === apt.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
-                        Cancelar
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => openReschedule(apt)}
+                          disabled={cancelling === apt.id}
+                          className="flex items-center gap-1 text-sm text-[#008477] hover:text-[#006b5f] font-medium"
+                        >
+                          <Repeat className="w-4 h-4" />
+                          Reprogramar
+                        </button>
+                        <button
+                          onClick={() => handleCancel(apt.id)}
+                          disabled={cancelling === apt.id}
+                          className="flex items-center gap-1 text-sm text-red-500 hover:text-red-700 font-medium"
+                        >
+                          {cancelling === apt.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
+                          Cancelar
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -121,6 +168,34 @@ export default function PatientPortal() {
           </div>
         )}
       </div>
+
+      {/* Reschedule Modal */}
+      {rescheduling && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setRescheduling(null)}>
+          <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6" onClick={e => e.stopPropagation()}>
+            <h3 className="text-lg font-bold text-gray-700 mb-4">Reprogramar cita</h3>
+            {rescheduleError && <div className="mb-4 p-3 bg-red-50 text-red-600 rounded-lg text-sm">{rescheduleError}</div>}
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-600 mb-1">Nueva fecha</label>
+                <input type="date" value={rescheduleDate} onChange={e => setRescheduleDate(e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-[#008477] focus:border-transparent outline-none" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-600 mb-1">Nueva hora</label>
+                <input type="time" value={rescheduleTime} onChange={e => setRescheduleTime(e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-[#008477] focus:border-transparent outline-none" />
+              </div>
+              <div className="flex gap-3 pt-2">
+                <button onClick={() => setRescheduling(null)} className="flex-1 py-3 border border-gray-300 rounded-lg text-gray-600 font-medium hover:bg-gray-50">Cancelar</button>
+                <button onClick={handleReschedule} disabled={resubmitting} className="flex-1 bg-[#008477] text-white py-3 rounded-lg font-semibold hover:bg-[#006b5f] disabled:opacity-50">
+                  {resubmitting ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Confirmar'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

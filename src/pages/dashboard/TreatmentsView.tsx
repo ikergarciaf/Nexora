@@ -217,8 +217,16 @@ export default function TreatmentsView({ isDarkMode }: DashboardViewProps) {
                 </div>
                 <div>
                   <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Categoría</label>
-                  <input type="text" value={editingService.category} onChange={(e) => setEditingService({ ...editingService, category: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] text-[13px] focus:border-[#5469d4] focus:ring-1 focus:ring-[#5469d4] outline-none" />
+                  <select value={editingService.category} onChange={(e) => setEditingService({ ...editingService, category: e.target.value })}
+                    className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] text-[13px] focus:border-[#5469d4] focus:ring-1 focus:ring-[#5469d4] outline-none">
+                    <option value="General">General</option>
+                    <option value="Odontología">Odontología</option>
+                    <option value="Fisioterapia">Fisioterapia</option>
+                    <option value="Nutrición">Nutrición</option>
+                    <option value="Psicología">Psicología</option>
+                    <option value="Estética">Estética</option>
+                    <option value="Otros">Otros</option>
+                  </select>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -265,8 +273,16 @@ export default function TreatmentsView({ isDarkMode }: DashboardViewProps) {
                 </div>
                 <div>
                   <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Categoría</label>
-                  <input type="text" value={newForm.category} onChange={(e) => setNewForm({ ...newForm, category: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] text-[13px] focus:border-[#5469d4] focus:ring-1 focus:ring-[#5469d4] outline-none" />
+                  <select value={newForm.category} onChange={(e) => setNewForm({ ...newForm, category: e.target.value })}
+                    className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] text-[13px] focus:border-[#5469d4] focus:ring-1 focus:ring-[#5469d4] outline-none">
+                    <option value="General">General</option>
+                    <option value="Odontología">Odontología</option>
+                    <option value="Fisioterapia">Fisioterapia</option>
+                    <option value="Nutrición">Nutrición</option>
+                    <option value="Psicología">Psicología</option>
+                    <option value="Estética">Estética</option>
+                    <option value="Otros">Otros</option>
+                  </select>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>

@@ -88,7 +88,7 @@ export async function updateTenantConfigApi(data: Record<string, unknown>): Prom
   return res !== null;
 }
 
-export async function createAppointmentApi(data: { patientId: string, doctorId?: string, startTime: string, durationMinutes: number }): Promise<Appointment | null> {
+export async function createAppointmentApi(data: { patientId: string, doctorId?: string, roomId?: string, startTime: string, durationMinutes: number }): Promise<Appointment | null> {
   return api.post<Appointment>('/api/appointments', data as Record<string, unknown>);
 }
 

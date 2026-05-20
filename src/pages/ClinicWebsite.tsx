@@ -31,6 +31,10 @@ export default function ClinicWebsite() {
       .catch(() => setLoading(false));
   }, [slug]);
 
+  useEffect(() => {
+    if (clinic) document.title = `${clinic.name} | Nexora`;
+  }, [clinic]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
@@ -72,7 +76,7 @@ export default function ClinicWebsite() {
             <a href={`tel:${clinic.contactPhone}`} className="hidden sm:inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-slate-900 text-white text-[14px] font-medium hover:bg-[#008477] transition-colors">
               <Phone className="w-4 h-4" /> Llamar
             </a>
-            <a href="#" className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-white text-slate-700 text-[14px] font-medium ring-1 ring-slate-200 hover:ring-slate-300 transition-colors">
+            <a href={`/book/${slug}`} className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-white text-slate-700 text-[14px] font-medium ring-1 ring-slate-200 hover:ring-slate-300 transition-colors">
               <Calendar className="w-4 h-4" /> Reservar cita
             </a>
           </div>
@@ -95,7 +99,7 @@ export default function ClinicWebsite() {
                 {clinic.description || 'Tu salud es nuestra prioridad. Tecnología médica avanzada al servicio de nuestros pacientes.'}
               </p>
               <div className="mt-8 flex flex-col sm:flex-row gap-3">
-                <a href="#" className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-lg text-white text-[15px] font-medium transition-colors" style={{ backgroundColor: themeColor }}>
+                <a href={`/book/${slug}`} className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-lg text-white text-[15px] font-medium transition-colors" style={{ backgroundColor: themeColor }}>
                   Pedir cita online <ArrowRight className="w-4 h-4" />
                 </a>
                 <a href={`tel:${clinic.contactPhone}`} className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-lg bg-white text-slate-700 text-[15px] font-medium ring-1 ring-slate-200 hover:ring-slate-300 transition-colors">
@@ -133,7 +137,7 @@ export default function ClinicWebsite() {
               <Clock className="w-5 h-5 mb-3" style={{ color: themeColor }} />
               <h3 className="font-semibold text-slate-900 mb-1">Horario</h3>
               <div className="text-sm text-slate-500 space-y-0.5">
-                {clinic.openingHours?.slice(0, 5).map((h) => (
+                {clinic.openingHours?.map((h) => (
                   <div key={h.day} className="flex justify-between">
                     <span>{h.day}</span>
                     <span>{h.closed ? 'Cerrado' : `${h.open} - ${h.close}`}</span>
@@ -159,7 +163,7 @@ export default function ClinicWebsite() {
           <h2 className="text-3xl font-semibold tracking-tight text-slate-900">¿Listo para tu visita?</h2>
           <p className="mt-3 text-slate-500">Reserva tu cita online de forma rápida y sencilla.</p>
           <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-            <a href="#" className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-lg text-white text-[15px] font-medium transition-colors" style={{ backgroundColor: themeColor }}>
+            <a href={`/book/${slug}`} className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-lg text-white text-[15px] font-medium transition-colors" style={{ backgroundColor: themeColor }}>
               Pedir cita ahora <ArrowRight className="w-4 h-4" />
             </a>
           </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { ArrowRight, CheckCircle2, User, Calendar, Wallet, FileText, Plus, Trash2, Loader2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, User, Calendar, Wallet, FileText, Plus, Trash2, Loader2, Mail, Phone } from 'lucide-react';
 import { useDashboardData, fetchPatientRecordApi, savePatientRecordApi, fetchPatientDocumentsApi, uploadPatientDocumentApi, deletePatientDocumentApi } from '../../hooks/useDashboardData';
 import type { PatientDocument } from '../../hooks/useDashboardData';
 import { Odontogram } from '../../components/specialties/Odontogram';
@@ -7,11 +7,16 @@ import { PainMap } from '../../components/specialties/PainMap';
 import { NutritionPlan } from '../../components/specialties/NutritionPlan';
 import { SessionDiary } from '../../components/specialties/SessionDiary';
 import { AestheticGal } from '../../components/specialties/AestheticGal';
+import { QuotesManager } from '../../components/specialties/QuotesManager';
+import { WeightEvolution } from '../../components/specialties/WeightEvolution';
+import { PsychometricTests } from '../../components/specialties/PsychometricTests';
+import { VialStock } from '../../components/specialties/VialStock';
 import type { DashboardViewProps } from './types';
 
 interface ClinicalHistoryViewProps extends DashboardViewProps {
   clinicConfig: any;
   onBack: () => void;
+  activeView?: string;
 }
 
 function formatFileSize(bytes: number): string {
@@ -24,7 +29,24 @@ function isImage(mime: string): boolean {
   return mime.startsWith('image/');
 }
 
-export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack }: ClinicalHistoryViewProps) {
+function getTenureLabel(createdAt?: string): string {
+  if (!createdAt) return '—';
+  const created = new Date(createdAt);
+  const now = new Date();
+  const diffMs = now.getTime() - created.getTime();
+  const diffMonths = Math.floor(diffMs / (1000 * 60 * 60 * 24 * 30.44));
+  const diffYears = Math.floor(diffMonths / 12);
+  const months = diffMonths % 12;
+  const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+  const startMonth = monthNames[created.getMonth()];
+  const startYear = created.getFullYear();
+  if (diffYears > 0) {
+    return `${startMonth} ${startYear} (${diffYears}a ${months}m)`; 
+  }
+  return `${startMonth} ${startYear} (${diffMonths} meses)`;
+}
+
+export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack, activeView }: ClinicalHistoryViewProps) {
   const { patients } = useDashboardData();
   const selectedPatientId = localStorage.getItem('selected_patient_id');
   const patient = patients.find((p: any) => p.id === selectedPatientId);
@@ -48,6 +70,8 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack }
   const [isLoadingDocs, setIsLoadingDocs] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
+  const isSpecialtySubView = !!activeView;
+
   useEffect(() => {
     async function loadRecord() {
       if (!selectedPatientId) return;
@@ -57,19 +81,6 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack }
           ...prev,
           ...(typeof data.medicalRecord === 'string' ? JSON.parse(data.medicalRecord) : data.medicalRecord)
         }));
-      } else {
-        setPatientRecord({
-          odontogram: [],
-          painPoints: [],
-          nutritionPlan: [],
-          quotes: [],
-          weightLogs: [],
-          psychSessions: [],
-          aestheticPhotos: [],
-          tests: [],
-          vials: [],
-          generalNotes: ""
-        });
       }
     }
     loadRecord();
@@ -90,9 +101,7 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack }
     if (!selectedPatientId) return;
     setIsSavingRecord(true);
     const success = await savePatientRecordApi(selectedPatientId, patientRecord);
-    if (success) {
-  
-    } else {
+    if (!success) {
       console.error('Error al guardar el registro clínico.');
     }
     setIsSavingRecord(false);
@@ -118,12 +127,114 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack }
     }
   };
 
+  function renderSpecialtyComponent() {
+    if (isSpecialtySubView) {
+      switch (activeView) {
+        case 'odontograma':
+          return <Odontogram isDarkMode={isDarkMode} value={patientRecord.odontogram} onChange={(v) => setPatientRecord({...patientRecord, odontogram: v})} />;
+        case 'dietas':
+          return <NutritionPlan isDarkMode={isDarkMode} value={patientRecord.nutritionPlan} onChange={(v) => setPatientRecord({...patientRecord, nutritionPlan: v})} />;
+        case 'mapa_dolor':
+          return <PainMap isDarkMode={isDarkMode} value={patientRecord.painPoints} onChange={(v) => setPatientRecord({...patientRecord, painPoints: v})} />;
+        case 'sesiones':
+          return <SessionDiary isDarkMode={isDarkMode} value={patientRecord.psychSessions} onChange={(v) => setPatientRecord({...patientRecord, psychSessions: v})} />;
+        case 'galeria':
+          return <AestheticGal isDarkMode={isDarkMode} value={patientRecord.aestheticPhotos} onChange={(v) => setPatientRecord({...patientRecord, aestheticPhotos: v})} />;
+        case 'presupuestos':
+          return <QuotesManager isDarkMode={isDarkMode} value={patientRecord.quotes} onChange={(v) => setPatientRecord({...patientRecord, quotes: v})} />;
+        case 'evolucion':
+          return <WeightEvolution isDarkMode={isDarkMode} value={patientRecord.weightLogs} onChange={(v) => setPatientRecord({...patientRecord, weightLogs: v})} />;
+        case 'test':
+          return <PsychometricTests isDarkMode={isDarkMode} value={patientRecord.tests} onChange={(v) => setPatientRecord({...patientRecord, tests: v})} />;
+        case 'stock_estetica':
+          return <VialStock isDarkMode={isDarkMode} value={patientRecord.vials} onChange={(v) => setPatientRecord({...patientRecord, vials: v})} />;
+        default:
+          return (
+            <div className={`p-12 text-center flex flex-col items-center gap-4 ${isDarkMode ? 'bg-[#0f172a]' : 'bg-gray-50'}`}>
+              <div className={`w-16 h-16 rounded-full flex items-center justify-center ${isDarkMode ? 'bg-[#1e293b]' : 'bg-white shadow-sm'}`}>
+                <FileText className="w-6 h-6 text-gray-400" />
+              </div>
+              <div>
+                <p className={`font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Módulo de {clinicConfig.specialty}</p>
+                <p className="text-[13px] text-gray-500 max-w-xs mx-auto mt-1">Este módulo está optimizado para flujos de {clinicConfig.specialty.toLowerCase()}.</p>
+              </div>
+            </div>
+          );
+      }
+    }
+
+    if (activeRecordTab === 'nutrition') {
+      return (
+        <NutritionPlan
+          isDarkMode={isDarkMode}
+          value={patientRecord.nutritionPlan}
+          onChange={(val) => setPatientRecord({...patientRecord, nutritionPlan: val})}
+        />
+      );
+    }
+
+    switch (clinicConfig.specialty) {
+      case 'Odontología':
+        return (
+          <Odontogram
+            isDarkMode={isDarkMode}
+            value={patientRecord.odontogram}
+            onChange={(val) => setPatientRecord({...patientRecord, odontogram: val})}
+          />
+        );
+      case 'Fisioterapia':
+        return (
+          <PainMap
+            isDarkMode={isDarkMode}
+            value={patientRecord.painPoints}
+            onChange={(val) => setPatientRecord({...patientRecord, painPoints: val})}
+          />
+        );
+      case 'Nutrición':
+        return (
+          <NutritionPlan
+            isDarkMode={isDarkMode}
+            value={patientRecord.nutritionPlan}
+            onChange={(val) => setPatientRecord({...patientRecord, nutritionPlan: val})}
+          />
+        );
+      case 'Psicología':
+        return (
+          <SessionDiary
+            isDarkMode={isDarkMode}
+            value={patientRecord.psychSessions}
+            onChange={(val) => setPatientRecord({...patientRecord, psychSessions: val})}
+          />
+        );
+      case 'Estética':
+        return (
+          <AestheticGal
+            isDarkMode={isDarkMode}
+            value={patientRecord.aestheticPhotos}
+            onChange={(val) => setPatientRecord({...patientRecord, aestheticPhotos: val})}
+          />
+        );
+      default:
+        return (
+          <div className={`p-12 text-center flex flex-col items-center gap-4 ${isDarkMode ? 'bg-[#0f172a]' : 'bg-gray-50'}`}>
+            <div className={`w-16 h-16 rounded-full flex items-center justify-center ${isDarkMode ? 'bg-[#1e293b]' : 'bg-white shadow-sm'}`}>
+              <FileText className="w-6 h-6 text-gray-400" />
+            </div>
+            <div>
+              <p className={`font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Módulo de {clinicConfig.specialty}</p>
+              <p className="text-[13px] text-gray-500 max-w-xs mx-auto mt-1">Este módulo está optimizado para flujos de {clinicConfig.specialty.toLowerCase()}.</p>
+            </div>
+          </div>
+        );
+    }
+  }
+
   if (!patient) return <div className={`px-4 sm:px-6 lg:px-8 xl:px-12  pb-24 mt-8 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>No se encontró el paciente</div>;
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12  pb-24 mt-8 transition-all animate-in slide-in-from-right-4 duration-300">
       <div className="flex items-center gap-4 mb-8">
-        <button 
+        <button
           onClick={onBack}
           className={`p-2 rounded-full transition-colors ${isDarkMode ? 'hover:bg-slate-800 text-gray-400' : 'hover:bg-slate-100 text-gray-500'}`}
         >
@@ -131,83 +242,46 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack }
         </button>
         <div>
           <h1 className={`text-[24px] font-bold tracking-tight flex items-center gap-3 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
-            Ficha Médica: {patient.fullName}
+            {isSpecialtySubView
+              ? (activeView!.charAt(0).toUpperCase() + activeView!.slice(1))
+              : `Ficha Médica: ${patient.fullName}`
+            }
             <span className={`text-[11px] px-2 py-0.5 rounded-full border ${isDarkMode ? 'bg-blue-900/20 border-blue-800 text-blue-400' : 'bg-blue-50 border-blue-100 text-blue-600'}`}>
               {clinicConfig.specialty}
             </span>
           </h1>
-          <p className={`text-[13px] ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Editando historial clínico y evolución del paciente.</p>
+          <p className={`text-[13px] ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>
+            {isSpecialtySubView
+              ? `Módulo especializado para ${clinicConfig.specialty}.`
+              : 'Editando historial clínico y evolución del paciente.'
+            }
+          </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           <div className={`border rounded-[12px] shadow-sm overflow-hidden transition-colors flex flex-col ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
-            <div className={`px-5 py-2 border-b flex items-center justify-between transition-colors ${isDarkMode ? 'bg-[#0f172a] border-[#334155]' : 'bg-slate-50 border-[#e3e8ee]'}`}>
-              <div className="flex items-center gap-1">
-                <button 
-                  onClick={() => setActiveRecordTab('specialty')}
-                  className={`px-4 py-3 text-[13px] font-bold transition-all border-b-2 ${activeRecordTab === 'specialty' ? 'border-[#5469d4] text-[#5469d4]' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
-                >
-                  {clinicConfig.specialty}
-                </button>
-                <button 
-                  onClick={() => setActiveRecordTab('nutrition')}
-                  className={`px-4 py-3 text-[13px] font-bold transition-all border-b-2 ${activeRecordTab === 'nutrition' ? 'border-[#5469d4] text-[#5469d4]' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
-                >
-                  Nutrición
-                </button>
-              </div>
-              <div className="hidden sm:block text-[11px] font-medium text-gray-400">Autoguardado: 12:45</div>
-            </div>
-            <div className="p-0 flex-1">
-              {activeRecordTab === 'nutrition' ? (
-                <NutritionPlan 
-                  isDarkMode={isDarkMode}
-                  value={patientRecord.nutritionPlan}
-                  onChange={(val) => setPatientRecord({...patientRecord, nutritionPlan: val})}
-                />
-              ) : clinicConfig.specialty === 'Odontología' ? (
-                <Odontogram 
-                  isDarkMode={isDarkMode} 
-                  value={patientRecord.odontogram} 
-                  onChange={(val) => setPatientRecord({...patientRecord, odontogram: val})} 
-                />
-              ) : clinicConfig.specialty === 'Fisioterapia' ? (
-                <PainMap 
-                  isDarkMode={isDarkMode} 
-                  value={patientRecord.painPoints}
-                  onChange={(val) => setPatientRecord({...patientRecord, painPoints: val})}
-                />
-              ) : clinicConfig.specialty === 'Nutrición' ? (
-                <NutritionPlan 
-                  isDarkMode={isDarkMode} 
-                  value={patientRecord.nutritionPlan}
-                  onChange={(val) => setPatientRecord({...patientRecord, nutritionPlan: val})}
-                />
-              ) : clinicConfig.specialty === 'Psicología' ? (
-                <SessionDiary 
-                  isDarkMode={isDarkMode} 
-                  value={patientRecord.psychSessions}
-                  onChange={(val) => setPatientRecord({...patientRecord, psychSessions: val})}
-                />
-              ) : clinicConfig.specialty === 'Estética' ? (
-                <AestheticGal 
-                  isDarkMode={isDarkMode} 
-                  value={patientRecord.aestheticPhotos}
-                  onChange={(val) => setPatientRecord({...patientRecord, aestheticPhotos: val})}
-                />
-              ) : (
-                <div className={`p-12 text-center flex flex-col items-center gap-4 ${isDarkMode ? 'bg-[#0f172a]' : 'bg-gray-50'}`}>
-                  <div className={`w-16 h-16 rounded-full flex items-center justify-center ${isDarkMode ? 'bg-[#1e293b]' : 'bg-white shadow-sm'}`}>
-                    <FileText className="w-6 h-6 text-gray-400" />
-                  </div>
-                  <div>
-                    <p className={`font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Módulo de {clinicConfig.specialty}</p>
-                    <p className="text-[13px] text-gray-500 max-w-xs mx-auto mt-1">Este módulo está optimizado para flujos de {clinicConfig.specialty.toLowerCase()}.</p>
-                  </div>
+            {!isSpecialtySubView && (
+              <div className={`px-5 py-2 border-b flex items-center justify-between transition-colors ${isDarkMode ? 'bg-[#0f172a] border-[#334155]' : 'bg-slate-50 border-[#e3e8ee]'}`}>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => setActiveRecordTab('specialty')}
+                    className={`px-4 py-3 text-[13px] font-bold transition-all border-b-2 ${activeRecordTab === 'specialty' ? 'border-[#5469d4] text-[#5469d4]' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+                  >
+                    {clinicConfig.specialty}
+                  </button>
+                  <button
+                    onClick={() => setActiveRecordTab('nutrition')}
+                    className={`px-4 py-3 text-[13px] font-bold transition-all border-b-2 ${activeRecordTab === 'nutrition' ? 'border-[#5469d4] text-[#5469d4]' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+                  >
+                    Nutrición
+                  </button>
                 </div>
-              )}
+              </div>
+            )}
+            <div className="p-0 flex-1">
+              {renderSpecialtyComponent()}
             </div>
           </div>
 
@@ -216,14 +290,14 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack }
               <h3 className={`text-[15px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Notas de Evolución</h3>
             </div>
             <div className="p-5">
-              <textarea 
+              <textarea
                 value={patientRecord.generalNotes}
                 onChange={(e) => setPatientRecord({...patientRecord, generalNotes: e.target.value})}
                 className={`w-full p-4 border rounded-[8px] text-[14px] outline-none min-h-[150px] transition-colors focus:ring-2 focus:ring-blue-500/20 ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white' : 'bg-[#fcfdff] border-[#e3e8ee] text-[#1a1f36]'}`}
                 placeholder="Añade detalles sobre el tratamiento de hoy, evolución del paciente, etc..."
               />
               <div className="mt-4 flex justify-end">
-                <button 
+                <button
                   onClick={handleSavePatientRecord}
                   disabled={isSavingRecord}
                   className="px-4 py-2 bg-[#5469d4] text-white rounded-[6px] text-[13px] font-bold hover:shadow-lg transition-all active:scale-95 flex items-center gap-2 disabled:opacity-50"
@@ -237,7 +311,7 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack }
 
         <div className="space-y-6">
           <div className={`border rounded-[12px] shadow-sm p-6 transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
-            <h4 className={`text-[14px] font-bold mb-4 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Infomación rápida</h4>
+            <h4 className={`text-[14px] font-bold mb-4 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Información rápida</h4>
             <div className="space-y-4">
               <div className="flex items-center gap-3">
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center ${isDarkMode ? 'bg-slate-800 text-blue-400' : 'bg-blue-50 text-blue-600'}`}>
@@ -246,6 +320,16 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack }
                 <div>
                   <p className="text-[11px] text-gray-500 font-medium uppercase tracking-wider">Paciente</p>
                   <p className={`text-[13px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{patient.fullName}</p>
+                  {(patient as any).email && (
+                    <p className={`text-[11px] flex items-center gap-1 mt-0.5 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                      <Mail className="w-3 h-3" /> {(patient as any).email}
+                    </p>
+                  )}
+                  {(patient as any).phone && (
+                    <p className={`text-[11px] flex items-center gap-1 mt-0.5 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                      <Phone className="w-3 h-3" /> {(patient as any).phone}
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -254,7 +338,7 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack }
                 </div>
                 <div>
                   <p className="text-[11px] text-gray-500 font-medium uppercase tracking-wider">Antigüedad</p>
-                  <p className={`text-[13px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Feb 2024 (14 meses)</p>
+                  <p className={`text-[13px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{getTenureLabel((patient as any).createdAt)}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -263,7 +347,7 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack }
                 </div>
                 <div>
                   <p className="text-[11px] text-gray-500 font-medium uppercase tracking-wider">Saldo Pendiente</p>
-                  <p className={`text-[13px] font-bold text-red-500`}>120,00 €</p>
+                  <p className={`text-[13px] font-bold ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>—</p>
                 </div>
               </div>
             </div>

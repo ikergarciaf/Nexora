@@ -196,11 +196,11 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      {patient.tags && patient.tags !== '[]' ? (
+                      {patient.tags && patient.tags !== '[]' && patient.tags !== '["new"]' ? (
                         <span className={`inline-flex items-center px-1.5 py-0.5 rounded-[4px] text-[11px] font-bold transition-colors ${isDarkMode ? 'bg-blue-900/30 text-blue-400' : 'bg-[#e3e8ee] text-[#4f566b]'}`}>
-                          NUEVO
+                          {patient.tags}
                         </span>
-                      ) : <span className="text-[12px] text-[#8792a2]">-</span>}
+                      ) : <span className="text-[12px] text-[#8792a2]"></span>}
                     </td>
                     <td className="px-4 py-3 text-right relative">
                       <div className="relative action-menu-container flex justify-end">

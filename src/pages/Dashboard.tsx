@@ -1,9 +1,9 @@
 import { lazy, Suspense, useState, useRef, useEffect, useMemo, useCallback, ReactNode } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  Home, Users, Package, CreditCard, FileText, BarChart,
+  Home, Users, Package, CreditCard, FileText,
   Code, Search, Grid, HelpCircle, Bell, Settings, Plus, ChevronDown, CheckCircle2, Info, X, User, LogOut, ArrowRight, Menu, Phone, Sun, Moon, Loader2,
-  Globe, Send
+  Globe
 } from 'lucide-react';
 import { useDashboardData } from '../hooks/useDashboardData';
 import { useStaffData } from '../hooks/useStaffData';
@@ -15,18 +15,14 @@ const HomeView = lazy(() => import('./dashboard/HomeView'));
 const AgendaView = lazy(() => import('./dashboard/AgendaView'));
 const PatientsView = lazy(() => import('./dashboard/PatientsView'));
 const ClinicalHistoryView = lazy(() => import('./dashboard/ClinicalHistoryView'));
-const SpecialtyModuleView = lazy(() => import('./dashboard/SpecialtyModuleView'));
 const TreatmentsView = lazy(() => import('./dashboard/TreatmentsView'));
 const BillingView = lazy(() => import('./dashboard/BillingView'));
-const AnalyticsView = lazy(() => import('./dashboard/AnalyticsView'));
 const InsightsView = lazy(() => import('./dashboard/InsightsView'));
 const StaffView = lazy(() => import('./dashboard/StaffView'));
-const AutomationsView = lazy(() => import('./dashboard/AutomationsView'));
 const ConfigView = lazy(() => import('./dashboard/ConfigView'));
 const WhatsAppBotView = lazy(() => import('./dashboard/WhatsAppBotView'));
 const ConsentView = lazy(() => import('./dashboard/ConsentView'));
 const InventoryView = lazy(() => import('./dashboard/InventoryView'));
-const CampaignsView = lazy(() => import('./dashboard/CampaignsView'));
 
 function ViewLoader() {
   return (
@@ -196,22 +192,19 @@ export default function Dashboard() {
       historial_clinico: <ClinicalHistoryView isDarkMode={isDarkMode} clinicConfig={clinicConfig} onNavigate={handleNavigate} onBack={() => setActiveView('pacientes')} />,
       tratamientos: <TreatmentsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
       'facturación': <BillingView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
-      'análisis': <AnalyticsView isDarkMode={isDarkMode} />,
       insights: <InsightsView isDarkMode={isDarkMode} />,
       staff: <StaffView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
-      automatizaciones: <AutomationsView isDarkMode={isDarkMode} />,
       configuracion: <ConfigView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} onUpdateConfig={updateClinicConfig} tenantConfig={tenantConfig ?? undefined} />,
       whatsapp_bot: <WhatsAppBotView isDarkMode={isDarkMode} clinicConfig={clinicConfig} />,
       consentimientos: <ConsentView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
       inventario: <InventoryView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
-      campanas: <CampaignsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
     };
 
     const specializedView = currentSpecialtyConfig.specializedItems.find((item: any) => item.id === activeView);
     if (specializedView) {
       return (
         <Suspense fallback={<ViewLoader />}>
-          <SpecialtyModuleView isDarkMode={isDarkMode} activeView={activeView} clinicConfig={clinicConfig} onNavigate={handleNavigate} />
+          <ClinicalHistoryView isDarkMode={isDarkMode} activeView={activeView} clinicConfig={clinicConfig} onNavigate={handleNavigate} onBack={() => setActiveView('pacientes')} />
         </Suspense>
       );
     }
@@ -378,7 +371,6 @@ export default function Dashboard() {
             <div className={`mt-8 mb-2 px-3 text-[11px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-gray-500' : 'text-[#8792a2]'}`}>Negocio</div>
             {[
               { id: 'facturación', label: 'Facturación', icon: CreditCard },
-              { id: 'análisis', label: 'Análisis', icon: BarChart },
             ].map(item => (
               <button
                 key={item.id}
@@ -396,7 +388,6 @@ export default function Dashboard() {
             {[
               { id: 'whatsapp_bot', label: 'WhatsApp Bot', icon: Phone },
               { id: 'inventario', label: 'Inventario', icon: Package },
-              { id: 'campanas', label: 'Email Marketing', icon: Send },
             ].map(item => (
               <button
                 key={item.id}
@@ -435,7 +426,6 @@ export default function Dashboard() {
             {isNexoraAiOpen && (
               <div className="flex flex-col gap-0.5 mt-0.5">
                 {[
-                  { id: 'automatizaciones', label: 'Automatizaciones' },
                   { id: 'insights', label: 'Insights Avanzados' },
                 ].map(item => (
                   <button

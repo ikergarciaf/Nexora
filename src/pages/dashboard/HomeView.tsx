@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Users, Package, FileText, Brain, Calendar, ChevronDown, Plus, Settings, Grid, Info, X, Loader2 } from 'lucide-react';
+import { Users, Package, FileText, Brain, Calendar, ChevronDown, Plus, Settings, Grid, Info, Loader2 } from 'lucide-react';
 import { useDashboardData } from '../../hooks/useDashboardData';
 import { DashboardViewProps, type ClinicConfig, type SpecialtyConfig, type SpecialtyKpi } from './types';
 import Dropdown, { DropdownItem } from '../../components/Dropdown';
@@ -19,10 +19,6 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
   const { stats, appointments, patients, isLoading, error } = useDashboardData();
 
   const [activePeriod, setActivePeriod] = useState('Mensual');
-  const [activeResumenPeriod, setActiveResumenPeriod] = useState('Últimos 7 días');
-  const [activeDiarioPeriod, setActiveDiarioPeriod] = useState('Diario');
-  const [activePrevPeriod, setActivePrevPeriod] = useState('Período anterior');
-  const [isCompareActive, setIsCompareActive] = useState(false);
 
   const reactivationCandidates = useMemo(() => {
     const now = new Date();
@@ -172,54 +168,8 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
 
       {/* TU RESUMEN Section */}
       <div className="mt-16">
-        <h2 className={`text-[20px] font-bold tracking-tight mb-4 transition-colors ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Tu resumen</h2>
-
-        <div className={`flex flex-wrap items-center justify-between gap-4 border-b pb-4 mb-6 transition-colors ${isDarkMode ? 'border-[#1f2937]' : 'border-[#e3e8ee]'}`}>
-          <div className="flex items-center gap-2">
-            <span className={`text-[13px] font-medium mr-1 ${isDarkMode ? 'text-gray-500' : 'text-[#4f566b]'}`}>Intervalo de fechas</span>
-            <Dropdown label={
-              <button className={`flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-semibold text-[#5469d4] ${isDarkMode ? 'hover:text-[#818cf8]' : 'hover:text-[#1a1f36]'}`}>
-                {activeResumenPeriod} <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-            }>
-              {['Hoy', 'Últimos 7 días', 'Este mes', 'Este año', 'Período personalizado'].map(p => (
-                <DropdownItem key={p} onClick={() => setActiveResumenPeriod(p)}>{p}</DropdownItem>
-              ))}
-            </Dropdown>
-
-            <Dropdown label={
-              <button className={`flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-semibold text-[#5469d4] ${isDarkMode ? 'hover:text-[#818cf8]' : 'hover:text-[#1a1f36]'}`}>
-                {activeDiarioPeriod} <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-            }>
-              {['Resumen', 'Diario', 'Detallado'].map(p => (
-                <DropdownItem key={p} onClick={() => setActiveDiarioPeriod(p)}>{p}</DropdownItem>
-              ))}
-            </Dropdown>
-
-            <div className={`h-4 w-px mx-1 transition-colors ${isDarkMode ? 'bg-[#1f2937]' : 'bg-[#e3e8ee]'}`}></div>
-
-            <Dropdown label={
-              <button className={`flex items-center gap-1.5 px-2 py-1 text-[13px] font-medium ${isCompareActive ? 'text-[#5469d4]' : (isDarkMode ? 'text-gray-500' : 'text-[#4f566b]')}`}>
-                <X className={`w-3.5 h-3.5 ${isCompareActive ? 'text-[#5469d4]' : 'text-[#8792a2] rotate-45'}`} />
-                Compara
-              </button>
-            }>
-              <DropdownItem onClick={() => setIsCompareActive(true)}>Activar comparación</DropdownItem>
-              <DropdownItem onClick={() => setIsCompareActive(false)}>Desactivar</DropdownItem>
-            </Dropdown>
-
-            <Dropdown label={
-              <button className={`flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-semibold text-[#5469d4] ${isDarkMode ? 'hover:text-[#818cf8]' : 'hover:text-[#1a1f36]'}`}>
-                {activePrevPeriod} <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-            }>
-              {['Período anterior', 'Año anterior', 'Personalizado'].map(p => (
-                <DropdownItem key={p} onClick={() => setActivePrevPeriod(p)}>{p}</DropdownItem>
-              ))}
-            </Dropdown>
-          </div>
-
+        <div className="flex items-center justify-between mb-6">
+          <h2 className={`text-[20px] font-bold tracking-tight transition-colors ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Tu resumen</h2>
           <div className="flex items-center gap-2">
             <Dropdown align="right" label={
               <button className={`flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-bold border rounded-[6px] shadow-sm ${isDarkMode ? 'bg-[#1f2937] border-[#374151] text-white' : 'bg-white border-[#e3e8ee] text-[#1a1f36]'}`}>
@@ -265,14 +215,8 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
                       {kpi.prefix}
                       {kpi.key === 'treated' ? stats?.appointmentsThisWeek || 0
                         : kpi.key === 'accepted' ? (stats?.activePatients ? Math.min(100, Math.round((stats.appointmentsThisWeek / Math.max(stats.activePatients, 1)) * 100)) : 0)
-                        : kpi.key === 'avgWeight' ? (stats?.appointmentsThisWeek ? (stats.appointmentsThisWeek * 0.1).toFixed(1) : '0.0')
-                        : kpi.key === 'adherence' ? (stats?.noShowRate !== undefined ? Math.max(0, 100 - stats.noShowRate) : 0)
                         : kpi.key === 'sessions' ? stats?.appointmentsThisWeek || 0
-                        : kpi.key === 'recovery' ? (stats?.appointmentsThisWeek ? Math.min(100, stats.appointmentsThisWeek * 8) : 0)
-                        : kpi.key === 'activeSessions' ? Math.min(patients.length, 10)
-                        : kpi.key === 'wellbeing' ? (patients.length ? (7 + ((patients.length % 3) * 0.5)).toFixed(1) : '-')
-                        : kpi.key === 'refill' ? Math.max(0, Math.floor((patients.length || 0) * 0.15))
-                        : kpi.key === 'glowScore' ? (patients.length ? Math.min(100, 70 + patients.length) : 0)
+                        : kpi.key === 'adherence' ? (stats?.noShowRate !== undefined ? Math.max(0, 100 - stats.noShowRate) : 0)
                         : '-'}
                       {kpi.suffix}
                     </span>

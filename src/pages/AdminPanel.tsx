@@ -231,25 +231,8 @@ function AdminPlans() {
   return (
     <div>
       <h2 className="text-xl font-semibold text-slate-900 mb-6">Planes de Suscripción</h2>
-      <div className="grid md:grid-cols-3 gap-4">
-        {[
-          { name: 'Starter', price: '29€', desc: 'Para profesionales independientes', features: ['Citas ilimitadas', 'Agenda básica', 'Email reminders'], color: 'bg-slate-900' },
-          { name: 'Pro', price: '59€', desc: 'Para clínicas en crecimiento', features: ['Todo Starter', '5 profesionales', 'IA generativa'], color: 'bg-[#008477]' },
-          { name: 'Premium', price: '119€', desc: 'Para grandes centros', features: ['Todo Pro', 'Usuarios ilimitados', 'Soporte dedicado'], color: 'bg-indigo-600' },
-        ].map((plan, i) => (
-          <div key={i} className="bg-white rounded-xl border border-slate-200/70 p-6">
-            <h3 className="text-lg font-semibold text-slate-900">{plan.name}</h3>
-            <div className="text-3xl font-bold mt-2 text-slate-900">{plan.price}<span className="text-sm font-normal text-slate-400">/mes</span></div>
-            <p className="text-sm text-slate-500 mt-2">{plan.desc}</p>
-            <ul className="mt-4 space-y-2">
-              {plan.features.map((f, j) => (
-                <li key={j} className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" /> {f}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+      <div className="bg-white rounded-xl border border-slate-200/70 p-6 max-w-2xl">
+        <p className="text-sm text-slate-600">Los planes se gestionan desde Stripe Dashboard</p>
       </div>
     </div>
   );
@@ -301,27 +284,8 @@ function AdminConfig() {
   return (
     <div>
       <h2 className="text-xl font-semibold text-slate-900 mb-6">Configuración Global</h2>
-      <div className="bg-white rounded-xl border border-slate-200/70 p-6 space-y-6 max-w-2xl">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="font-medium text-slate-900">Registro abierto</div>
-            <div className="text-sm text-slate-500">Permitir nuevos registros de clínicas</div>
-          </div>
-          <div className="w-10 h-5 rounded-full bg-emerald-500 relative">
-            <div className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-white shadow-sm" />
-          </div>
-        </div>
-        <div className="pt-4 border-t border-slate-100">
-          <p className="text-sm text-slate-500 mb-4">API Keys</p>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
-              <span className="text-sm font-mono text-slate-600">Stripe — configurado en .env</span>
-            </div>
-            <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
-              <span className="text-sm font-mono text-slate-600">Gemini AI — configurado en .env</span>
-            </div>
-          </div>
-        </div>
+      <div className="bg-white rounded-xl border border-slate-200/70 p-6 max-w-2xl">
+        <p className="text-sm text-slate-600">La configuración del sistema se gestiona mediante variables de entorno</p>
       </div>
     </div>
   );

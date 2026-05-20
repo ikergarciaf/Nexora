@@ -42,7 +42,7 @@ export default function InventoryView({ isDarkMode }: DashboardViewProps) {
   const filtered = items.filter(i => i.name.toLowerCase().includes(search.toLowerCase()) || i.category.toLowerCase().includes(search.toLowerCase()));
   const lowStock = items.filter(i => i.quantity <= i.minStock);
 
-  if (loading) return <div className="flex items-center justify-center py-32"><Loader2 className="w-8 h-8 animate-spin text-[#008477]" /></div>;
+  if (loading) return <div className="flex items-center justify-center py-32"><Loader2 className="w-8 h-8 animate-spin text-[#5469d4]" /></div>;
 
   return (
     <div className="px-4 md:px-8 xl:px-12 max-w-6xl mx-auto pb-24 mt-8">
@@ -51,7 +51,7 @@ export default function InventoryView({ isDarkMode }: DashboardViewProps) {
           <h1 className={`text-[24px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Inventario</h1>
           <p className={`text-[14px] ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>{items.length} productos · {lowStock.length} con stock bajo</p>
         </div>
-        <button onClick={() => { setEditing(null); setForm({ name: '', description: '', category: 'General', quantity: 0, minStock: 5, price: 0, supplier: '', batch: '', expiresAt: '' }); setShowForm(true); }} className="flex items-center gap-2 px-4 py-2 bg-[#008477] text-white rounded-lg font-semibold hover:bg-[#006b5f]">
+        <button onClick={() => { setEditing(null); setForm({ name: '', description: '', category: 'General', quantity: 0, minStock: 5, price: 0, supplier: '', batch: '', expiresAt: '' }); setShowForm(true); }} className="flex items-center gap-2 px-4 py-2 bg-[#5469d4] text-white rounded-lg font-semibold hover:bg-[#4455c0]">
           <Plus className="w-4 h-4" /> Añadir producto
         </button>
       </div>
@@ -94,7 +94,7 @@ export default function InventoryView({ isDarkMode }: DashboardViewProps) {
               <input value={form.batch || ''} onChange={e => setForm({ ...form, batch: e.target.value })} placeholder="Lote" className="p-3 border rounded-lg text-sm" />
               <input type="date" value={form.expiresAt} onChange={e => setForm({ ...form, expiresAt: e.target.value })} className="p-3 border rounded-lg text-sm" />
             </div>
-            <button onClick={handleSave} className="w-full mt-4 py-3 bg-[#008477] text-white rounded-lg font-semibold hover:bg-[#006b5f]">{editing ? 'Guardar cambios' : 'Crear producto'}</button>
+            <button onClick={handleSave} className="w-full mt-4 py-3 bg-[#5469d4] text-white rounded-lg font-semibold hover:bg-[#4455c0]">{editing ? 'Guardar cambios' : 'Crear producto'}</button>
           </div>
         </div>
       )}
@@ -122,7 +122,7 @@ export default function InventoryView({ isDarkMode }: DashboardViewProps) {
                 </td>
                 <td className="px-4 py-3 text-right text-sm">{item.price.toFixed(2)}€</td>
                 <td className="px-4 py-3 text-right">
-                    <button onClick={() => { setEditing(item); setForm({ name: item.name, description: item.description ?? '', category: item.category, quantity: item.quantity, minStock: item.minStock, price: item.price, supplier: item.supplier ?? '', batch: item.batch ?? '', expiresAt: item.expiresAt ? item.expiresAt.slice(0, 10) : '' }); setShowForm(true); }} className="p-1 text-gray-400 hover:text-[#008477]"><Edit3 className="w-4 h-4" /></button>
+                    <button onClick={() => { setEditing(item); setForm({ name: item.name, description: item.description ?? '', category: item.category, quantity: item.quantity, minStock: item.minStock, price: item.price, supplier: item.supplier ?? '', batch: item.batch ?? '', expiresAt: item.expiresAt ? item.expiresAt.slice(0, 10) : '' }); setShowForm(true); }} className="p-1 text-gray-400 hover:text-[#5469d4]"><Edit3 className="w-4 h-4" /></button>
                   <button onClick={() => handleDelete(item.id)} className="p-1 text-gray-400 hover:text-red-500"><Trash2 className="w-4 h-4" /></button>
                 </td>
               </tr>

@@ -239,6 +239,8 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                 <option value="Fisioterapia">Fisioterapia (Mapa de Dolor)</option>
                 <option value="General">Medicina General / Otros</option>
                 <option value="Nutrición">Nutrición</option>
+                <option value="Psicología">Psicología</option>
+                <option value="Estética">Estética</option>
               </select>
               <p className="text-[11px] text-gray-500 mt-1">Este ajuste cambiará automáticamente el tipo de ficha médica que verás en cada paciente.</p>
             </div>

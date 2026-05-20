@@ -38,7 +38,7 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
   const { appointments, patients, refreshData } = useDashboardData();
 
   const [isAddAppointmentModalOpen, setIsAddAppointmentModalOpen] = useState(false);
-  const [newAppointmentForm, setNewAppointmentForm] = useState({ patientId: '', date: '', time: '', durationMinutes: 30 });
+  const [newAppointmentForm, setNewAppointmentForm] = useState({ patientId: '', date: '', time: '', durationMinutes: 30, doctorName: '', roomId: '' });
   const [isSubmittingAppointment, setIsSubmittingAppointment] = useState(false);
 
   const [isEditAppointmentModalOpen, setIsEditAppointmentModalOpen] = useState(false);
@@ -70,10 +70,11 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
     await createAppointmentApi({
       patientId: newAppointmentForm.patientId,
       startTime: startDateTime.toISOString(),
-      durationMinutes: newAppointmentForm.durationMinutes
+      durationMinutes: newAppointmentForm.durationMinutes,
+      roomId: newAppointmentForm.roomId || undefined
     });
     await refreshData();
-    setNewAppointmentForm({ patientId: '', date: '', time: '', durationMinutes: 30 });
+    setNewAppointmentForm({ patientId: '', date: '', time: '', durationMinutes: 30, doctorName: '', roomId: '' });
     setIsAddAppointmentModalOpen(false);
     setIsSubmittingAppointment(false);
   };
@@ -114,7 +115,8 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
         <div className="flex items-center gap-3">
           <button
             onClick={() => {
-              const url = `${window.location.origin}/book/demo-clinic`;
+              const tenantSlug = localStorage.getItem('tenant_slug') || 'demo-clinic';
+              const url = `${window.location.origin}/book/${tenantSlug}`;
               handleCopyLink(url, 'agenda-link');
             }}
             className={`flex items-center gap-1.5 px-3 py-1.5 border rounded-[4px] font-semibold text-[13px] transition-colors shadow-sm ${copiedStates['agenda-link'] ? 'bg-green-50 border-green-200 text-green-700 dark:bg-green-900/30 dark:border-green-800/50 dark:text-green-400' : isDarkMode ? 'bg-[#1e293b] border-[#334155] text-white hover:bg-[#334155]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] hover:bg-[#f6f9fc]'}`}
@@ -420,6 +422,26 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
                       <option value={60}>1 hora</option>
                       <option value={90}>1.5 horas</option>
                     </select>
+                  </div>
+                  <div>
+                    <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Médico/Profesional</label>
+                    <input
+                      type="text"
+                      value={newAppointmentForm.doctorName}
+                      onChange={(e) => setNewAppointmentForm({...newAppointmentForm, doctorName: e.target.value})}
+                      placeholder="Nombre del médico"
+                      className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] text-[13px] text-[#1a1f36] focus:border-[#5469d4] focus:ring-1 focus:ring-[#5469d4] outline-none shadow-sm transition-all"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Sala</label>
+                    <input
+                      type="text"
+                      value={newAppointmentForm.roomId}
+                      onChange={(e) => setNewAppointmentForm({...newAppointmentForm, roomId: e.target.value})}
+                      placeholder="Ej. Consulta 1"
+                      className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] text-[13px] text-[#1a1f36] focus:border-[#5469d4] focus:ring-1 focus:ring-[#5469d4] outline-none shadow-sm transition-all"
+                    />
                   </div>
                 </div>
               )}

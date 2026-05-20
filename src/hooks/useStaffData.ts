@@ -74,6 +74,12 @@ export async function deleteShiftApi(id: string) {
   return res;
 }
 
+export async function updateShiftApi(id: string, data: Record<string, unknown>) {
+  const res = await apiPut(`/api/staff/shifts/${id}`, data);
+  if (!res) throw new Error('Error al actualizar el turno');
+  return res;
+}
+
 export async function createRoomApi(data: Record<string, unknown>) {
   const res = await apiPost('/api/staff/rooms', data);
   if (!res) throw new Error('Error al crear la sala');

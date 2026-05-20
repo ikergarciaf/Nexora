@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Download, CheckCircle2, Search, MoreHorizontal, Trash2, Loader2 } from 'lucide-react';
+import { Download, CheckCircle2, Search, MoreHorizontal, Trash2, Loader2, Plus, X } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { DashboardViewProps } from './types';
@@ -10,10 +10,18 @@ interface InvoiceItem {
   number: string;
   date: string;
   client: string;
+  clientAddress?: string;
   amount: number;
   currency: string;
   status: string;
   description: string;
+  lineItems?: { description: string; quantity: number; unitPrice: number }[];
+  ivaRate?: number;
+}
+
+interface Patient {
+  id: string;
+  name: string;
 }
 
 const formatCurrency = (val: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(val);
@@ -24,6 +32,10 @@ export default function BillingView({ isDarkMode }: DashboardViewProps) {
   const [loading, setLoading] = useState(true);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [showModal, setShowModal] = useState(false);
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [formData, setFormData] = useState({ patientId: '', amount: '', description: '' });
+  const [submitting, setSubmitting] = useState(false);
 
   const fetchInvoices = async () => {
     try {
@@ -42,29 +54,130 @@ export default function BillingView({ isDarkMode }: DashboardViewProps) {
 
   useEffect(() => { fetchInvoices(); }, []);
 
+  const fetchPatients = async () => {
+    try {
+      const res = await fetch('/api/patients', { headers: apiHeaders() });
+      if (res.ok) setPatients(await res.json());
+    } catch (err) {
+      console.error('Error al cargar pacientes', err);
+    }
+  };
+
+  const handleExport = async () => {
+    const token = localStorage.getItem('clinic_token');
+    const res = await fetch('/api/invoices', { headers: { Authorization: `Bearer ${token}` } });
+    const data = await res.json();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'facturas-nexora.json'; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCreateInvoice = async () => {
+    if (!formData.patientId || !formData.amount) return;
+    setSubmitting(true);
+    try {
+      const amountInCents = Math.round(parseFloat(formData.amount) * 100);
+      const res = await fetch('/api/invoices', {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({
+          patientId: formData.patientId,
+          amount: amountInCents,
+          description: formData.description,
+        }),
+      });
+      if (res.ok) {
+        setShowModal(false);
+        setFormData({ patientId: '', amount: '', description: '' });
+        fetchInvoices();
+      }
+    } catch (err) {
+      console.error('Error al crear factura', err);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleDownloadInvoicePDF = (inv: InvoiceItem) => {
     const clinicName = localStorage.getItem('clinic-name') || 'Tu Clínica';
+    const baseAmount = inv.amount;
+    const ivaRate = inv.ivaRate ?? 0.21;
+    const ivaAmount = baseAmount * ivaRate;
+    const total = baseAmount + ivaAmount;
+    const lineItems = inv.lineItems?.length
+      ? inv.lineItems
+      : [{ description: inv.description || 'Servicio profesional', quantity: 1, unitPrice: baseAmount }];
+
     const doc = new jsPDF();
-    doc.setFontSize(22);
-    doc.text('FACTURA', 14, 22);
-    doc.setFontSize(14);
-    doc.text(clinicName, 14, 32);
+    const pageWidth = doc.internal.pageSize.getWidth();
+
+    doc.setFillColor(84, 105, 212);
+    doc.rect(0, 0, pageWidth, 40, 'F');
+    doc.setTextColor(255);
+    doc.setFontSize(20);
+    doc.text('FACTURA', 14, 18);
+    doc.setFontSize(10);
+    doc.text(clinicName, 14, 28);
+    doc.setTextColor(0);
+
     doc.setFontSize(10);
     doc.setTextColor(100);
-    doc.text(`Fecha: ${inv.date}`, 14, 42);
-    doc.text(`Nº Factura: ${inv.number}`, 14, 48);
-    doc.text(`Cliente: ${inv.client}`, 14, 54);
-    autoTable(doc, {
-      startY: 65,
-      head: [['Descripción', 'Cantidad', 'Precio', 'Total']],
-      body: [[inv.description || 'Servicio', '1', formatCurrency(inv.amount), formatCurrency(inv.amount)]],
-      theme: 'grid',
-      headStyles: { fillColor: [84, 105, 212] },
-    });
-    const finalY = (doc as any).lastAutoTable.finalY || 65;
-    doc.setFontSize(12);
+    const metaY = 50;
+    doc.text(`Nº Factura: ${inv.number}`, 14, metaY);
+    doc.text(`Fecha: ${inv.date}`, 14, metaY + 6);
     doc.setTextColor(0);
-    doc.text(`Total a pagar: ${formatCurrency(inv.amount)}`, 14, finalY + 15);
+
+    const patientInfoY = metaY + 18;
+    doc.setFontSize(11);
+    doc.text('Cliente', 14, patientInfoY);
+    doc.setFontSize(10);
+    doc.setTextColor(60);
+    doc.text(inv.client, 14, patientInfoY + 6);
+    if (inv.clientAddress) {
+      doc.text(inv.clientAddress, 14, patientInfoY + 12);
+    }
+    doc.setTextColor(0);
+
+    const tableBody = lineItems.map((item) => [
+      item.description,
+      String(item.quantity),
+      formatCurrency(item.unitPrice),
+      formatCurrency(item.quantity * item.unitPrice),
+    ]);
+
+    autoTable(doc, {
+      startY: patientInfoY + (inv.clientAddress ? 22 : 14),
+      head: [['Descripción', 'Cantidad', 'Precio Unit.', 'Total']],
+      body: tableBody,
+      theme: 'grid',
+      headStyles: { fillColor: [84, 105, 212], textColor: 255, fontStyle: 'bold' },
+      footStyles: { fontStyle: 'bold' },
+      columnStyles: {
+        0: { cellWidth: 'auto' },
+        1: { cellWidth: 30, halign: 'center' },
+        2: { cellWidth: 40, halign: 'right' },
+        3: { cellWidth: 40, halign: 'right' },
+      },
+    });
+
+    const finalY = (doc as any).lastAutoTable.finalY || patientInfoY + 30;
+
+    const taxY = finalY + 10;
+    doc.setFontSize(10);
+    doc.text(`Base imponible:`, pageWidth - 94, taxY, { align: 'right' });
+    doc.text(formatCurrency(baseAmount), pageWidth - 14, taxY, { align: 'right' });
+    doc.text(`IVA (${Math.round(ivaRate * 100)}%):`, pageWidth - 94, taxY + 6, { align: 'right' });
+    doc.text(formatCurrency(ivaAmount), pageWidth - 14, taxY + 6, { align: 'right' });
+
+    doc.setDrawColor(200);
+    doc.line(pageWidth - 94, taxY + 10, pageWidth - 14, taxY + 10);
+
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Total:', pageWidth - 94, taxY + 18, { align: 'right' });
+    doc.text(formatCurrency(total), pageWidth - 14, taxY + 18, { align: 'right' });
+
     doc.save(`factura_${inv.number.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`);
   };
 
@@ -96,12 +209,13 @@ export default function BillingView({ isDarkMode }: DashboardViewProps) {
         <h1 className={`text-[24px] font-bold tracking-tight transition-colors ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Facturación</h1>
         <div className="flex gap-2">
           <button
-            onClick={() => {
-              const a = document.createElement('a');
-              a.href = `/api/invoices`;
-              a.download = 'invoices.json';
-              a.click();
-            }}
+            onClick={() => { setShowModal(true); fetchPatients(); }}
+            className="flex items-center gap-1.5 px-3 py-1.5 border rounded-[4px] font-bold text-[13px] transition-colors shadow-sm bg-[#5469d4] border-[#5469d4] text-white hover:bg-[#4055c8]"
+          >
+            <Plus className="w-4 h-4" /> Crear Factura
+          </button>
+          <button
+            onClick={handleExport}
             className={`flex items-center gap-1.5 px-3 py-1.5 border rounded-[4px] font-bold text-[13px] transition-colors shadow-sm ${isDarkMode ? 'bg-[#1e293b] border-[#334155] text-white hover:bg-[#334155]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] hover:bg-[#f6f9fc]'}`}
           >
             <Download className={`w-4 h-4 ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`} /> Exportar
@@ -229,6 +343,73 @@ export default function BillingView({ isDarkMode }: DashboardViewProps) {
           <span>Mostrando {filteredInvoices.length} facturas</span>
         </div>
       </div>
+
+      {showModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setShowModal(false)}>
+          <div
+            className={`w-full max-w-md mx-4 rounded-[8px] shadow-xl p-6 transition-colors ${isDarkMode ? 'bg-[#1e293b] border border-[#334155]' : 'bg-white'}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h2 className={`text-[16px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Nueva Factura</h2>
+              <button onClick={() => setShowModal(false)} className={`p-1 rounded-[4px] ${isDarkMode ? 'text-gray-400 hover:text-white hover:bg-[#334155]' : 'text-[#4f566b] hover:text-[#1a1f36] hover:bg-[#f6f9fc]'}`}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <label className={`block text-[13px] font-bold mb-1 ${isDarkMode ? 'text-gray-300' : 'text-[#1a1f36]'}`}>Paciente</label>
+                <select
+                  value={formData.patientId}
+                  onChange={(e) => setFormData({ ...formData, patientId: e.target.value })}
+                  className={`w-full border rounded-[4px] px-3 py-2 text-[13px] outline-none focus:ring-1 focus:ring-[#5469d4] transition-colors ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white' : 'bg-white border-[#e3e8ee] text-[#1a1f36]'}`}
+                >
+                  <option value="">Seleccionar paciente</option>
+                  {patients.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={`block text-[13px] font-bold mb-1 ${isDarkMode ? 'text-gray-300' : 'text-[#1a1f36]'}`}>Importe (EUR)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={formData.amount}
+                  onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                  placeholder="0.00"
+                  className={`w-full border rounded-[4px] px-3 py-2 text-[13px] outline-none focus:ring-1 focus:ring-[#5469d4] transition-colors ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white' : 'bg-white border-[#e3e8ee] text-[#1a1f36]'}`}
+                />
+              </div>
+              <div>
+                <label className={`block text-[13px] font-bold mb-1 ${isDarkMode ? 'text-gray-300' : 'text-[#1a1f36]'}`}>Descripción</label>
+                <textarea
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  rows={3}
+                  className={`w-full border rounded-[4px] px-3 py-2 text-[13px] outline-none focus:ring-1 focus:ring-[#5469d4] transition-colors ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white' : 'bg-white border-[#e3e8ee] text-[#1a1f36]'}`}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 mt-6">
+              <button
+                onClick={() => setShowModal(false)}
+                className={`px-4 py-2 border rounded-[4px] text-[13px] font-bold transition-colors ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-gray-300 hover:bg-[#334155]' : 'bg-white border-[#e3e8ee] text-[#4f566b] hover:bg-[#f6f9fc]'}`}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleCreateInvoice}
+                disabled={submitting || !formData.patientId || !formData.amount}
+                className="px-4 py-2 bg-[#5469d4] border border-[#5469d4] text-white rounded-[4px] text-[13px] font-bold hover:bg-[#4055c8] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {submitting ? 'Creando...' : 'Crear Factura'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
