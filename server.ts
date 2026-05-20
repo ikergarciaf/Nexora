@@ -5,7 +5,6 @@ import cors from "cors";
 import crypto from "crypto";
 import compression from "compression";
 import cookieParser from "cookie-parser";
-import { createServer as createViteServer } from "vite";
 import path from "path";
 import { fileURLToPath } from "url";
 import { apiRouter } from "./server/routes/api.ts";
@@ -43,7 +42,9 @@ function validateEnvironment(): void {
   const warnings: string[] = [];
 
   if (missing.length > 0) {
-    logger.fatal({ missing }, `Missing required environment variables: ${missing.join(', ')}`);
+    const msg = `Missing required environment variables: ${missing.join(', ')}`;
+    console.error(msg);
+    logger.fatal({ missing }, msg);
     process.exit(1);
   }
 
@@ -89,6 +90,7 @@ async function startServer() {
 
   const dbConnected = await checkDatabaseConnection();
   if (!dbConnected) {
+    console.error('Database connection failed');
     logger.error('Database connection failed');
     process.exit(1);
   }
@@ -119,7 +121,9 @@ async function startServer() {
 
   const rawCors = process.env.CORS_ORIGIN;
   if (!rawCors && process.env.NODE_ENV === 'production') {
-    logger.fatal('CORS_ORIGIN is required in production — set it to your frontend URL (e.g. https://nexora.co)');
+    const msg = 'CORS_ORIGIN is required in production — set it to your frontend URL (e.g. https://nexora.co)';
+    console.error(msg);
+    logger.fatal(msg);
     process.exit(1);
   }
   const corsOrigins = rawCors
@@ -257,6 +261,7 @@ async function startServer() {
   app.use('/uploads', requireAuth, express.static(path.resolve(__dirname, 'public', 'uploads')));
 
   if (process.env.NODE_ENV !== "production") {
+    const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
@@ -307,6 +312,7 @@ async function startServer() {
 }
 
 startServer().catch((err) => {
+  console.error('Failed to start server:', err);
   logger.error({ error: err }, 'Failed to start server');
   process.exit(1);
 });
