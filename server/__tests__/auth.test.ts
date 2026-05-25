@@ -98,6 +98,38 @@ describe('Auth Middleware', () => {
     expect(token.length).toBe(64);
     expect(/^[0-9a-f]+$/.test(token)).toBe(true);
   });
+
+  it('sets refresh cookie path to /api/auth', async () => {
+    const { setRefreshTokenCookie } = await import('../middlewares/auth.ts');
+    const cookieCalls: Array<[string, string, Record<string, unknown>]> = [];
+    const res = {
+      cookie: (name: string, value: string, options: Record<string, unknown>) => {
+        cookieCalls.push([name, value, options]);
+      },
+    } as any;
+
+    setRefreshTokenCookie(res, 'refresh-token-test');
+
+    expect(cookieCalls).toHaveLength(1);
+    expect(cookieCalls[0][0]).toBe('nexora_refresh');
+    expect((cookieCalls[0][2] as any).path).toBe('/api/auth');
+  });
+
+  it('clears refresh cookie path to /api/auth on logout', async () => {
+    const { clearRefreshTokenCookie } = await import('../middlewares/auth.ts');
+    const cookieClearCalls: Array<[string, Record<string, unknown>]> = [];
+    const res = {
+      clearCookie: (name: string, options: Record<string, unknown>) => {
+        cookieClearCalls.push([name, options]);
+      },
+    } as any;
+
+    clearRefreshTokenCookie(res);
+
+    expect(cookieClearCalls).toHaveLength(1);
+    expect(cookieClearCalls[0][0]).toBe('nexora_refresh');
+    expect((cookieClearCalls[0][1] as any).path).toBe('/api/auth');
+  });
 });
 
 describe('Auth Routes Logic', () => {

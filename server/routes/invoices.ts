@@ -2,7 +2,7 @@ import { Router } from 'express';
 import prisma from '../db.ts';
 import { requireAuth, getTenantId } from '../middlewares/auth.ts';
 import logger from '../services/logger.ts';
-import { sendEmail } from '../services/emailService.ts';
+import { sendEmail, escapeHtml } from '../services/emailService.ts';
 
 export const invoiceRouter = Router();
 
@@ -52,6 +52,13 @@ invoiceRouter.post('/', async (req, res) => {
     const { patientId, amount, description, dueDate } = req.body;
     const tenantId = getTenantId(req);
     if (!patientId || !amount) return res.status(400).json({ error: 'patientId and amount are required' });
+    const parsedAmount = Number(amount);
+    if (Number.isNaN(parsedAmount) || parsedAmount <= 0) return res.status(400).json({ error: 'Amount must be a positive number' });
+
+    const patient = await prisma.patient.findUnique({ where: { id: patientId }, select: { tenantId: true } });
+    if (!patient || patient.tenantId !== tenantId) {
+      return res.status(404).json({ error: 'Paciente no encontrado para esta clínica' });
+    }
 
     const invNumber = `FV-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 9999)).padStart(4, '0')}`;
 
@@ -98,7 +105,7 @@ invoiceRouter.put('/:id/status', async (req, res) => {
         to: updated.patient.email,
         subject: 'Factura pagada — Nexora',
         text: `Hola ${updated.patient.fullName},\n\nTu factura ${updated.number || ''} por ${amountEur}€ ha sido pagada correctamente.\n\nGracias por tu confianza.\n— Nexora`,
-        html: `<p>Hola <strong>${updated.patient.fullName}</strong>,</p><p>Tu factura <strong>${updated.number || ''}</strong> por <strong>${amountEur}€</strong> ha sido pagada correctamente.</p><p>Gracias por tu confianza.</p><p>— Nexora</p>`,
+        html: `<p>Hola <strong>${escapeHtml(updated.patient.fullName)}</strong>,</p><p>Tu factura <strong>${escapeHtml(updated.number || '')}</strong> por <strong>${amountEur}€</strong> ha sido pagada correctamente.</p><p>Gracias por tu confianza.</p><p>— Nexora</p>`,
       });
     }
 
@@ -111,6 +118,13 @@ invoiceRouter.put('/:id/status', async (req, res) => {
 
 const invoiceStatsCache = new Map<string, { data: Record<string, unknown>; expiry: number }>();
 const INVOICE_CACHE_TTL = 30_000;
+
+function cleanupInvoiceCache(): void {
+  const now = Date.now();
+  for (const [k, v] of invoiceStatsCache) {
+    if (v.expiry < now) invoiceStatsCache.delete(k);
+  }
+}
 
 invoiceRouter.get('/stats', async (req, res) => {
   try {
@@ -132,6 +146,7 @@ invoiceRouter.get('/stats', async (req, res) => {
 
     const data = { monthlyRevenue: (monthlyInvoices._sum.amount || 0) / 100, pendingCount, paidCount };
     invoiceStatsCache.set(tenantId, { data, expiry: Date.now() + INVOICE_CACHE_TTL });
+    if (invoiceStatsCache.size > 500) cleanupInvoiceCache();
     res.json(data);
   } catch (error) {
     logger.error({ error }, 'Failed to fetch invoice stats');

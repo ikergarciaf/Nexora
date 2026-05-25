@@ -64,8 +64,7 @@ export default function BillingView({ isDarkMode }: DashboardViewProps) {
   };
 
   const handleExport = async () => {
-    const token = localStorage.getItem('clinic_token');
-    const res = await fetch('/api/invoices', { headers: { Authorization: `Bearer ${token}` } });
+    const res = await fetch('/api/invoices', { credentials: 'include', headers: apiHeaders() });
     const data = await res.json();
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);

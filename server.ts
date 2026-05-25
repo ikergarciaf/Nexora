@@ -114,7 +114,7 @@ async function startServer() {
     contentSecurityPolicy: isDev ? false : {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'", "https://accounts.google.com"],
+        scriptSrc: ["'self'", "https://accounts.google.com"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         imgSrc: ["'self'", "data:", "blob:", "https:"],
         connectSrc: ["'self'", "https://*.stripe.com", "https://accounts.google.com"],
@@ -123,6 +123,12 @@ async function startServer() {
       },
     },
   }));
+
+  // Additional security headers
+  if (!isDev) {
+    app.use(helmet.hsts({ maxAge: 63072000, includeSubDomains: true, preload: true }));
+    app.use(helmet.referrerPolicy({ policy: 'strict-origin-when-cross-origin' }));
+  }
 
   app.use(compression());
 
@@ -228,7 +234,12 @@ async function startServer() {
     max: 300,
     standardHeaders: true,
     legacyHeaders: false,
-    keyGenerator: (req) => req.user?.id || ipKeyGenerator(req.ip || ''),
+    keyGenerator: (req) => {
+      if (req.user?.id) return req.user.id;
+      // prefer req.ip, fall back to X-Forwarded-For or socket address
+      const ip = (req.ip as string) || (req.headers['x-forwarded-for'] as string) || (req.socket && (req.socket.remoteAddress as string)) || 'unknown';
+      return ip;
+    },
     message: { error: "Demasiadas solicitudes. Inténtalo de nuevo en 15 minutos." },
   });
   app.use("/api", apiLimiter);

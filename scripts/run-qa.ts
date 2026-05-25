@@ -12,9 +12,16 @@ function assert(name: string, ok: boolean, detail?: string): void {
   console.log(`  ${icon} ${name}${detail ? ` -- ${detail}` : ''}`);
 }
 
+function authHeaders(token: string, tenantId?: string): Record<string, string> {
+  const h: Record<string, string> = { Authorization: `Bearer ${token}` };
+  if (tenantId) h['x-tenant-id'] = tenantId;
+  return h;
+}
+
 async function runTests(): Promise<void> {
   const baseUrl = 'http://127.0.0.1:3000';
   let jwtToken = '';
+  let activeTenantId = '';
   let patientId = '';
 
   console.log('=== QA END-TO-END TESTS ===\n');
@@ -48,20 +55,22 @@ async function runTests(): Promise<void> {
   };
 
   try {
-    const res = await fetch(`${baseUrl}/api/auth/register`, {
+    const res = await fetch(`${baseUrl}/api/auth/demo-register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(userPayload),
     });
     const data = await res.json();
 
-    assert('Registration returns 201', res.status === 201, `got ${res.status}`);
+    assert('Demo registration returns 201', res.status === 201, `got ${res.status}`);
     assert('Has accessToken', typeof data.accessToken === 'string' && data.accessToken.length > 0);
     assert('Has user object', typeof data.user === 'object' && data.user !== null);
     assert('User has id', typeof data.user?.id === 'string');
     assert('User email matches', data.user?.email === userEmail, userEmail);
 
     jwtToken = data.accessToken;
+
+    if (data.tenant?.id) activeTenantId = data.tenant.id;
   } catch (e) {
     assert('Registration request', false, (e as Error).message);
     printSummary();
@@ -71,7 +80,7 @@ async function runTests(): Promise<void> {
   // 3. Get Current User
   try {
     const res = await fetch(`${baseUrl}/api/auth/me`, {
-      headers: { Authorization: `Bearer ${jwtToken}` },
+      headers: authHeaders(jwtToken),
     });
     const data = await res.json();
     assert('GET /auth/me returns 200', res.status === 200, `got ${res.status}`);
@@ -85,7 +94,7 @@ async function runTests(): Promise<void> {
   try {
     const res = await fetch(`${baseUrl}/api/patients`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwtToken}` },
+      headers: { 'Content-Type': 'application/json', ...authHeaders(jwtToken, activeTenantId) },
       body: JSON.stringify({ fullName: 'Michael QA', phone: '555-0101' }),
     });
     const data = await res.json();
@@ -101,7 +110,7 @@ async function runTests(): Promise<void> {
   // 5. List Patients
   try {
     const res = await fetch(`${baseUrl}/api/patients`, {
-      headers: { Authorization: `Bearer ${jwtToken}` },
+      headers: authHeaders(jwtToken, activeTenantId),
     });
     const data = await res.json();
     assert('List patients returns 200', res.status === 200, `got ${res.status}`);
@@ -115,7 +124,7 @@ async function runTests(): Promise<void> {
   try {
     const res = await fetch(`${baseUrl}/api/patients/${patientId}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwtToken}` },
+      headers: { 'Content-Type': 'application/json', ...authHeaders(jwtToken, activeTenantId) },
       body: JSON.stringify({ fullName: 'Michael Updated' }),
     });
     const data = await res.json();
@@ -131,7 +140,7 @@ async function runTests(): Promise<void> {
     const futureDate = new Date(Date.now() + 86400000).toISOString();
     const res = await fetch(`${baseUrl}/api/appointments`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwtToken}` },
+      headers: { 'Content-Type': 'application/json', ...authHeaders(jwtToken, activeTenantId) },
       body: JSON.stringify({
         patientId,
         startTime: futureDate,
@@ -149,7 +158,7 @@ async function runTests(): Promise<void> {
   // 8. List Appointments
   try {
     const res = await fetch(`${baseUrl}/api/appointments?limit=10`, {
-      headers: { Authorization: `Bearer ${jwtToken}` },
+      headers: authHeaders(jwtToken, activeTenantId),
     });
     const data = await res.json();
     assert('List appointments returns 200', res.status === 200, `got ${res.status}`);
@@ -163,15 +172,15 @@ async function runTests(): Promise<void> {
   console.log('\n[Dashboard]');
   try {
     const res = await fetch(`${baseUrl}/api/dashboard/stats`, {
-      headers: { Authorization: `Bearer ${jwtToken}` },
+      headers: authHeaders(jwtToken, activeTenantId),
     });
     const data = await res.json();
     assert('Stats returns 200', res.status === 200, `got ${res.status}`);
-    assert('Has totalPatients', typeof data.totalPatients === 'number');
-    assert('Has totalAppointments', typeof data.totalAppointments === 'number');
-    assert('Has totalInvoices', typeof data.totalInvoices === 'number');
+    assert('Has monthlyRevenue', typeof data.monthlyRevenue === 'number');
+    assert('Has revenueGrowth', typeof data.revenueGrowth === 'number');
+    assert('Has appointmentsThisWeek', typeof data.appointmentsThisWeek === 'number');
+    assert('Has activePatients', typeof data.activePatients === 'number');
     assert('Has todayAppointments', typeof data.todayAppointments === 'number');
-    assert('Has revenueMonth', typeof data.revenueMonth === 'number');
   } catch (e) {
     assert('Stats request', false, (e as Error).message);
   }
@@ -179,7 +188,7 @@ async function runTests(): Promise<void> {
   // 10. Period-filtered Stats
   try {
     const res = await fetch(`${baseUrl}/api/dashboard/stats?period=7d`, {
-      headers: { Authorization: `Bearer ${jwtToken}` },
+      headers: authHeaders(jwtToken, activeTenantId),
     });
     assert('Stats with period returns 200', res.status === 200, `got ${res.status}`);
   } catch (e) {
@@ -190,7 +199,7 @@ async function runTests(): Promise<void> {
   console.log('\n[Tenant]');
   try {
     const res = await fetch(`${baseUrl}/api/tenant/config`, {
-      headers: { Authorization: `Bearer ${jwtToken}` },
+      headers: authHeaders(jwtToken, activeTenantId),
     });
     const data = await res.json();
     assert('Tenant config returns 200', res.status === 200, `got ${res.status}`);
@@ -203,7 +212,7 @@ async function runTests(): Promise<void> {
   console.log('\n[Treatments]');
   try {
     const res = await fetch(`${baseUrl}/api/treatments`, {
-      headers: { Authorization: `Bearer ${jwtToken}` },
+      headers: authHeaders(jwtToken, activeTenantId),
     });
     const data = await res.json();
     assert('List treatments returns 200', res.status === 200, `got ${res.status}`);
@@ -216,7 +225,7 @@ async function runTests(): Promise<void> {
   try {
     const res = await fetch(`${baseUrl}/api/treatments`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwtToken}` },
+      headers: { 'Content-Type': 'application/json', ...authHeaders(jwtToken, activeTenantId) },
       body: JSON.stringify({ name: 'Limpieza Dental', price: 5000 }),
     });
     const data = await res.json();
@@ -230,7 +239,7 @@ async function runTests(): Promise<void> {
   console.log('\n[Rooms]');
   try {
     const res = await fetch(`${baseUrl}/api/staff/rooms`, {
-      headers: { Authorization: `Bearer ${jwtToken}` },
+      headers: authHeaders(jwtToken, activeTenantId),
     });
     const data = await res.json();
     assert('List rooms returns 200', res.status === 200, `got ${res.status}`);
@@ -242,7 +251,7 @@ async function runTests(): Promise<void> {
   // 15. Shifts
   try {
     const res = await fetch(`${baseUrl}/api/staff/shifts`, {
-      headers: { Authorization: `Bearer ${jwtToken}` },
+      headers: authHeaders(jwtToken, activeTenantId),
     });
     const data = await res.json();
     assert('List shifts returns 200', res.status === 200, `got ${res.status}`);
@@ -255,7 +264,7 @@ async function runTests(): Promise<void> {
   console.log('\n[Invoices]');
   try {
     const res = await fetch(`${baseUrl}/api/invoices`, {
-      headers: { Authorization: `Bearer ${jwtToken}` },
+      headers: authHeaders(jwtToken, activeTenantId),
     });
     const data = await res.json();
     assert('List invoices returns 200', res.status === 200, `got ${res.status}`);
@@ -296,7 +305,7 @@ async function runTests(): Promise<void> {
   console.log('\n[GDPR]');
   try {
     const res = await fetch(`${baseUrl}/api/gdpr/export`, {
-      headers: { Authorization: `Bearer ${jwtToken}` },
+      headers: authHeaders(jwtToken),
     });
     const data = await res.json();
     assert('GDPR export returns 200', res.status === 200, `got ${res.status}`);

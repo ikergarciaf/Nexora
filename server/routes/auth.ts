@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
+import rateLimit from 'express-rate-limit';
 import prisma from '../db.ts';
-import { requireAuth, requireRefreshAuth, generateTokens, generateCsrfToken, setRefreshTokenCookie, clearRefreshTokenCookie } from '../middlewares/auth.ts';
-import { sendEmail } from '../services/emailService.ts';
+import { requireAuth, requireRefreshAuth, generateTokens, generateCsrfToken, setRefreshTokenCookie, clearRefreshTokenCookie, setAccessTokenCookie, clearAccessTokenCookie, csrfProtection } from '../middlewares/auth.ts';
+import { sendEmail, escapeHtml } from '../services/emailService.ts';
 import logger from '../services/logger.ts';
 import { OAuth2Client } from 'google-auth-library';
 import {
@@ -25,9 +26,18 @@ const APP_URL = process.env.APP_URL || 'http://localhost:3000';
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
 
-authRouter.get('/csrf', (_req, res) => {
+const csrfLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Demasiadas solicitudes. Inténtalo de nuevo en 15 minutos.' },
+});
+
+authRouter.get('/csrf', csrfLimiter, (_req, res) => {
   const token = generateCsrfToken();
   res.cookie('nexora_csrf', token, {
+    path: '/api/auth',
     sameSite: 'strict',
     secure: process.env.NODE_ENV === 'production',
     maxAge: 3600000,
@@ -36,7 +46,7 @@ authRouter.get('/csrf', (_req, res) => {
 });
 
 function sanitize(str: string): string {
-  return str.replace(/[<>&"'\\]/g, '').trim();
+  return str.trim();
 }
 
 function safeUser(user: { id: string; email: string; name: string; isSuperAdmin: boolean }) {
@@ -70,11 +80,12 @@ authRouter.post('/register', validate(registerSchema), async (req, res) => {
       to: user.email,
       subject: 'Confirma tu email — Nexora',
       text: `Hola ${user.name},\n\nGracias por registrarte en Nexora. Confirma tu email haciendo clic en el siguiente enlace:\n\n${verifyUrl}\n\n— Nexora`,
-      html: `<p>Hola <strong>${user.name}</strong>,</p><p>Gracias por registrarte en <strong>Nexora</strong>.</p><p><a href="${verifyUrl}" style="display:inline-block;padding:12px 24px;background:#008477;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold">Confirmar email</a></p><p>— Nexora</p>`,
+      html: `<p>Hola <strong>${escapeHtml(user.name)}</strong>,</p><p>Gracias por registrarte en <strong>Nexora</strong>.</p><p><a href="${verifyUrl}" style="display:inline-block;padding:12px 24px;background:#008477;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold">Confirmar email</a></p><p>— Nexora</p>`,
     }).catch(err => logger.error({ error: err }, 'Failed to send verification email'));
 
     const tokens = generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
     setRefreshTokenCookie(res, tokens.refreshToken);
+    setAccessTokenCookie(res, tokens.accessToken);
 
     res.status(201).json({
       accessToken: tokens.accessToken,
@@ -120,6 +131,7 @@ authRouter.post('/login', validate(loginSchema), async (req, res) => {
 
     const tokens = generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
     setRefreshTokenCookie(res, tokens.refreshToken);
+    setAccessTokenCookie(res, tokens.accessToken);
 
     res.json({
       accessToken: tokens.accessToken,
@@ -131,10 +143,11 @@ authRouter.post('/login', validate(loginSchema), async (req, res) => {
   }
 });
 
-authRouter.post('/refresh', requireRefreshAuth, async (req, res) => {
+authRouter.post('/refresh', requireRefreshAuth, csrfProtection, async (req, res) => {
   try {
     const tokens = generateTokens({ id: req.user!.id, isSuperAdmin: req.user!.isSuperAdmin });
     setRefreshTokenCookie(res, tokens.refreshToken);
+    setAccessTokenCookie(res, tokens.accessToken);
     res.json({ accessToken: tokens.accessToken });
   } catch (error) {
     logger.error({ error }, 'Token refresh error');
@@ -142,8 +155,9 @@ authRouter.post('/refresh', requireRefreshAuth, async (req, res) => {
   }
 });
 
-authRouter.post('/logout', (_req, res) => {
+authRouter.post('/logout', csrfProtection, (_req, res) => {
   clearRefreshTokenCookie(res);
+  clearAccessTokenCookie(res);
   res.json({ success: true });
 });
 
@@ -203,6 +217,7 @@ authRouter.post('/google', async (req, res) => {
 
       const tokens = generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
       setRefreshTokenCookie(res, tokens.refreshToken);
+      setAccessTokenCookie(res, tokens.accessToken);
       res.json({ accessToken: tokens.accessToken, user: safeUser(user) });
     } catch (googleError) {
       logger.warn({ error: googleError }, 'Google OAuth verification failed');
@@ -252,7 +267,7 @@ authRouter.post('/forgot-password', validate(forgotPasswordSchema), async (req, 
       to: email,
       subject: 'Restablece tu contraseña - Nexora',
       text: `Hola ${user.name},\n\nRecibimos una solicitud para restablecer tu contraseña.\n\nHaz clic en el siguiente enlace para restablecerla:\n${resetUrl}\n\nEste enlace expira en 1 hora.\n\nSi no solicitaste esto, ignora este mensaje.\n\n— Nexora`,
-      html: `<p>Hola <strong>${user.name}</strong>,</p><p>Recibimos una solicitud para restablecer tu contraseña.</p><p><a href="${resetUrl}" style="display:inline-block;padding:12px 24px;background:#008477;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold">Restablecer contraseña</a></p><p>Este enlace expira en 1 hora.</p><p>Si no solicitaste esto, ignora este mensaje.</p><p>— Nexora</p>`,
+      html: `<p>Hola <strong>${escapeHtml(user.name)}</strong>,</p><p>Recibimos una solicitud para restablecer tu contraseña.</p><p><a href="${resetUrl}" style="display:inline-block;padding:12px 24px;background:#008477;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold">Restablecer contraseña</a></p><p>Este enlace expira en 1 hora.</p><p>Si no solicitaste esto, ignora este mensaje.</p><p>— Nexora</p>`,
     });
 
     res.json({ success: true });
@@ -340,7 +355,7 @@ authRouter.post('/demo-register', validate(demoRegisterSchema), async (req, res)
       to: user.email,
       subject: 'Confirma tu email — Nexora',
       text: `Hola ${user.name},\n\nConfirma tu email para activar tu clínica:\n\n${verifyUrl}\n\n— Nexora`,
-      html: `<p>Hola <strong>${user.name}</strong>,</p><p>Confirma tu email para activar tu clínica:</p><p><a href="${verifyUrl}" style="display:inline-block;padding:12px 24px;background:#008477;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold">Confirmar email</a></p><p>— Nexora</p>`,
+      html: `<p>Hola <strong>${escapeHtml(user.name)}</strong>,</p><p>Confirma tu email para activar tu clínica:</p><p><a href="${verifyUrl}" style="display:inline-block;padding:12px 24px;background:#008477;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold">Confirmar email</a></p><p>— Nexora</p>`,
     }).catch(err => logger.error({ error: err }, 'Failed to send verification email'));
 
     const slug = clinicName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + crypto.randomUUID();
@@ -365,11 +380,12 @@ authRouter.post('/demo-register', validate(demoRegisterSchema), async (req, res)
       to: user.email,
       subject: 'Bienvenido a Nexora — Tu clínica está lista',
       text: `Hola ${user.name},\n\nTu clínica "${clinicName}" ha sido creada en Nexora.\n\nYa puedes gestionar tus pacientes, citas y facturación.\n\n— Nexora`,
-      html: `<p>Hola <strong>${user.name}</strong>,</p><p>Tu clínica <strong>${clinicName}</strong> ha sido creada en Nexora.</p><p>Ya puedes gestionar tus pacientes, citas y facturación.</p><p>— Nexora</p>`,
+      html: `<p>Hola <strong>${escapeHtml(user.name)}</strong>,</p><p>Tu clínica <strong>${escapeHtml(clinicName)}</strong> ha sido creada en Nexora.</p><p>Ya puedes gestionar tus pacientes, citas y facturación.</p><p>— Nexora</p>`,
     }).catch(err => logger.error({ error: err }, 'Failed to send demo welcome email'));
 
     const tokens = generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
     setRefreshTokenCookie(res, tokens.refreshToken);
+    setAccessTokenCookie(res, tokens.accessToken);
 
     res.status(201).json({
       accessToken: tokens.accessToken,

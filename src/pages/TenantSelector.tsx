@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Building2, LogOut, ShieldCheck, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { NexoraLogo } from '../components/NexoraLogo';
+import { api, clearTokens, getToken } from '../services/httpClient';
 
 const SPECIALTIES = [
   { value: 'Fisioterapia', desc: 'Nexora Fisioterapia', color: '#0f172a' },
@@ -22,7 +23,7 @@ export default function TenantSelector() {
   const [filterSpecialty, setFilterSpecialty] = useState<string | null>(null);
 
   useEffect(() => {
-    const token = localStorage.getItem('clinic_token');
+    const token = getToken();
     if (!token) { navigate('/login'); return; }
     try { setUser(JSON.parse(localStorage.getItem('user_info') || '{}')); } catch { setUser(null); }
     fetchTenants();
@@ -31,12 +32,8 @@ export default function TenantSelector() {
   const fetchTenants = async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/auth/tenants', {
-        headers: { Authorization: `Bearer ${localStorage.getItem('clinic_token')}` }
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error();
-      setTenants(data);
+      const data = await api.get('/api/auth/tenants');
+      setTenants(data as any[]);
     } catch {
       navigate('/login');
     } finally {
@@ -50,8 +47,13 @@ export default function TenantSelector() {
     navigate('/dashboard');
   };
 
-  const logout = () => {
-    localStorage.removeItem('clinic_token');
+  const logout = async () => {
+    try {
+      await api.post('/api/auth/logout');
+    } catch {
+      // ignore logout errors
+    }
+    clearTokens();
     localStorage.removeItem('user_info');
     localStorage.removeItem('active_tenant_id');
     navigate('/login');

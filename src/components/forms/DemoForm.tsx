@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Loader2, CheckCircle, CreditCard, Lock } from 'lucide-react';
+import { setTokens } from '../../services/httpClient';
 
 const CLINIC_TYPES = [
   { value: 'Fisioterapia', label: 'Fisioterapia', desc: 'Nexora Fisioterapia' },
@@ -61,9 +62,9 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
     try {
       const res = await fetch('/api/billing/checkout', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
           'x-tenant-id': tenantId,
         },
         body: JSON.stringify({ planKey: plan, interval: intervalParam }),
@@ -96,6 +97,7 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
 
       const res = await fetch('/api/auth/demo-register', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
       });
@@ -106,7 +108,7 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
       const accessToken = data.accessToken;
       const tenantId = data.tenant?.id;
       if (!accessToken || !tenantId) throw new Error('Error al crear la cuenta');
-      localStorage.setItem('clinic_token', accessToken);
+      setTokens(accessToken);
       localStorage.setItem('user_info', JSON.stringify(data.user));
       localStorage.setItem('active_tenant_id', tenantId);
       localStorage.setItem('clinic-name', data.tenant.name);

@@ -305,7 +305,13 @@ export default function Dashboard() {
                     <Info className="w-[14px] h-[14px] opacity-30" />
                   </div>
                   <button
-                    onClick={() => { localStorage.clear(); navigate('/login'); }}
+                    onClick={async () => {
+                      try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }); } catch {}
+                      localStorage.removeItem('clinic_token');
+                      localStorage.removeItem('active_tenant_id');
+                      localStorage.removeItem('user_info');
+                      navigate('/login');
+                    }}
                     className="w-full text-left px-5 py-2.5 flex items-center gap-3 text-[13px] font-bold text-red-500 hover:bg-red-50 transition-colors"
                   >
                     <LogOut className="w-[16px] h-[16px]" /> Cerrar sesión
@@ -534,7 +540,13 @@ export default function Dashboard() {
                     </div>
                     <div className={`py-1 border-t ${isDarkMode ? 'border-[#334155]' : 'border-[#e3e8ee]'}`}>
                       <button
-                        onClick={() => { localStorage.clear(); navigate('/login'); }}
+                        onClick={async () => {
+                          try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }); } catch {}
+                          localStorage.removeItem('clinic_token');
+                          localStorage.removeItem('active_tenant_id');
+                          localStorage.removeItem('user_info');
+                          navigate('/login');
+                        }}
                         className={`w-full text-left px-4 py-2.5 text-[13px] font-medium flex items-center gap-3 text-red-500 hover:bg-red-50 transition-colors`}
                       >
                         <LogOut className="w-4 h-4" /> Cerrar sesión

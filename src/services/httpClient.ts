@@ -1,17 +1,38 @@
 const inflightRequests = new Map<string, Promise<unknown>>();
 let refreshPromise: Promise<boolean> | null = null;
 
+const CSRF_COOKIE_NAME = 'nexora_csrf';
+const ACCESS_TOKEN_KEY = 'clinic_token';
+const TENANT_ID_KEY = 'active_tenant_id';
+
+function getCookieValue(name: string): string {
+  try {
+    const cookie = document.cookie.split(';').map(c => c.trim()).find(c => c.startsWith(`${name}=`));
+    return cookie ? decodeURIComponent(cookie.split('=')[1] || '') : '';
+  } catch {
+    return '';
+  }
+}
+
 function getToken(): string {
-  try { return localStorage.getItem('clinic_token') || ''; } catch { return ''; }
+  try {
+    return localStorage.getItem(ACCESS_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
 }
 
 function getTenantId(): string {
-  try { return localStorage.getItem('active_tenant_id') || ''; } catch { return ''; }
+  try { return localStorage.getItem(TENANT_ID_KEY) || ''; } catch { return ''; }
+}
+
+function getCsrfToken(): string {
+  return getCookieValue(CSRF_COOKIE_NAME);
 }
 
 function setTokens(accessToken: string): void {
   try {
-    localStorage.setItem('clinic_token', accessToken);
+    localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
   } catch {
     console.warn('[httpClient] Failed to save token');
   }
@@ -19,7 +40,7 @@ function setTokens(accessToken: string): void {
 
 function clearTokens(): void {
   try {
-    localStorage.removeItem('clinic_token');
+    localStorage.removeItem(ACCESS_TOKEN_KEY);
   } catch {
     console.warn('[httpClient] Failed to clear token');
   }
@@ -29,6 +50,7 @@ async function attemptTokenRefresh(): Promise<boolean> {
   try {
     const res = await fetch('/api/auth/refresh', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
     });
     if (!res.ok) {
@@ -45,12 +67,17 @@ async function attemptTokenRefresh(): Promise<boolean> {
 }
 
 function buildHeaders(extra: Record<string, string> = {}): Record<string, string> {
-  return {
+  const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'Authorization': `Bearer ${getToken()}`,
     'x-tenant-id': getTenantId(),
     ...extra,
   };
+  const csrf = getCsrfToken();
+  if (csrf) {
+    headers['x-csrf-token'] = csrf;
+  }
+  return headers;
 }
 
 function inflightKey(url: string, options: RequestInit): string {
@@ -79,6 +106,7 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const doFetch = async (attempt: number): Promise<T> => {
     try {
       const res = await fetch(url, {
+        credentials: 'include',
         ...options,
         headers: { ...buildHeaders(), ...(options.headers as Record<string, string> || {}) },
       });

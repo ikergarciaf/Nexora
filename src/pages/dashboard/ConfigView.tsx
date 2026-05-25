@@ -23,6 +23,7 @@ interface OpeningHour {
   closed?: boolean;
 }
 import { User, Phone, Clock, Brain, Rocket, Package, Upload, Trash2, Download, AlertTriangle, X, Loader2, Check } from 'lucide-react';
+import { apiHeaders } from '../../services/httpClient';
 import { updateTenantConfigApi } from '../../hooks/useDashboardData';
 import { DashboardViewWithConfigProps } from './types';
 
@@ -49,13 +50,12 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
   const handleUpgradePlan = async (planKey: string) => {
     setPlanLoading(true);
     try {
-      const token = localStorage.getItem('clinic_token');
-      const res = await fetch('/api/billing/checkout', {
+      const data = await fetch('/api/billing/checkout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...apiHeaders() },
         body: JSON.stringify({ planKey }),
-      });
-      const data = await res.json();
+      }).then(res => res.json());
       if (data.url) {
         window.location.href = data.url;
       } else {
@@ -85,10 +85,10 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
       const reader = new FileReader();
       reader.readAsDataURL(file);
       reader.onload = async () => {
-        const token = localStorage.getItem('clinic_token');
         const res = await fetch('/api/upload/logo', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json', ...apiHeaders() },
           body: JSON.stringify({ image: reader.result }),
         });
         const data = await res.json();
@@ -100,8 +100,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
   };
 
   const handleLogoDelete = async () => {
-    const token = localStorage.getItem('clinic_token');
-    const res = await fetch('/api/upload/logo', { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    const res = await fetch('/api/upload/logo', { method: 'DELETE', credentials: 'include', headers: apiHeaders() });
     if (res.ok) updateClinicConfig({ logoUrl: '' });
   };
 
@@ -451,8 +450,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
               onClick={async () => {
                 setExporting(true);
                 try {
-                  const token = localStorage.getItem('clinic_token');
-                  const res = await fetch('/api/gdpr/export', { headers: { Authorization: `Bearer ${token}` } });
+                  const res = await fetch('/api/gdpr/export', { credentials: 'include', headers: apiHeaders() });
                   if (!res.ok) { alert('Error al exportar datos'); return; }
                   const data = await res.json();
                   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -486,10 +484,10 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
               <div className="flex gap-2">
                 <button
                   onClick={async () => {
-                    const token = localStorage.getItem('clinic_token');
                     const res = await fetch('/api/gdpr/delete', {
                       method: 'POST',
-                      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                      credentials: 'include',
+                      headers: { 'Content-Type': 'application/json', ...apiHeaders() },
                       body: JSON.stringify({ password: deletePassword }),
                     });
                     if (res.ok) {

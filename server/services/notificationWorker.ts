@@ -1,13 +1,25 @@
 import prisma from '../db.ts';
 import logger from './logger.ts';
-import { sendEmail } from './emailService.ts';
+import { sendEmail, escapeHtml } from './emailService.ts';
 import twilio from 'twilio';
+
+let twilioClient: ReturnType<typeof twilio> | null = null;
+
+function getTwilioClient() {
+  if (twilioClient) return twilioClient;
+  const accountSid = process.env.TWILIO_ACCOUNT_SID;
+  const authToken = process.env.TWILIO_AUTH_TOKEN;
+  if (!accountSid || !authToken) return null as any;
+  twilioClient = twilio(accountSid, authToken);
+  return twilioClient;
+}
 
 export async function sendAppointmentReminders(): Promise<number> {
   const now = new Date();
   const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-
-  const appointments = await prisma.appointment.findMany({
+  let appointments = [] as any[];
+  try {
+    appointments = await prisma.appointment.findMany({
     where: {
       startTime: { gte: now, lte: tomorrow },
       status: 'SCHEDULED',
@@ -17,7 +29,11 @@ export async function sendAppointmentReminders(): Promise<number> {
       patient: { select: { fullName: true, email: true, phone: true } },
       tenant: { select: { name: true, contactPhone: true } },
     },
-  });
+    });
+  } catch (err) {
+    logger.error({ error: err }, 'Failed to fetch appointments for reminders');
+    return 0;
+  }
 
   const BATCH_SIZE = 5;
   let sent = 0;
@@ -34,7 +50,7 @@ export async function sendAppointmentReminders(): Promise<number> {
           to: apt.patient.email,
           subject: `Recordatorio: tienes una cita en ${apt.tenant.name}`,
           text: `Hola ${apt.patient.fullName},\n\nTe recordamos que tienes una cita el ${startStr} a las ${timeStr}.\n\nSi necesitas cancelar o reprogramar, contacta con la clínica.\n\n— ${apt.tenant.name}`,
-          html: `<p>Hola <strong>${apt.patient.fullName}</strong>,</p><p>Te recordamos que tienes una cita el <strong>${startStr}</strong> a las <strong>${timeStr}</strong>.</p><p>Si necesitas cancelar o reprogramar, contacta con la clínica.</p><p>— ${apt.tenant.name}</p>`,
+          html: `<p>Hola <strong>${escapeHtml(apt.patient.fullName)}</strong>,</p><p>Te recordamos que tienes una cita el <strong>${startStr}</strong> a las <strong>${timeStr}</strong>.</p><p>Si necesitas cancelar o reprogramar, contacta con la clínica.</p><p>— ${escapeHtml(apt.tenant.name)}</p>`,
         });
         if (ok) count++;
       }
@@ -55,14 +71,13 @@ export async function sendWhatsAppReminder(phone: string, message: string): Prom
   const accountSid = process.env.TWILIO_ACCOUNT_SID;
   const authToken = process.env.TWILIO_AUTH_TOKEN;
   const from = process.env.TWILIO_WHATSAPP_NUMBER;
-
-  if (!accountSid || !authToken || !from) {
+  const client = getTwilioClient();
+  if (!client || !from) {
     logger.warn({ phone }, 'WhatsApp not configured, skipping reminder');
     return false;
   }
 
   try {
-    const client = twilio(accountSid, authToken);
     await client.messages.create({
       from: `whatsapp:${from}`,
       to: `whatsapp:${phone}`,

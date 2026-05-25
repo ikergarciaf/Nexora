@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import rateLimit from 'express-rate-limit';
 import prisma from '../db.ts';
 import logger from '../services/logger.ts';
-import { sendEmail } from '../services/emailService.ts';
+import { sendEmail, escapeHtml } from '../services/emailService.ts';
 import { sendAppointmentReminders } from '../services/notificationWorker.ts';
 import { validate, publicBookingSchema } from '../validation.ts';
 
@@ -147,8 +147,27 @@ publicRouter.post('/:slug/book', bookingLimiter, validate(publicBookingSchema), 
     if (!tenant.publicBookingEnabled) return res.status(403).json({ error: 'Reserva online no disponible' });
 
     const start = new Date(startTime);
+    if (Number.isNaN(start.getTime())) {
+      return res.status(400).json({ error: 'Fecha de inicio inválida' });
+    }
+
+    const now = new Date();
+    const minAllowedStart = new Date(now.getTime() + 5 * 60 * 1000);
+    if (start < minAllowedStart) {
+      return res.status(400).json({ error: 'La fecha de la cita debe estar al menos 5 minutos en el futuro' });
+    }
+
     const interval = tenant.appointmentInterval || 30;
     const end = new Date(start.getTime() + interval * 60000);
+    const localStart = new Date(start);
+    const bookingDayStart = new Date(localStart);
+    bookingDayStart.setHours(DEFAULT_WORK_START, 0, 0, 0);
+    const bookingDayEnd = new Date(localStart);
+    bookingDayEnd.setHours(DEFAULT_WORK_END, 0, 0, 0);
+
+    if (start < bookingDayStart || end > bookingDayEnd) {
+      return res.status(400).json({ error: 'La cita debe estar dentro del horario de atención' });
+    }
 
     const conflict = await prisma.appointment.findFirst({
       where: {
@@ -187,7 +206,7 @@ publicRouter.post('/:slug/book', bookingLimiter, validate(publicBookingSchema), 
         to: email,
         subject: 'Cita confirmada — Nexora',
         text: `Hola ${fullName},\n\nTu cita ha sido confirmada para el ${start.toLocaleDateString('es-ES')} a las ${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}.\n\nGestiona tus citas aquí: ${portalLink}\n\n— Nexora`,
-        html: `<p>Hola <strong>${fullName}</strong>,</p><p>Tu cita ha sido confirmada para el <strong>${start.toLocaleDateString('es-ES')}</strong> a las <strong>${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</strong>.</p><p>Gestiona tus citas: <a href="${portalLink}">${portalLink}</a></p><p>— Nexora</p>`,
+        html: `<p>Hola <strong>${escapeHtml(fullName)}</strong>,</p><p>Tu cita ha sido confirmada para el <strong>${start.toLocaleDateString('es-ES')}</strong> a las <strong>${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</strong>.</p><p>Gestiona tus citas: <a href="${portalLink}">${portalLink}</a></p><p>— Nexora</p>`,
       }).catch(err => logger.error({ error: err }, 'Failed to send booking confirmation email'));
     }
 

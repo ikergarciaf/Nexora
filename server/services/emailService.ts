@@ -1,6 +1,15 @@
 import nodemailer from 'nodemailer';
 import logger from './logger.ts';
 
+export function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 let transporter: nodemailer.Transporter | null = null;
 let smtpVerified = false;
 
@@ -14,6 +23,12 @@ interface EmailJob {
 
 const emailQueue: EmailJob[] = [];
 let processingQueue = false;
+const MAX_QUEUE_SIZE = parseInt(process.env.EMAIL_QUEUE_MAX || '100', 10);
+const SEND_RETRY_ATTEMPTS = 3;
+
+async function sleep(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}
 
 async function processQueue(): Promise<void> {
   if (processingQueue) return;
@@ -28,14 +43,27 @@ async function processQueue(): Promise<void> {
       job.resolve(false);
       continue;
     }
-    try {
-      await t.sendMail({ from, to: job.to, subject: job.subject, text: job.text, html: job.html });
-      logger.info({ to: job.to, subject: job.subject }, 'Email sent from queue');
-      job.resolve(true);
-    } catch (err) {
-      logger.error({ error: err, to: job.to }, 'Email from queue failed');
-      job.resolve(false);
+
+    let sent = false;
+    let lastErr: any = null;
+    for (let attempt = 1; attempt <= SEND_RETRY_ATTEMPTS; attempt++) {
+      try {
+        await t.sendMail({ from, to: job.to, subject: job.subject, text: job.text, html: job.html });
+        logger.info({ to: job.to, subject: job.subject }, 'Email sent from queue');
+        sent = true;
+        break;
+      } catch (err) {
+        lastErr = err;
+        logger.warn({ to: job.to, attempt }, 'Email send attempt failed, retrying');
+        const backoff = 500 * Math.pow(2, attempt - 1);
+        await sleep(backoff);
+      }
     }
+
+    if (!sent) {
+      logger.error({ error: lastErr, to: job.to }, 'Email from queue failed after retries');
+    }
+    job.resolve(sent);
   }
   processingQueue = false;
 }
@@ -58,6 +86,7 @@ async function getTransporter(): Promise<nodemailer.Transporter | null> {
     port,
     secure: port === 465,
     auth: { user, pass },
+    tls: { rejectUnauthorized: process.env.SMTP_TLS_REJECT !== 'false' },
   });
 
   try {
@@ -65,9 +94,9 @@ async function getTransporter(): Promise<nodemailer.Transporter | null> {
     smtpVerified = true;
     logger.info({ host }, 'SMTP connection verified successfully');
   } catch (err) {
-    logger.error({ error: err, host }, 'SMTP connection verification failed');
-    transporter = null;
-    return null;
+    logger.error({ error: err, host }, 'SMTP connection verification failed - will retry later');
+    smtpVerified = false;
+    // keep transporter so future attempts may reuse config
   }
 
   return transporter;
@@ -75,7 +104,7 @@ async function getTransporter(): Promise<nodemailer.Transporter | null> {
 
 export async function verifySmtpConnection(): Promise<boolean> {
   const t = await getTransporter();
-  return t !== null;
+  return t !== null && smtpVerified;
 }
 
 export function sendEmail(options: {
@@ -85,6 +114,12 @@ export function sendEmail(options: {
   html?: string;
 }): Promise<boolean> {
   return new Promise((resolve) => {
+    // enforce queue size
+    if (emailQueue.length >= MAX_QUEUE_SIZE) {
+      // drop oldest
+      emailQueue.shift();
+      logger.warn({ queueSize: emailQueue.length }, 'Email queue full, dropping oldest job');
+    }
     emailQueue.push({ ...options, resolve });
     processQueue();
   });

@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { Check, ArrowRight, Sparkles, Zap, Brain, Globe, Smartphone, Loader2 } from 'lucide-react';
 import { FrontendNavbar } from '../components/FrontendNavbar';
 import { useModal } from '../components/ModalContext';
+import { apiHeaders, getToken } from '../services/httpClient';
 
 const PLANS = [
   {
@@ -98,7 +99,7 @@ export default function PricingPage() {
   };
 
   const handleBuy = async (planName: string) => {
-    const token = localStorage.getItem('clinic_token');
+    const token = getToken();
     const planKey = PLAN_KEY[planName] || 'STARTER';
     const interval = billing === 'yearly' ? 'year' : 'month';
 
@@ -117,9 +118,9 @@ export default function PricingPage() {
 
       const res = await fetch('/api/billing/checkout', {
         method: 'POST',
+        credentials: 'include',
         headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          ...apiHeaders(),
           'x-tenant-id': tenantId,
         },
         body: JSON.stringify({ planKey, interval }),

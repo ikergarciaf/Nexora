@@ -1,9 +1,10 @@
-import { lazy, Suspense, Component, ReactNode, ErrorInfo, useEffect } from 'react';
+import { lazy, Suspense, Component, ReactNode, ErrorInfo, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { Loader2, RefreshCw, AlertTriangle } from 'lucide-react';
 import CookieConsent from './components/CookieConsent';
 import { ModalProvider } from './components/ModalContext';
+import { api } from './services/httpClient';
 
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
@@ -36,14 +37,30 @@ function PageLoader() {
 }
 
 function AuthGuard() {
-  const token = localStorage.getItem('clinic_token');
-  if (!token) return <Navigate to="/login" replace />;
+  const [status, setStatus] = useState<'checking' | 'authenticated' | 'unauthorized'>('checking');
+
+  useEffect(() => {
+    api.get('/api/auth/me')
+      .then(() => setStatus('authenticated'))
+      .catch(() => setStatus('unauthorized'));
+  }, []);
+
+  if (status === 'checking') return <PageLoader />;
+  if (status === 'unauthorized') return <Navigate to="/login" replace />;
   return <Outlet />;
 }
 
 function GuestGuard() {
-  const token = localStorage.getItem('clinic_token');
-  if (token) return <Navigate to="/tenants" replace />;
+  const [status, setStatus] = useState<'checking' | 'authenticated' | 'unauthorized'>('checking');
+
+  useEffect(() => {
+    api.get('/api/auth/me')
+      .then(() => setStatus('authenticated'))
+      .catch(() => setStatus('unauthorized'));
+  }, []);
+
+  if (status === 'checking') return <PageLoader />;
+  if (status === 'authenticated') return <Navigate to="/tenants" replace />;
   return <Outlet />;
 }
 

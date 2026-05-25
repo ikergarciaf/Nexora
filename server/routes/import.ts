@@ -20,19 +20,32 @@ importRouter.post('/patients', async (req, res) => {
     const skipped = patients.length - valid.length;
     const errors: string[] = [];
     if (skipped > 0) errors.push(`${skipped} pacientes sin nombre omitidos`);
-
-    const result = await prisma.patient.createMany({
-      data: valid.map(p => ({
+    const mapData = valid.map(p => {
+      let tags = ['imported'] as any;
+      if (p.tags) {
+        if (typeof p.tags === 'string') {
+          try {
+            tags = JSON.parse(p.tags);
+            if (!Array.isArray(tags)) tags = ['imported'];
+          } catch {
+            tags = ['imported'];
+          }
+        } else if (Array.isArray(p.tags)) {
+          tags = p.tags;
+        }
+      }
+      return {
         tenantId,
         fullName: p.fullName,
         email: p.email || null,
         phone: p.phone || null,
         dob: p.dob ? new Date(p.dob) : null,
         medicalHistoryNotes: p.notes || null,
-        tags: p.tags ? (typeof p.tags === 'string' ? JSON.parse(p.tags) : p.tags) : ['imported'],
-      })),
-      skipDuplicates: true,
+        tags,
+      };
     });
+
+    const result = await prisma.patient.createMany({ data: mapData, skipDuplicates: true });
 
     logger.info({ tenantId, created: result.count, skipped }, 'CSV import completed');
 

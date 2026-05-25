@@ -49,9 +49,23 @@ export function setRefreshTokenCookie(res: Response, refreshToken: string): void
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
-    path: '/api/auth/refresh',
+    path: '/api/auth',
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
+}
+
+export function setAccessTokenCookie(res: Response, accessToken: string): void {
+  res.cookie('nexora_access', accessToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    path: '/',
+    maxAge: 15 * 60 * 1000, // 15 minutes
+  });
+}
+
+export function clearAccessTokenCookie(res: Response): void {
+  res.clearCookie('nexora_access', { path: '/' });
 }
 
 export function clearRefreshTokenCookie(res: Response): void {
@@ -59,7 +73,7 @@ export function clearRefreshTokenCookie(res: Response): void {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
-    path: '/api/auth/refresh',
+    path: '/api/auth',
   });
 }
 
@@ -90,13 +104,18 @@ export const csrfProtection = (req: Request, res: Response, next: NextFunction):
 
 export const requireAuth = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
+    let token: string | undefined;
     const authHeader = req.headers.authorization;
-    if (!authHeader?.startsWith('Bearer ')) {
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      token = authHeader.split(' ')[1];
+    } else if (req.cookies && req.cookies['nexora_access']) {
+      token = req.cookies['nexora_access'];
+    }
+
+    if (!token) {
       res.status(401).json({ error: 'Authentication required' });
       return;
     }
-
-    const token = authHeader.split(' ')[1];
 
     const decoded = jwt.verify(token, getJwtSecret()) as { id: string; isSuperAdmin: boolean };
 

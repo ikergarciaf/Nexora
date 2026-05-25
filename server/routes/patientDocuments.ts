@@ -116,8 +116,14 @@ documentRouter.delete('/:docId', async (req, res) => {
       return res.status(404).json({ error: 'Document not found' });
     }
 
-    const absolutePath = path.resolve(__dirname, '..', '..', 'public', doc.filePath.replace(/^\//, ''));
-    await unlink(absolutePath).catch(() => {});
+    const filename = path.basename(doc.filePath);
+    const uploadDir = path.resolve(__dirname, '..', '..', 'public', 'uploads', 'documents');
+    const absolutePath = path.join(uploadDir, filename);
+    if (absolutePath.startsWith(uploadDir)) {
+      await unlink(absolutePath).catch(() => {});
+    } else {
+      logger.warn({ tenantId, docId, filePath: doc.filePath }, 'Attempt to delete file outside uploads dir');
+    }
 
     await prisma.patientDocument.delete({
       where: { id: docId },

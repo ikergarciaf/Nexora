@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import prisma from '../db.ts';
-import { requireAuth, getTenantId } from '../middlewares/auth.ts';
+import { requireAuth, getTenantId, validateUuidParam } from '../middlewares/auth.ts';
 import logger from '../services/logger.ts';
-import { sendEmail } from '../services/emailService.ts';
+import { sendEmail, escapeHtml } from '../services/emailService.ts';
 import { validate, appointmentSchema, appointmentUpdateSchema } from '../validation.ts';
 
 export const appointmentRouter = Router();
@@ -63,6 +63,11 @@ appointmentRouter.post('/', validate(appointmentSchema), async (req, res) => {
     }
 
     const { patientId, doctorId, roomId, startTime, durationMinutes } = req.body;
+    const patient = await prisma.patient.findUnique({ where: { id: patientId }, select: { tenantId: true } });
+    if (!patient || patient.tenantId !== tenantId) {
+      return res.status(400).json({ error: 'El paciente no pertenece a esta clínica' });
+    }
+
     const start = new Date(startTime);
     const end = new Date(start.getTime() + (durationMinutes || 30) * 60000);
 
@@ -118,7 +123,7 @@ appointmentRouter.post('/', validate(appointmentSchema), async (req, res) => {
         to: result.patient.email,
         subject: 'Cita confirmada — Nexora',
         text: `Hola ${result.patient.fullName},\n\nTu cita ha sido confirmada para el ${start.toLocaleDateString('es-ES')} a las ${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}.\n\n— Nexora`,
-        html: `<p>Hola <strong>${result.patient.fullName}</strong>,</p><p>Tu cita ha sido confirmada para el <strong>${start.toLocaleDateString('es-ES')}</strong> a las <strong>${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</strong>.</p><p>— Nexora</p>`,
+        html: `<p>Hola <strong>${escapeHtml(result.patient.fullName)}</strong>,</p><p>Tu cita ha sido confirmada para el <strong>${start.toLocaleDateString('es-ES')}</strong> a las <strong>${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</strong>.</p><p>— Nexora</p>`,
       }).catch(err => logger.error({ error: err }, 'Failed to send confirmation email'));
     }
 
@@ -129,7 +134,7 @@ appointmentRouter.post('/', validate(appointmentSchema), async (req, res) => {
   }
 });
 
-appointmentRouter.put('/:id', validate(appointmentUpdateSchema), async (req, res) => {
+appointmentRouter.put('/:id', validateUuidParam('id'), validate(appointmentUpdateSchema), async (req, res) => {
   try {
     let tenantId: string;
     try { tenantId = getTenantId(req); } catch {
@@ -150,6 +155,13 @@ appointmentRouter.put('/:id', validate(appointmentUpdateSchema), async (req, res
       dataToUpdate.endTime = new Date(start.getTime() + (durationMinutes || 30) * 60000);
     }
 
+    if (patientId) {
+      const patient = await prisma.patient.findUnique({ where: { id: patientId }, select: { tenantId: true } });
+      if (!patient || patient.tenantId !== tenantId) {
+        return res.status(400).json({ error: 'El paciente no pertenece a esta clínica' });
+      }
+    }
+
     const updated = await prisma.appointment.update({
       where: { id_tenantId: { id, tenantId } },
       data: dataToUpdate,
@@ -166,7 +178,7 @@ appointmentRouter.put('/:id', validate(appointmentUpdateSchema), async (req, res
   }
 });
 
-appointmentRouter.delete('/:id', async (req, res) => {
+appointmentRouter.delete('/:id', validateUuidParam('id'), async (req, res) => {
   try {
     let tenantId: string;
     try { tenantId = getTenantId(req); } catch {

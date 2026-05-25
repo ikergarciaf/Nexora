@@ -43,9 +43,6 @@ export function useDashboardData() {
     setIsLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('clinic_token');
-      if (!token) { setIsLoading(false); return; }
-
       const [patientsRes, appointmentsRes, statsRes, configRes] = await Promise.all([
         api.get<Patient[] | { data: Patient[] }>('/api/patients'),
         api.get<Appointment[] | { data: Appointment[] }>('/api/appointments?limit=50'),

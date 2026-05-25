@@ -238,7 +238,7 @@ webhookRouter.post('/stripe', raw({ type: 'application/json' }), async (req, res
           logger.info({ tenantId: trialTenantId }, 'Trial will end soon');
           const tenant = await prisma.tenant.findUnique({ where: { id: trialTenantId }, select: { name: true, contactEmail: true } });
           if (tenant?.contactEmail) {
-            const { sendEmail } = await import('../services/emailService.ts');
+            const { sendEmail, escapeHtml } = await import('../services/emailService.ts');
             sendEmail({
               to: tenant.contactEmail,
               subject: 'Tu prueba gratuita de Nexora está terminando',

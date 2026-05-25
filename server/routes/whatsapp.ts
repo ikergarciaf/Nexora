@@ -93,7 +93,15 @@ router.post('/book-from-chat', requireAuth, async (req, res) => {
     });
     if (!membership) return res.status(403).json({ error: 'No tienes acceso a esta clínica' });
 
+    const patient = await prisma.patient.findUnique({ where: { id: patientId }, select: { tenantId: true } });
+    if (!patient || patient.tenantId !== clinicId) {
+      return res.status(400).json({ error: 'El paciente no pertenece a esta clínica' });
+    }
+
     const requestedDate = new Date(date);
+    if (Number.isNaN(requestedDate.getTime())) {
+      return res.status(400).json({ error: 'Fecha inválida' });
+    }
     const endTime = new Date(requestedDate.getTime() + 30 * 60000);
 
     const conflict = await prisma.appointment.findFirst({
