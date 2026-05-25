@@ -49,7 +49,12 @@ function validateEnvironment(): void {
   }
 
   if (!process.env.DATABASE_URL_DIRECT) {
-    warnings.push('DATABASE_URL_DIRECT not set — run prisma db push manually to sync schema');
+    process.env.DATABASE_URL_DIRECT = process.env.DATABASE_URL;
+    if (process.env.DATABASE_URL?.includes('pgbouncer')) {
+      warnings.push('DATABASE_URL has ?pgbouncer=true but DATABASE_URL_DIRECT is not set. Set DATABASE_URL_DIRECT to the direct (non-pooled) connection URL for Prisma migrations.');
+    } else {
+      warnings.push('DATABASE_URL_DIRECT not set — auto-derived from DATABASE_URL. For Supabase, set DATABASE_URL_DIRECT to the direct connection (port 5432) and DATABASE_URL with ?pgbouncer=true (port 6543)');
+    }
   }
 
   if (isProd) {
@@ -132,6 +137,13 @@ async function startServer() {
 
   app.use(compression());
 
+  app.use((req, res, next) => {
+    res.setTimeout(30_000, () => {
+      res.status(503).json({ error: 'Request timeout' });
+    });
+    next();
+  });
+
   app.use(cookieParser());
 
   const rawCors = process.env.CORS_ORIGIN;
@@ -173,10 +185,6 @@ async function startServer() {
     const status = dbOk ? 'ok' : 'degraded';
     const statusCode = dbOk ? 200 : 503;
     const memory = process.memoryUsage();
-    const tenantCount = await prisma.tenant.count().catch(() => null);
-    const userCount = await prisma.user.count().catch(() => null);
-    const appointmentCount = await prisma.appointment.count().catch(() => null);
-    const patientCount = await prisma.patient.count().catch(() => null);
     res.status(statusCode).json({
       status,
       version: '1.0.0',
@@ -187,12 +195,6 @@ async function startServer() {
         rss: Math.round(memory.rss / 1024 / 1024) + 'MB',
         heapTotal: Math.round(memory.heapTotal / 1024 / 1024) + 'MB',
         heapUsed: Math.round(memory.heapUsed / 1024 / 1024) + 'MB',
-      },
-      stats: {
-        tenants: tenantCount,
-        users: userCount,
-        appointments: appointmentCount,
-        patients: patientCount,
       },
       errors: {
         total: errorStats.total,
@@ -224,10 +226,22 @@ async function startServer() {
   };
   setInterval(() => {
     const now = Date.now();
-    for (const [key, entry] of userRateLimitStore) {
-      if (entry.resetAt < now) userRateLimitStore.delete(key);
+    if (userRateLimitStore.size > 10_000) {
+      for (const [key, entry] of userRateLimitStore) {
+        if (entry.resetAt < now) userRateLimitStore.delete(key);
+      }
+      if (userRateLimitStore.size > 10_000) {
+        const entries = [...userRateLimitStore.entries()]
+          .sort((a, b) => a[1].resetAt - b[1].resetAt);
+        const toDelete = entries.slice(0, Math.floor(entries.length * 0.2));
+        for (const [key] of toDelete) userRateLimitStore.delete(key);
+      }
+    } else {
+      for (const [key, entry] of userRateLimitStore) {
+        if (entry.resetAt < now) userRateLimitStore.delete(key);
+      }
     }
-  }, 5 * 60 * 1000).unref();
+  }, 60_000).unref();
 
   const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,

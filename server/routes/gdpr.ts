@@ -41,20 +41,20 @@ gdprRouter.post('/export', async (req, res) => {
 
   const tenantIds = memberships.map(m => m.tenantId);
 
-  const patients = await prisma.patient.findMany({
-    where: { createdById: userId, tenantId: { in: tenantIds } },
-    select: { id: true, fullName: true, email: true, phone: true, createdAt: true, tenantId: true },
-  });
-
-  const appointments = await prisma.appointment.findMany({
-    where: { doctorId: userId, tenantId: { in: tenantIds } },
-    select: { id: true, startTime: true, endTime: true, status: true, type: true, tenantId: true },
-  });
-
-  const invoices = await prisma.invoice.findMany({
-    where: { createdById: userId, tenantId: { in: tenantIds } },
-    select: { id: true, number: true, amount: true, status: true, issuedDate: true, tenantId: true },
-  });
+  const [patients, appointments, invoices] = await Promise.all([
+    prisma.patient.findMany({
+      where: { createdById: userId, tenantId: { in: tenantIds } },
+      select: { id: true, fullName: true, email: true, phone: true, createdAt: true, tenantId: true },
+    }),
+    prisma.appointment.findMany({
+      where: { doctorId: userId, tenantId: { in: tenantIds } },
+      select: { id: true, startTime: true, endTime: true, status: true, type: true, tenantId: true },
+    }),
+    prisma.invoice.findMany({
+      where: { createdById: userId, tenantId: { in: tenantIds } },
+      select: { id: true, number: true, amount: true, status: true, issuedDate: true, tenantId: true },
+    }),
+  ]);
 
   const allData = {
     exportedAt: new Date().toISOString(),
@@ -97,35 +97,49 @@ gdprRouter.post('/delete', async (req, res) => {
       .filter(m => m.role === 'OWNER')
       .map(m => m.tenantId);
 
-    for (const tenantId of ownedTenantIds) {
-      const otherOwners = await tx.tenantUser.count({
-        where: { tenantId, role: 'OWNER', userId: { not: userId } },
-      });
+    const otherOwnerCounts = await tx.tenantUser.groupBy({
+      by: ['tenantId'],
+      where: { tenantId: { in: ownedTenantIds }, role: 'OWNER', userId: { not: userId } },
+      _count: { tenantId: true },
+    });
 
-      if (otherOwners === 0) {
-        const tenantPatients = await tx.patient.findMany({
-          where: { tenantId },
-          select: { id: true, fullName: true },
-        });
-        const allPatientIds = tenantPatients.map(p => p.id);
+    const deletableTenantIds = new Set(
+      otherOwnerCounts.filter(g => g._count.tenantId === 0).map(g => g.tenantId),
+    );
 
-        await tx.campaignRecipient.deleteMany({ where: { campaign: { tenantId } } });
-        await tx.campaign.deleteMany({ where: { tenantId } });
-        await tx.inventoryItem.deleteMany({ where: { tenantId } });
-        await tx.pushSubscription.deleteMany({ where: { tenantId } });
-        await tx.patientDocument.deleteMany({ where: { patientId: { in: allPatientIds }, tenantId } });
-        await tx.consent.deleteMany({ where: { patientId: { in: allPatientIds }, tenantId } });
-        await tx.appointment.deleteMany({ where: { patientId: { in: allPatientIds }, tenantId } });
-        await tx.invoice.deleteMany({ where: { patientId: { in: allPatientIds }, tenantId } });
-        await tx.patient.deleteMany({ where: { tenantId } });
-        await tx.shift.deleteMany({ where: { tenantId } });
-        await tx.room.deleteMany({ where: { tenantId } });
-        await tx.treatment.deleteMany({ where: { tenantId } });
-        await tx.tenantUser.deleteMany({ where: { tenantId } });
-        await tx.tenant.delete({ where: { id: tenantId } });
+    const tenantPatients = await tx.patient.findMany({
+      where: { tenantId: { in: [...deletableTenantIds] } },
+      select: { id: true, tenantId: true },
+    });
 
-        logger.info({ tenantId }, 'Tenant fully deleted (no remaining owners)');
-      }
+    const patientIdsByTenant = new Map<string, string[]>();
+    for (const p of tenantPatients) {
+      const list = patientIdsByTenant.get(p.tenantId) || [];
+      list.push(p.id);
+      patientIdsByTenant.set(p.tenantId, list);
+    }
+
+    for (const tenantId of deletableTenantIds) {
+      const allPatientIds = patientIdsByTenant.get(tenantId) || [];
+
+      await Promise.all([
+        tx.campaignRecipient.deleteMany({ where: { campaign: { tenantId } } }),
+        tx.campaign.deleteMany({ where: { tenantId } }),
+        tx.inventoryItem.deleteMany({ where: { tenantId } }),
+        tx.pushSubscription.deleteMany({ where: { tenantId } }),
+        tx.patientDocument.deleteMany({ where: { patientId: { in: allPatientIds }, tenantId } }),
+        tx.consent.deleteMany({ where: { patientId: { in: allPatientIds }, tenantId } }),
+        tx.appointment.deleteMany({ where: { patientId: { in: allPatientIds }, tenantId } }),
+        tx.invoice.deleteMany({ where: { patientId: { in: allPatientIds }, tenantId } }),
+        tx.patient.deleteMany({ where: { tenantId } }),
+        tx.shift.deleteMany({ where: { tenantId } }),
+        tx.room.deleteMany({ where: { tenantId } }),
+        tx.treatment.deleteMany({ where: { tenantId } }),
+        tx.tenantUser.deleteMany({ where: { tenantId } }),
+      ]);
+      await tx.tenant.delete({ where: { id: tenantId } });
+
+      logger.info({ tenantId }, 'Tenant fully deleted (no remaining owners)');
     }
 
     const remainingTenantIds = memberships

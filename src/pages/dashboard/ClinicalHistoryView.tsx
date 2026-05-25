@@ -1,17 +1,18 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { ArrowRight, CheckCircle2, User, Calendar, Wallet, FileText, Plus, Trash2, Loader2, Mail, Phone } from 'lucide-react';
 import { useDashboardData, fetchPatientRecordApi, savePatientRecordApi, fetchPatientDocumentsApi, uploadPatientDocumentApi, deletePatientDocumentApi } from '../../hooks/useDashboardData';
 import type { PatientDocument } from '../../hooks/useDashboardData';
-import { Odontogram } from '../../components/specialties/Odontogram';
-import { PainMap } from '../../components/specialties/PainMap';
-import { NutritionPlan } from '../../components/specialties/NutritionPlan';
-import { SessionDiary } from '../../components/specialties/SessionDiary';
-import { AestheticGal } from '../../components/specialties/AestheticGal';
-import { QuotesManager } from '../../components/specialties/QuotesManager';
-import { WeightEvolution } from '../../components/specialties/WeightEvolution';
-import { PsychometricTests } from '../../components/specialties/PsychometricTests';
-import { VialStock } from '../../components/specialties/VialStock';
 import type { DashboardViewProps } from './types';
+
+const Odontogram = lazy(() => import('../../components/specialties/Odontogram').then(m => ({ default: m.Odontogram })));
+const PainMap = lazy(() => import('../../components/specialties/PainMap').then(m => ({ default: m.PainMap })));
+const NutritionPlan = lazy(() => import('../../components/specialties/NutritionPlan').then(m => ({ default: m.NutritionPlan })));
+const SessionDiary = lazy(() => import('../../components/specialties/SessionDiary').then(m => ({ default: m.SessionDiary })));
+const AestheticGal = lazy(() => import('../../components/specialties/AestheticGal').then(m => ({ default: m.AestheticGal })));
+const QuotesManager = lazy(() => import('../../components/specialties/QuotesManager').then(m => ({ default: m.QuotesManager })));
+const WeightEvolution = lazy(() => import('../../components/specialties/WeightEvolution').then(m => ({ default: m.WeightEvolution })));
+const PsychometricTests = lazy(() => import('../../components/specialties/PsychometricTests').then(m => ({ default: m.PsychometricTests })));
+const VialStock = lazy(() => import('../../components/specialties/VialStock').then(m => ({ default: m.VialStock })));
 
 interface ClinicalHistoryViewProps extends DashboardViewProps {
   clinicConfig: any;
@@ -128,26 +129,32 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack, 
   };
 
   function renderSpecialtyComponent() {
+    const wrap = (node: React.ReactNode) => (
+      <Suspense fallback={<div className={`p-12 text-center ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}><Loader2 className="w-5 h-5 mx-auto animate-spin" /></div>}>
+        {node}
+      </Suspense>
+    );
+
     if (isSpecialtySubView) {
       switch (activeView) {
         case 'odontograma':
-          return <Odontogram isDarkMode={isDarkMode} value={patientRecord.odontogram} onChange={(v) => setPatientRecord({...patientRecord, odontogram: v})} />;
+          return wrap(<Odontogram isDarkMode={isDarkMode} value={patientRecord.odontogram} onChange={(v) => setPatientRecord({...patientRecord, odontogram: v})} />);
         case 'dietas':
-          return <NutritionPlan isDarkMode={isDarkMode} value={patientRecord.nutritionPlan} onChange={(v) => setPatientRecord({...patientRecord, nutritionPlan: v})} />;
+          return wrap(<NutritionPlan isDarkMode={isDarkMode} value={patientRecord.nutritionPlan} onChange={(v) => setPatientRecord({...patientRecord, nutritionPlan: v})} />);
         case 'mapa_dolor':
-          return <PainMap isDarkMode={isDarkMode} value={patientRecord.painPoints} onChange={(v) => setPatientRecord({...patientRecord, painPoints: v})} />;
+          return wrap(<PainMap isDarkMode={isDarkMode} value={patientRecord.painPoints} onChange={(v) => setPatientRecord({...patientRecord, painPoints: v})} />);
         case 'sesiones':
-          return <SessionDiary isDarkMode={isDarkMode} value={patientRecord.psychSessions} onChange={(v) => setPatientRecord({...patientRecord, psychSessions: v})} />;
+          return wrap(<SessionDiary isDarkMode={isDarkMode} value={patientRecord.psychSessions} onChange={(v) => setPatientRecord({...patientRecord, psychSessions: v})} />);
         case 'galeria':
-          return <AestheticGal isDarkMode={isDarkMode} value={patientRecord.aestheticPhotos} onChange={(v) => setPatientRecord({...patientRecord, aestheticPhotos: v})} />;
+          return wrap(<AestheticGal isDarkMode={isDarkMode} value={patientRecord.aestheticPhotos} onChange={(v) => setPatientRecord({...patientRecord, aestheticPhotos: v})} />);
         case 'presupuestos':
-          return <QuotesManager isDarkMode={isDarkMode} value={patientRecord.quotes} onChange={(v) => setPatientRecord({...patientRecord, quotes: v})} />;
+          return wrap(<QuotesManager isDarkMode={isDarkMode} value={patientRecord.quotes} onChange={(v) => setPatientRecord({...patientRecord, quotes: v})} />);
         case 'evolucion':
-          return <WeightEvolution isDarkMode={isDarkMode} value={patientRecord.weightLogs} onChange={(v) => setPatientRecord({...patientRecord, weightLogs: v})} />;
+          return wrap(<WeightEvolution isDarkMode={isDarkMode} value={patientRecord.weightLogs} onChange={(v) => setPatientRecord({...patientRecord, weightLogs: v})} />);
         case 'test':
-          return <PsychometricTests isDarkMode={isDarkMode} value={patientRecord.tests} onChange={(v) => setPatientRecord({...patientRecord, tests: v})} />;
+          return wrap(<PsychometricTests isDarkMode={isDarkMode} value={patientRecord.tests} onChange={(v) => setPatientRecord({...patientRecord, tests: v})} />);
         case 'stock_estetica':
-          return <VialStock isDarkMode={isDarkMode} value={patientRecord.vials} onChange={(v) => setPatientRecord({...patientRecord, vials: v})} />;
+          return wrap(<VialStock isDarkMode={isDarkMode} value={patientRecord.vials} onChange={(v) => setPatientRecord({...patientRecord, vials: v})} />);
         default:
           return (
             <div className={`p-12 text-center flex flex-col items-center gap-4 ${isDarkMode ? 'bg-[#0f172a]' : 'bg-gray-50'}`}>
@@ -164,7 +171,7 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack, 
     }
 
     if (activeRecordTab === 'nutrition') {
-      return (
+      return wrap(
         <NutritionPlan
           isDarkMode={isDarkMode}
           value={patientRecord.nutritionPlan}
@@ -175,7 +182,7 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack, 
 
     switch (clinicConfig.specialty) {
       case 'Odontología':
-        return (
+        return wrap(
           <Odontogram
             isDarkMode={isDarkMode}
             value={patientRecord.odontogram}
@@ -183,7 +190,7 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack, 
           />
         );
       case 'Fisioterapia':
-        return (
+        return wrap(
           <PainMap
             isDarkMode={isDarkMode}
             value={patientRecord.painPoints}
@@ -191,7 +198,7 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack, 
           />
         );
       case 'Nutrición':
-        return (
+        return wrap(
           <NutritionPlan
             isDarkMode={isDarkMode}
             value={patientRecord.nutritionPlan}
@@ -199,7 +206,7 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack, 
           />
         );
       case 'Psicología':
-        return (
+        return wrap(
           <SessionDiary
             isDarkMode={isDarkMode}
             value={patientRecord.psychSessions}
@@ -207,7 +214,7 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack, 
           />
         );
       case 'Estética':
-        return (
+        return wrap(
           <AestheticGal
             isDarkMode={isDarkMode}
             value={patientRecord.aestheticPhotos}

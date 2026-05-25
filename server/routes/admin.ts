@@ -16,19 +16,19 @@ adminRouter.use(async (req, res, next) => {
 
 adminRouter.get('/stats', async (_req, res) => {
   try {
-    const [tenantCount, userCount, activeSubscriptions, trials] = await Promise.all([
+    const lastMonth = new Date();
+    lastMonth.setMonth(lastMonth.getMonth() - 1);
+
+    const [tenantCount, userCount, activeSubscriptions, trials, monthlyRevenue] = await Promise.all([
       prisma.tenant.count(),
       prisma.user.count(),
       prisma.tenant.count({ where: { subscriptionStatus: 'active' } }),
       prisma.tenant.count({ where: { subscriptionStatus: 'trialing' } }),
+      prisma.invoice.aggregate({
+        _sum: { amount: true },
+        where: { status: 'PAID', issuedDate: { gte: lastMonth } },
+      }),
     ]);
-
-    const lastMonth = new Date();
-    lastMonth.setMonth(lastMonth.getMonth() - 1);
-    const monthlyRevenue = await prisma.invoice.aggregate({
-      _sum: { amount: true },
-      where: { status: 'PAID', issuedDate: { gte: lastMonth } },
-    });
 
     res.json({
       tenantCount,
@@ -128,7 +128,7 @@ adminRouter.get('/users', async (req, res) => {
 adminRouter.put('/users/:id/toggle-active', async (req, res) => {
   try {
     const { id } = req.params;
-    const user = await prisma.user.findUnique({ where: { id } });
+    const user = await prisma.user.findUnique({ where: { id }, select: { isActive: true } });
     if (!user) return res.status(404).json({ error: 'Usuario no encontrado' });
 
     const updated = await prisma.user.update({
@@ -162,18 +162,19 @@ adminRouter.put('/tenants/:id/plan', async (req, res) => {
 });
 adminRouter.get('/recent-activity', async (_req, res) => {
   try {
-    const recentTenants = await prisma.tenant.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: 5,
-      select: { id: true, name: true, specialty: true, createdAt: true, subscriptionPlan: true },
-    });
-
-    const recentInvoices = await prisma.invoice.findMany({
-      where: { status: 'PAID' },
-      orderBy: { paidAt: 'desc' },
-      take: 5,
-      include: { tenant: { select: { name: true } }, patient: { select: { fullName: true } } },
-    });
+    const [recentTenants, recentInvoices] = await Promise.all([
+      prisma.tenant.findMany({
+        orderBy: { createdAt: 'desc' },
+        take: 5,
+        select: { id: true, name: true, specialty: true, createdAt: true, subscriptionPlan: true },
+      }),
+      prisma.invoice.findMany({
+        where: { status: 'PAID' },
+        orderBy: { paidAt: 'desc' },
+        take: 5,
+        include: { tenant: { select: { name: true } }, patient: { select: { fullName: true } } },
+      }),
+    ]);
 
     res.json({ recentTenants, recentInvoices });
   } catch (error) {

@@ -237,23 +237,19 @@ publicRouter.get('/:slug/portal/:patientId', portalLimiter, async (req, res) => 
     });
     if (!patient) return res.status(404).json({ error: 'Paciente no encontrado' });
 
-    const upcomingAppointments = await prisma.appointment.findMany({
-      where: {
-        patientId,
-        tenantId: tenant.id,
-        startTime: { gte: new Date() },
-        status: { not: 'CANCELLED' },
-      },
-      orderBy: { startTime: 'asc' },
-      select: { id: true, startTime: true, endTime: true, status: true, type: true },
-    });
-
-    const pastAppointments = await prisma.appointment.findMany({
-      where: { patientId, tenantId: tenant.id, startTime: { lt: new Date() } },
-      orderBy: { startTime: 'desc' },
-      take: 10,
-      select: { id: true, startTime: true, endTime: true, status: true, type: true },
-    });
+    const [upcomingAppointments, pastAppointments] = await Promise.all([
+      prisma.appointment.findMany({
+        where: { patientId, tenantId: tenant.id, startTime: { gte: new Date() }, status: { not: 'CANCELLED' } },
+        orderBy: { startTime: 'asc' },
+        select: { id: true, startTime: true, endTime: true, status: true, type: true },
+      }),
+      prisma.appointment.findMany({
+        where: { patientId, tenantId: tenant.id, startTime: { lt: new Date() } },
+        orderBy: { startTime: 'desc' },
+        take: 10,
+        select: { id: true, startTime: true, endTime: true, status: true, type: true },
+      }),
+    ]);
 
     res.json({ clinicName: tenant.name, patient, upcomingAppointments, pastAppointments });
   } catch (error) {

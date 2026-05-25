@@ -26,6 +26,16 @@ function setCache(key: string, data: Record<string, unknown>) {
   }
 }
 
+export function clearStatsCache(tenantId?: string): void {
+  if (tenantId) {
+    for (const key of statsCache.keys()) {
+      if (key.startsWith(tenantId + '_')) statsCache.delete(key);
+    }
+  } else {
+    statsCache.clear();
+  }
+}
+
 dashboardRouter.get('/stats', async (req, res) => {
   try {
     let tenantId: string;

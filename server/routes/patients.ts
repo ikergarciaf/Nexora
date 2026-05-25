@@ -3,6 +3,7 @@ import prisma from '../db.ts';
 import { requireAuth, requireRole, getTenantId, validateUuidParam } from '../middlewares/auth.ts';
 import logger from '../services/logger.ts';
 import { validate, patientSchema, patientUpdateSchema } from '../validation.ts';
+import { clearStatsCache } from './dashboard.ts';
 
 export const patientRouter = Router();
 
@@ -62,6 +63,7 @@ patientRouter.post('/', validate(patientSchema), async (req, res) => {
       },
     });
 
+    clearStatsCache(tenantId);
     res.status(201).json(newPatient);
   } catch (error) {
     logger.error({ error }, 'Failed to create patient');
@@ -86,6 +88,7 @@ patientRouter.put('/:id', validateUuidParam('id'), requireRole(['OWNER', 'STAFF'
         ...(nutritionalPlan !== undefined && { nutritionalPlan }),
       },
     });
+    clearStatsCache(tenantId);
     res.json(updated);
   } catch (error) {
     const prismaError = error as { code?: string };
@@ -101,6 +104,7 @@ patientRouter.delete('/:id', validateUuidParam('id'), requireRole(['ADMIN', 'OWN
     try { tenantId = getTenantId(req); } catch { return res.status(400).json({ error: 'No tenant context' }); }
     const { id } = req.params;
     await prisma.patient.delete({ where: { id_tenantId: { id, tenantId } } });
+    clearStatsCache(tenantId);
     res.json({ success: true });
   } catch (error) {
     const prismaError = error as { code?: string };

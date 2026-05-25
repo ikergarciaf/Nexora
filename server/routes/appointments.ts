@@ -5,6 +5,7 @@ import { requireAuth, getTenantId, validateUuidParam } from '../middlewares/auth
 import logger from '../services/logger.ts';
 import { sendEmail, escapeHtml } from '../services/emailService.ts';
 import { validate, appointmentSchema, appointmentUpdateSchema } from '../validation.ts';
+import { clearStatsCache } from './dashboard.ts';
 
 export const appointmentRouter = Router();
 
@@ -127,6 +128,7 @@ appointmentRouter.post('/', validate(appointmentSchema), async (req, res) => {
       }).catch(err => logger.error({ error: err }, 'Failed to send confirmation email'));
     }
 
+    clearStatsCache(tenantId);
     res.status(201).json(result);
   } catch (error) {
     logger.error({ error }, 'Failed to create appointment');
@@ -167,6 +169,7 @@ appointmentRouter.put('/:id', validateUuidParam('id'), validate(appointmentUpdat
       data: dataToUpdate,
     });
 
+    clearStatsCache(tenantId);
     res.json(updated);
   } catch (error) {
     const prismaError = error as { code?: string };
@@ -189,6 +192,7 @@ appointmentRouter.delete('/:id', validateUuidParam('id'), async (req, res) => {
     await prisma.appointment.delete({
       where: { id_tenantId: { id, tenantId } },
     });
+    clearStatsCache(tenantId);
     res.json({ success: true });
   } catch (error) {
     const prismaError = error as { code?: string };

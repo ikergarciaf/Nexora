@@ -75,6 +75,7 @@ invoiceRouter.post('/', async (req, res) => {
       },
     });
 
+    clearInvoiceStatsCache(tenantId);
     res.status(201).json({ ...invoice, amount: invoice.amount / 100 });
   } catch (error) {
     logger.error({ error }, 'Failed to create invoice');
@@ -109,6 +110,7 @@ invoiceRouter.put('/:id/status', async (req, res) => {
       });
     }
 
+    clearInvoiceStatsCache(getTenantId(req));
     res.json(updated);
   } catch (error) {
     logger.error({ error }, 'Failed to update invoice status');
@@ -123,6 +125,14 @@ function cleanupInvoiceCache(): void {
   const now = Date.now();
   for (const [k, v] of invoiceStatsCache) {
     if (v.expiry < now) invoiceStatsCache.delete(k);
+  }
+}
+
+export function clearInvoiceStatsCache(tenantId?: string): void {
+  if (tenantId) {
+    invoiceStatsCache.delete(tenantId);
+  } else {
+    invoiceStatsCache.clear();
   }
 }
 
