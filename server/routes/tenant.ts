@@ -104,4 +104,25 @@ router.post('/config', validate(tenantConfigSchema), async (req, res) => {
   }
 });
 
+router.delete('/:id', async (req, res) => {
+  try {
+    if (!req.user?.isSuperAdmin) {
+      return res.status(403).json({ error: 'Solo administradores pueden eliminar entornos' });
+    }
+
+    const { id } = req.params;
+
+    const tenant = await prisma.tenant.findUnique({ where: { id } });
+    if (!tenant) return res.status(404).json({ error: 'Entorno no encontrado' });
+
+    await prisma.tenant.delete({ where: { id } });
+
+    logger.info({ tenantId: id, tenantName: tenant.name }, 'Tenant deleted');
+    res.json({ success: true });
+  } catch (err) {
+    logger.error({ error: err }, 'Failed to delete tenant');
+    res.status(500).json({ error: 'Error al eliminar el entorno' });
+  }
+});
+
 export const tenantRouter = router;

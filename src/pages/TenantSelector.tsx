@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, LogOut, ShieldCheck, ChevronDown } from 'lucide-react';
+import { Building2, LogOut, ShieldCheck, ChevronDown, Trash2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { NexoraLogo } from '../components/NexoraLogo';
 import { api, clearTokens, getToken } from '../services/httpClient';
@@ -23,6 +23,8 @@ export default function TenantSelector() {
   const [user, setUser] = useState<UserInfo | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterSpecialty, setFilterSpecialty] = useState<string | null>(null);
+  const [tenantToDelete, setTenantToDelete] = useState<TenantInfo | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const token = getToken();
@@ -47,6 +49,21 @@ export default function TenantSelector() {
     localStorage.setItem('active_tenant_id', tenantId);
     localStorage.setItem('clinic-name', name);
     navigate('/dashboard');
+  };
+
+  const handleDeleteTenant = async () => {
+    if (!tenantToDelete) return;
+    try {
+      setDeleting(true);
+      await api.delete(`/api/tenant/${tenantToDelete.id}`);
+      setTenants(prev => prev.filter(t => t.id !== tenantToDelete.id));
+      setTenantToDelete(null);
+    } catch {
+      // stay on the same page, just close modal
+      setTenantToDelete(null);
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const logout = async () => {
@@ -159,28 +176,38 @@ export default function TenantSelector() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {group.tenants.map(tenant => (
-                    <button
-                      key={tenant.id}
-                      onClick={() => handleSelect(tenant.id, tenant.name)}
-                      className="bg-white rounded-lg border border-gray-200 px-5 py-4 text-left hover:border-gray-300 hover:shadow-sm transition-all group"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
-                          <Building2 className="w-4 h-4 text-gray-500" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-sm font-medium text-gray-900 truncate group-hover:text-[#008477] transition-colors">
-                            {tenant.name}
+                    <div key={tenant.id} className="relative group">
+                      <button
+                        onClick={() => handleSelect(tenant.id, tenant.name)}
+                        className="w-full bg-white rounded-lg border border-gray-200 px-5 py-4 text-left hover:border-gray-300 hover:shadow-sm transition-all"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
+                            <Building2 className="w-4 h-4 text-gray-500" />
                           </div>
-                          <div className="text-xs text-gray-400 mt-0.5">
-                            Plan {tenant.subscriptionPlan}
-                            {tenant.trialEndsAt && new Date(tenant.trialEndsAt) > new Date() && (
-                              <span className="ml-2 text-amber-500">· Trial</span>
-                            )}
+                          <div className="min-w-0">
+                            <div className="text-sm font-medium text-gray-900 truncate group-hover:text-[#008477] transition-colors">
+                              {tenant.name}
+                            </div>
+                            <div className="text-xs text-gray-400 mt-0.5">
+                              Plan {tenant.subscriptionPlan}
+                              {tenant.trialEndsAt && new Date(tenant.trialEndsAt) > new Date() && (
+                                <span className="ml-2 text-amber-500">· Trial</span>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </button>
+                      </button>
+                      {tenant.name.includes('Nexora') && (
+                        <button
+                          onClick={() => setTenantToDelete(tenant)}
+                          className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md text-gray-300 hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all"
+                          title="Eliminar este SaaS"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
                   ))}
                 </div>
               </section>
@@ -195,6 +222,37 @@ export default function TenantSelector() {
           </div>
         )}
       </main>
+
+      {tenantToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => !deleting && setTenantToDelete(null)}>
+          <div className="bg-white rounded-xl shadow-xl max-w-sm w-full mx-4 p-6" onClick={e => e.stopPropagation()}>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Eliminar SaaS</h3>
+            <p className="text-sm text-gray-500 mb-6">
+              ¿Estás seguro de que quieres eliminar <strong>{tenantToDelete.name}</strong>? Esta acción no se puede deshacer y eliminará todos los datos asociados.
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setTenantToDelete(null)}
+                disabled={deleting}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleDeleteTenant}
+                disabled={deleting}
+                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center gap-2"
+              >
+                {deleting ? (
+                  <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Eliminando...</>
+                ) : (
+                  'Eliminar'
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

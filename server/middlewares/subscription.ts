@@ -38,11 +38,11 @@ for (const [plan, config] of Object.entries(PLAN_FEATURES)) {
 }
 
 export const requireActiveSubscription = async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
+  if (req.user?.isSuperAdmin) return next();
+
   if (!req.user || !req.user.tenantId) {
     throw new PaymentRequiredError('Autenticación requerida');
   }
-
-  if (req.user.isSuperAdmin) return next();
 
   const isTrialActive = req.user.trialEndsAt && new Date() < new Date(req.user.trialEndsAt);
   const isSubscriptionActive = req.user.subscriptionStatus === 'active';
