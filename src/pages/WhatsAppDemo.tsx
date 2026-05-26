@@ -6,7 +6,8 @@ export default function WhatsAppDemo() {
   const [searchParams] = useSearchParams();
   const slug = searchParams.get('slug') || '';
 
-  const [clinic, setClinic] = useState<any>(null);
+  interface ClinicInfo { name?: string; specialty?: string; logoUrl?: string; }
+  const [clinic, setClinic] = useState<ClinicInfo | null>(null);
   const [messages, setMessages] = useState<{id: string, text: string, isMe: boolean, time: string}[]>([]);
   const [inputText, setInputText] = useState('');
   const [phone, setPhone] = useState('');

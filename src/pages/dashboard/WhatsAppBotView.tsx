@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Phone, Info, Rocket, Check, Loader2 } from 'lucide-react';
 import { apiHeaders } from '../../services/api';
+import type { ClinicConfig } from './types';
 
 interface Props {
   isDarkMode: boolean;
-  clinicConfig: any;
+  clinicConfig: ClinicConfig;
 }
 
 export default function WhatsAppBotView({ isDarkMode, clinicConfig }: Props) {
@@ -24,6 +25,7 @@ export default function WhatsAppBotView({ isDarkMode, clinicConfig }: Props) {
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch {
+      setSaving(false);
     } finally {
       setSaving(false);
     }

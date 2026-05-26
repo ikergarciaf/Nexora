@@ -19,7 +19,7 @@ function authHeaders(token: string, tenantId?: string): Record<string, string> {
 }
 
 async function runTests(): Promise<void> {
-  const baseUrl = 'http://127.0.0.1:3000';
+  const baseUrl = process.env.QA_BASE_URL || 'http://127.0.0.1:3000';
   let jwtToken = '';
   let activeTenantId = '';
   let patientId = '';
@@ -49,7 +49,7 @@ async function runTests(): Promise<void> {
   const userEmail = `qa_${Date.now()}@clinic.com`;
   const userPayload = {
     email: userEmail,
-    password: 'TestPassword123!',
+    password: process.env.QA_PASSWORD || 'TestPassword123!',
     name: 'Dr. QA Tester',
     clinicName: 'QA Dental Care',
   };

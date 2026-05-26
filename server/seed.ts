@@ -1,5 +1,6 @@
 import prisma from './db.ts';
 import bcrypt from 'bcryptjs';
+import logger from './services/logger.ts';
 
 const TENANTS = [
   { name: 'Nexora Fisioterapia', slug: 'nexora-fisioterapia', specialty: 'Fisioterapia' },
@@ -62,7 +63,8 @@ async function main() {
     console.log(`  Created ${t.name}`);
   }
 
-  console.log(`\nLogin: ${email} / ${password}`);
+  console.log(`\nAdmin user ready. Login with credentials from SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD`);
+  logger.info({ email }, 'Seed complete — admin email');
 }
 
 main()

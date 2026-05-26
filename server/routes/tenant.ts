@@ -8,10 +8,25 @@ const router = Router();
 
 router.use(requireAuth);
 
+async function resolveTenantId(req: any): Promise<string | null> {
+  const headerId = req.headers['x-tenant-id'] as string | undefined;
+  const userId = req.user?.id;
+  if (!userId) return headerId || null;
+  if (headerId) {
+    const membership = await prisma.tenantUser.findUnique({
+      where: { userId_tenantId: { userId, tenantId: headerId } },
+      select: { id: true },
+    });
+    if (membership || req.user?.isSuperAdmin) return headerId;
+    return null;
+  }
+  return req.user?.tenantId || null;
+}
+
 router.get('/config', async (req, res) => {
   try {
-    const tenantId = req.user?.tenantId || (req.headers['x-tenant-id'] as string);
-    if (!tenantId) return res.status(401).json({ error: 'Missing tenant id' });
+    const tenantId = await resolveTenantId(req);
+    if (!tenantId) return res.status(401).json({ error: 'Missing or invalid tenant id' });
 
     const tenant = await prisma.tenant.findUnique({
       where: { id: tenantId },
@@ -54,8 +69,8 @@ router.get('/config', async (req, res) => {
 
 router.post('/config', validate(tenantConfigSchema), async (req, res) => {
   try {
-    const tenantId = req.user?.tenantId || (req.headers['x-tenant-id'] as string);
-    if (!tenantId) return res.status(401).json({ error: 'Missing tenant id' });
+    const tenantId = await resolveTenantId(req);
+    if (!tenantId) return res.status(401).json({ error: 'Missing or invalid tenant id' });
 
     const {
       name, slug, address, owner, specialty, description,

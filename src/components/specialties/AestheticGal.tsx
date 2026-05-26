@@ -9,10 +9,14 @@ interface Photo {
   notes?: string;
 }
 
+interface AestheticGalData {
+  photos: Photo[];
+}
+
 interface AestheticGalProps {
   isDarkMode: boolean;
-  value?: any;
-  onChange: (val: any) => void;
+  value?: AestheticGalData;
+  onChange: (val: AestheticGalData) => void;
 }
 
 export function AestheticGal({ isDarkMode, value, onChange }: AestheticGalProps) {

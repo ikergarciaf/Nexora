@@ -20,7 +20,14 @@ vi.mock('../services/logger.ts', () => ({
 
 describe('Billing / Subscription', () => {
   beforeEach(() => {
+    vi.resetModules();
     process.env.JWT_SECRET = 'test-secret';
+    process.env.STRIPE_PRICE_STARTER = 'price_starter_test';
+    process.env.STRIPE_PRICE_STARTER_YEAR = 'price_starter_year_test';
+    process.env.STRIPE_PRICE_PRO = 'price_pro_test';
+    process.env.STRIPE_PRICE_PRO_YEAR = 'price_pro_year_test';
+    process.env.STRIPE_PRICE_PREMIUM = 'price_premium_test';
+    process.env.STRIPE_PRICE_PREMIUM_YEAR = 'price_premium_year_test';
   });
 
   it('validates checkout schema correctly', async () => {
@@ -60,6 +67,7 @@ describe('Billing / Subscription', () => {
   });
 
   it('getPlanByPriceId returns correct plan', async () => {
+    process.env.STRIPE_PRICE_PRO = 'price_pro_test_month';
     const { getPlanByPriceId, PRICING_PLANS } = await import('../services/stripeService.ts');
     const proMonthPriceId = PRICING_PLANS.PRO.priceIds.month;
     const result = getPlanByPriceId(proMonthPriceId);

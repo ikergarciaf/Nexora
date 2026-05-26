@@ -21,7 +21,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npx tsc --noEmit
-      - run: npx vite build --logLevel error 2>/dev/null || true
+      - run: npx vite build --logLevel error
 
   test:
     runs-on: ubuntu-latest

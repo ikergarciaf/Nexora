@@ -4,7 +4,8 @@ import { Calendar, Clock, ChevronLeft, ChevronRight, CheckCircle2, Loader2, User
 
 export default function PublicBooking() {
   const { slug } = useParams<{ slug: string }>();
-  const [clinic, setClinic] = useState<any>(null);
+  interface ClinicInfo { name: string; specialty?: string; logoUrl?: string; }
+  const [clinic, setClinic] = useState<ClinicInfo | null>(null);
   const [slots, setSlots] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(new Date());

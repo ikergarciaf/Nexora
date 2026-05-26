@@ -29,7 +29,7 @@ apiRouter.use('/auth', authRouter);
 apiRouter.use('/billing', billingRouter);
 apiRouter.use('/clinic', clinicRouter);
 
-const enforceBilling = process.env.NODE_ENV === 'production' ? requireActiveSubscription : (_req: Request, _res: Response, next: NextFunction) => next();
+const enforceBilling = requireActiveSubscription;
 
 apiRouter.use('/dashboard', requireAuth, enforceBilling, dashboardRouter);
 apiRouter.use('/patients', requireAuth, enforceBilling, patientRouter);

@@ -7,10 +7,15 @@ interface MealEntry {
   foods: string;
 }
 
+interface NutritionPlanData {
+  meals: MealEntry[];
+  objetivo: string;
+}
+
 interface NutritionPlanProps {
   isDarkMode: boolean;
-  value?: any;
-  onChange: (val: any) => void;
+  value?: NutritionPlanData | MealEntry[];
+  onChange: (val: NutritionPlanData) => void;
 }
 
 const MEAL_PRESETS = ['Desayuno', 'Almuerzo', 'Cena', 'Merienda', 'Post-entreno'];

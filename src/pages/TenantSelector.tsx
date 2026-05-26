@@ -16,9 +16,11 @@ const SPECIALTIES = [
 
 export default function TenantSelector() {
   const navigate = useNavigate();
-  const [tenants, setTenants] = useState<any[]>([]);
+  interface TenantInfo { id: string; name: string; specialty: string; subscriptionPlan: string; trialEndsAt: string | null; }
+  interface UserInfo { email?: string; isSuperAdmin?: boolean; name?: string; }
+  const [tenants, setTenants] = useState<TenantInfo[]>([]);
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<UserInfo | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterSpecialty, setFilterSpecialty] = useState<string | null>(null);
 
@@ -33,7 +35,7 @@ export default function TenantSelector() {
     try {
       setLoading(true);
       const data = await api.get('/api/auth/tenants');
-      setTenants(data as any[]);
+      setTenants(data as TenantInfo[]);
     } catch {
       navigate('/login');
     } finally {
@@ -61,7 +63,7 @@ export default function TenantSelector() {
 
   const grouped = SPECIALTIES.map(s => ({
     ...s,
-    tenants: tenants.filter((t: any) => (t.specialty || 'Fisioterapia') === s.value),
+    tenants: tenants.filter((t: TenantInfo) => (t.specialty || 'Fisioterapia') === s.value),
   })).filter(g => g.tenants.length > 0);
 
   const filteredGroups = filterSpecialty

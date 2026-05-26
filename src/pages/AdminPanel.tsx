@@ -26,7 +26,13 @@ export default function AdminPanel() {
     } catch { navigate('/dashboard'); }
   }, []);
 
-  const logout = () => { localStorage.clear(); navigate('/'); };
+  const logout = () => {
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('user_info');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('tenantId');
+    navigate('/');
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 flex">

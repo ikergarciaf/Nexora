@@ -8,10 +8,14 @@ interface Session {
   summary: string;
 }
 
+interface SessionDiaryData {
+  sessions: Session[];
+}
+
 interface SessionDiaryProps {
   isDarkMode: boolean;
-  value?: any;
-  onChange: (val: any) => void;
+  value?: SessionDiaryData;
+  onChange: (val: SessionDiaryData) => void;
 }
 
 export function SessionDiary({ isDarkMode, value, onChange }: SessionDiaryProps) {

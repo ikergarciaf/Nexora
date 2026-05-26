@@ -24,8 +24,8 @@ export default function ForgotPasswordForm() {
         throw new Error(data.error || 'Error al enviar el email');
       }
       setSent(true);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al enviar el email');
     } finally {
       setLoading(false);
     }

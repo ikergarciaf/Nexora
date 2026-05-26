@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { ArrowRight, CheckCircle2, User, Calendar, Wallet, FileText, Plus, Trash2, Loader2, Mail, Phone } from 'lucide-react';
 import { useDashboardData, fetchPatientRecordApi, savePatientRecordApi, fetchPatientDocumentsApi, uploadPatientDocumentApi, deletePatientDocumentApi } from '../../hooks/useDashboardData';
 import type { PatientDocument } from '../../hooks/useDashboardData';
-import type { DashboardViewProps } from './types';
+import type { DashboardViewProps, ClinicConfig } from './types';
 
 const Odontogram = lazy(() => import('../../components/specialties/Odontogram').then(m => ({ default: m.Odontogram })));
 const PainMap = lazy(() => import('../../components/specialties/PainMap').then(m => ({ default: m.PainMap })));
@@ -15,7 +15,7 @@ const PsychometricTests = lazy(() => import('../../components/specialties/Psycho
 const VialStock = lazy(() => import('../../components/specialties/VialStock').then(m => ({ default: m.VialStock })));
 
 interface ClinicalHistoryViewProps extends DashboardViewProps {
-  clinicConfig: any;
+  clinicConfig: ClinicConfig;
   onBack: () => void;
   activeView?: string;
 }

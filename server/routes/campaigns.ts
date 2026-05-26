@@ -25,8 +25,12 @@ campaignRouter.post('/', async (req, res) => {
     const tenantId = getTenantId(req);
     const { name, subject, body, segment } = req.body;
     if (!name || !subject || !body) return res.status(400).json({ error: 'Faltan datos obligatorios' });
+    if (typeof body !== 'string' || body.length > 100000) return res.status(400).json({ error: 'Cuerpo de campaña inválido o demasiado largo' });
+    const sanitizedBody = body.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+      .replace(/on\w+=["'][^"']*["']/gi, '')
+      .replace(/javascript:/gi, 'not-allowed:');
     const campaign = await prisma.campaign.create({
-      data: { tenantId, name, subject, body, segment: segment || 'ALL' },
+      data: { tenantId, name, subject, body: sanitizedBody, segment: segment || 'ALL' },
     });
     res.status(201).json(campaign);
   } catch (error) {
@@ -62,7 +66,7 @@ campaignRouter.post('/:id/send', async (req, res) => {
           to: p.email!,
           subject: campaign.subject,
           text: campaign.body,
-          html: campaign.body.replace(/\n/g, '<br/>'),
+          html: campaign.body.replace(/\n/g, '<br/>').replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ''),
         })
       ),
     );

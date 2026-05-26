@@ -19,7 +19,9 @@ export default function LoginPage() {
     password: ''
   });
 
-  const handleAuthSuccess = (data: any) => {
+  interface AuthResponse { accessToken: string; user?: { email?: string; id?: string; name?: string; isSuperAdmin?: boolean; tenantId?: string }; tenant?: { id: string }; }
+
+  const handleAuthSuccess = (data: AuthResponse) => {
     setTokens(data.accessToken);
     if (data.user) localStorage.setItem('user_info', JSON.stringify(data.user));
     navigate('/tenants');
@@ -50,14 +52,14 @@ export default function LoginPage() {
       }
 
       handleAuthSuccess(data);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error de autenticación');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleGoogleSuccess = async (credentialResponse: any) => {
+  const handleGoogleSuccess = async (credentialResponse: { credential?: string }) => {
     try {
       setLoading(true);
       const res = await fetch('/api/auth/google', {
@@ -70,8 +72,8 @@ export default function LoginPage() {
       if (!res.ok) throw new Error(data.error || 'Error en login con Google');
 
       handleAuthSuccess(data);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al iniciar sesión con Google');
     } finally {
       setLoading(false);
     }

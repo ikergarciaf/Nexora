@@ -37,8 +37,8 @@ export default function ResetPassword() {
         throw new Error(data.error || 'Error al restablecer la contraseña');
       }
       setSuccess(true);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al restablecer la contraseña');
     } finally {
       setLoading(false);
     }

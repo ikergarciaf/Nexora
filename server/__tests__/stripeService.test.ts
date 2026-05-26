@@ -33,13 +33,13 @@ describe('PRICING_PLANS', () => {
     expect(PRICING_PLANS.STARTER.priceIds.year).toBe('price_custom_starter_year');
   });
 
-  it('uses mock IDs when env vars are not set', async () => {
+  it('uses empty strings when env vars are not set', async () => {
     delete process.env.STRIPE_PRICE_STARTER;
     delete process.env.STRIPE_PRICE_STARTER_YEAR;
 
     const { PRICING_PLANS } = await import('../services/stripeService');
-    expect(PRICING_PLANS.STARTER.priceIds.month).toBe('price_starter_month_mock');
-    expect(PRICING_PLANS.STARTER.priceIds.year).toBe('price_starter_year_mock');
+    expect(PRICING_PLANS.STARTER.priceIds.month).toBe('');
+    expect(PRICING_PLANS.STARTER.priceIds.year).toBe('');
   });
 });
 

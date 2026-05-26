@@ -4,7 +4,9 @@ import { Calendar, Clock, ChevronLeft, XCircle, Loader2, Phone, Mail, Repeat } f
 
 export default function PatientPortal() {
   const { slug, patientId } = useParams<{ slug: string; patientId: string }>();
-  const [data, setData] = useState<any>(null);
+  interface PortalData { patient: { fullName: string; email?: string; phone?: string }; clinicName: string; upcomingAppointments: AppointmentData[]; pastAppointments: AppointmentData[]; }
+  interface AppointmentData { id: string; startTime: string; status: string; }
+  const [data, setData] = useState<PortalData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [cancelling, setCancelling] = useState<string | null>(null);
@@ -34,10 +36,10 @@ export default function PatientPortal() {
         body: JSON.stringify({ appointmentId }),
       });
       if (res.ok) {
-        setData((prev: any) => ({
+        setData((prev: PortalData | null) => prev ? ({
           ...prev,
-          upcomingAppointments: prev.upcomingAppointments.filter((a: any) => a.id !== appointmentId),
-        }));
+          upcomingAppointments: prev.upcomingAppointments.filter(a => a.id !== appointmentId),
+        }) : prev);
       }
     } finally {
       setCancelling(null);
@@ -65,12 +67,12 @@ export default function PatientPortal() {
       });
       if (!res.ok) { const err = await res.json(); setRescheduleError(err.error || 'Error al reprogramar'); return; }
       const updated = await res.json();
-      setData((prev: any) => ({
+      setData((prev: PortalData | null) => prev ? ({
         ...prev,
-        upcomingAppointments: prev.upcomingAppointments.map((a: any) =>
+        upcomingAppointments: prev.upcomingAppointments.map(a =>
           a.id === rescheduling ? { ...a, startTime: newStartTime } : a
         ),
-      }));
+      }) : prev);
       setRescheduling(null);
     } catch { setRescheduleError('Error de conexión'); }
     setResubmitting(false);

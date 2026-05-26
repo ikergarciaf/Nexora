@@ -45,8 +45,8 @@ export const PRICING_PLANS: Record<string, PlanConfig> = {
   STARTER: {
     name: 'Starter',
     priceIds: {
-      month: process.env.STRIPE_PRICE_STARTER || 'price_starter_month_mock',
-      year: process.env.STRIPE_PRICE_STARTER_YEAR || 'price_starter_year_mock',
+      month: process.env.STRIPE_PRICE_STARTER || '',
+      year: process.env.STRIPE_PRICE_STARTER_YEAR || '',
     },
     features: [
       'Gestión de pacientes ilimitada',
@@ -60,8 +60,8 @@ export const PRICING_PLANS: Record<string, PlanConfig> = {
   PRO: {
     name: 'Pro',
     priceIds: {
-      month: process.env.STRIPE_PRICE_PRO || 'price_pro_month_mock',
-      year: process.env.STRIPE_PRICE_PRO_YEAR || 'price_pro_year_mock',
+      month: process.env.STRIPE_PRICE_PRO || '',
+      year: process.env.STRIPE_PRICE_PRO_YEAR || '',
     },
     features: [
       'Todo lo de Starter',
@@ -78,8 +78,8 @@ export const PRICING_PLANS: Record<string, PlanConfig> = {
   PREMIUM: {
     name: 'Premium',
     priceIds: {
-      month: process.env.STRIPE_PRICE_PREMIUM || 'price_premium_month_mock',
-      year: process.env.STRIPE_PRICE_PREMIUM_YEAR || 'price_premium_year_mock',
+      month: process.env.STRIPE_PRICE_PREMIUM || '',
+      year: process.env.STRIPE_PRICE_PREMIUM_YEAR || '',
     },
     features: [
       'Todo lo de Pro',
