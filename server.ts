@@ -13,7 +13,6 @@ import { gdprRouter } from "./server/routes/gdpr.ts";
 import { uploadRouter } from "./server/routes/upload.ts";
 import { publicRouter } from "./server/routes/public.ts";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
-import type { RateLimitRequestHandler } from 'express-rate-limit';
 import logger from "./server/services/logger.ts";
 import prisma from "./server/db.ts";
 import { requireAuth, csrfProtection } from "./server/middlewares/auth.ts";
@@ -251,7 +250,7 @@ async function startServer() {
     legacyHeaders: false,
     keyGenerator: (req) => {
       if (req.user?.id) return req.user.id;
-      return ipKeyGenerator(req);
+      return ipKeyGenerator(req.ip || '');
     },
     message: { error: "Demasiadas solicitudes. Inténtalo de nuevo en 15 minutos." },
   });

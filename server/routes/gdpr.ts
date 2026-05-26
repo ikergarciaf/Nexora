@@ -13,7 +13,7 @@ const gdprLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => req.user?.id || ipKeyGenerator(req),
+  keyGenerator: (req) => req.user?.id || ipKeyGenerator(req.ip || ''),
   message: { error: 'Demasiadas solicitudes. Inténtalo de nuevo en 1 hora.' },
 });
 
