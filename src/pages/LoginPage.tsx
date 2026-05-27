@@ -160,7 +160,7 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {isLogin && (
+          {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
             <div className="mt-6">
               <div className="relative">
                 <div className="absolute inset-0 flex items-center">
@@ -172,26 +172,15 @@ export default function LoginPage() {
               </div>
 
               <div className="mt-4 flex flex-col gap-3">
-                {import.meta.env.VITE_GOOGLE_CLIENT_ID ? (
-                  <GoogleLogin
-                    onSuccess={handleGoogleSuccess}
-                    onError={() => setError('Error al iniciar sesión con Google')}
-                    theme="outline"
-                    size="large"
-                    text="signin_with"
-                    shape="rectangular"
-                    width="100%"
-                  />
-                ) : (
-                  <div className="text-center">
-                    <button
-                      onClick={() => navigate('/demo')}
-                      className="text-sm font-medium text-[#008477] hover:text-[#007066]"
-                    >
-                      Probar demo →
-                    </button>
-                  </div>
-                )}
+                <GoogleLogin
+                  onSuccess={handleGoogleSuccess}
+                  onError={() => setError('Error al iniciar sesión con Google')}
+                  theme="outline"
+                  size="large"
+                  text={isLogin ? 'signin_with' : 'signup_with'}
+                  shape="rectangular"
+                  width="100%"
+                />
               </div>
             </div>
           )}

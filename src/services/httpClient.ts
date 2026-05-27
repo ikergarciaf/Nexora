@@ -120,6 +120,11 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
       if (!res.ok) {
         const errorData: { error?: string; code?: string } = await res.json().catch(() => ({ error: res.statusText }));
 
+        if (res.status === 402) {
+          window.dispatchEvent(new CustomEvent('subscription:required', { detail: errorData }));
+          throw new ApiError(errorData?.error || 'Suscripción requerida', 402, errorData);
+        }
+
         if (res.status === 401) {
           if (errorData?.code === 'TOKEN_EXPIRED') {
             if (!refreshPromise) {

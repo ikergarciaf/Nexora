@@ -290,7 +290,7 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
           ) : plan ? (
             <>
               <Lock className="w-4 h-4" />
-              Pagar {price}€{isAnnual ? '/año' : '/mes'} — Stripe Checkout
+              Pago Seguro — {price}€/{isAnnual ? 'año' : 'mes'}
             </>
           ) : (
             'Empezar prueba gratis'

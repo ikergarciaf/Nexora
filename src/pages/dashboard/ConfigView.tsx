@@ -41,10 +41,12 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
   const [showPlanModal, setShowPlanModal] = useState(false);
   const [planLoading, setPlanLoading] = useState(false);
 
+  const [planBilling, setPlanBilling] = useState<'monthly' | 'yearly'>('monthly');
+
   const PLANS = [
-    { key: 'STARTER', name: 'Starter', price: '29€', features: ['1 Profesional', 'Agenda inteligente', 'Historial clínico digital', 'Facturación básica'], popular: false },
-    { key: 'PRO', name: 'Pro', price: '59€', features: ['5 Profesionales', 'IA generativa', 'WhatsApp Automation', 'Firma digital', 'Campañas email'], popular: true },
-    { key: 'PREMIUM', name: 'Premium', price: '89€', features: ['Profesionales ilimitados', 'Web médica personalizada', 'Reserva online', 'Portal paciente', 'Soporte 24/7'], popular: false },
+    { key: 'STARTER', name: 'Starter', price: '29€', priceYearly: '24€', features: ['1 Profesional', 'Agenda inteligente', 'Historial clínico digital', 'Facturación básica'], popular: false },
+    { key: 'PRO', name: 'Pro', price: '59€', priceYearly: '49€', features: ['5 Profesionales', 'IA generativa', 'WhatsApp Automation', 'Firma digital', 'Campañas email'], popular: true },
+    { key: 'PREMIUM', name: 'Premium', price: '89€', priceYearly: '75€', features: ['Profesionales ilimitados', 'Web médica personalizada', 'Reserva online', 'Portal paciente', 'Soporte 24/7'], popular: false },
   ];
 
   const handleUpgradePlan = async (planKey: string) => {
@@ -54,7 +56,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', ...apiHeaders() },
-        body: JSON.stringify({ planKey }),
+        body: JSON.stringify({ planKey, interval: planBilling === 'yearly' ? 'year' : 'month' }),
       }).then(res => res.json());
       if (data.url) {
         window.location.href = data.url;
@@ -403,6 +405,22 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
               </button>
               <h3 className={`text-[20px] font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Cambiar de Plan</h3>
               <p className="text-[13px] text-gray-400 mb-6">Elige el plan que mejor se adapte a tu clínica.</p>
+
+              <div className="flex items-center justify-center gap-2 bg-gray-100 rounded-xl p-1 mb-6 w-fit mx-auto">
+                <button
+                  onClick={() => setPlanBilling('monthly')}
+                  className={`px-5 py-2 rounded-lg text-sm font-semibold transition-all ${planBilling === 'monthly' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}
+                >
+                  Mensual
+                </button>
+                <button
+                  onClick={() => setPlanBilling('yearly')}
+                  className={`px-5 py-2 rounded-lg text-sm font-semibold transition-all ${planBilling === 'yearly' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}
+                >
+                  Anual <span className="text-emerald-600 text-xs ml-1 font-normal">-20%</span>
+                </button>
+              </div>
+
               <div className="space-y-3">
                 {PLANS.map((plan) => (
                   <button
@@ -418,7 +436,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                         <div className="text-[12px] text-gray-400 mt-1">{plan.features.join(' · ')}</div>
                       </div>
                       <div className="text-right">
-                        <div className={`text-[18px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{plan.price}</div>
+                        <div className={`text-[18px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{planBilling === 'yearly' ? plan.priceYearly : plan.price}</div>
                         <div className="text-[11px] text-gray-400">/mes</div>
                       </div>
                     </div>
@@ -432,7 +450,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
               </div>
               {planLoading && (
                 <div className="flex items-center justify-center gap-2 mt-4 text-[13px] text-gray-400">
-                  <Loader2 className="w-4 h-4 animate-spin" /> Redirigiendo a Stripe...
+                  <Loader2 className="w-4 h-4 animate-spin" /> Redirigiendo a pago seguro...
                 </div>
               )}
             </div>

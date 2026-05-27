@@ -4,6 +4,7 @@ import { GoogleOAuthProvider } from '@react-oauth/google';
 import { Loader2, RefreshCw, AlertTriangle } from 'lucide-react';
 import CookieConsent from './components/CookieConsent';
 import { ModalProvider } from './components/ModalContext';
+import SubscribeModal from './components/SubscribeModal';
 import { api } from './services/httpClient';
 
 const LandingPage = lazy(() => import('./pages/LandingPage'));
@@ -120,10 +121,27 @@ class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryStat
   }
 }
 
+function SubscriptionGuard() {
+  const [showSubscribe, setShowSubscribe] = useState(false);
+  const [subscribeMessage, setSubscribeMessage] = useState('');
+
+  useEffect(() => {
+    const handler = (e: CustomEvent) => {
+      setSubscribeMessage(e.detail?.error || '');
+      setShowSubscribe(true);
+    };
+    window.addEventListener('subscription:required', handler as EventListener);
+    return () => window.removeEventListener('subscription:required', handler as EventListener);
+  }, []);
+
+  return <SubscribeModal open={showSubscribe} onClose={() => setShowSubscribe(false)} message={subscribeMessage} />;
+}
+
 export default function App() {
   const routerContent = (
     <BrowserRouter>
       <AuthListener />
+      <SubscriptionGuard />
         <ModalProvider>
           <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[300] focus:px-4 focus:py-2 focus:bg-white focus:text-blue-700 focus:rounded-lg focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
             Saltar al contenido principal
