@@ -30,9 +30,14 @@ function getCsrfToken(): string {
   return getCookieValue(CSRF_COOKIE_NAME);
 }
 
+function clearInflightRequests(): void {
+  inflightRequests.clear();
+}
+
 function setTokens(accessToken: string): void {
   try {
     localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+    clearInflightRequests();
   } catch {
     console.warn('[httpClient] Failed to save token');
   }
@@ -41,6 +46,7 @@ function setTokens(accessToken: string): void {
 function clearTokens(): void {
   try {
     localStorage.removeItem(ACCESS_TOKEN_KEY);
+    clearInflightRequests();
   } catch {
     console.warn('[httpClient] Failed to clear token');
   }

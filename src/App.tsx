@@ -1,5 +1,5 @@
 import { lazy, Suspense, Component, ReactNode, ErrorInfo, useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { Loader2, RefreshCw, AlertTriangle } from 'lucide-react';
 import CookieConsent from './components/CookieConsent';
@@ -66,13 +66,16 @@ function GuestGuard() {
 
 function AuthListener() {
   const navigate = useNavigate();
+  const location = useLocation();
   useEffect(() => {
     const handler = () => {
-      navigate('/login', { replace: true });
+      if (location.pathname !== '/login') {
+        navigate('/login', { replace: true });
+      }
     };
     window.addEventListener('auth:unauthorized', handler);
     return () => window.removeEventListener('auth:unauthorized', handler);
-  }, [navigate]);
+  }, [navigate, location.pathname]);
   return null;
 }
 

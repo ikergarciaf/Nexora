@@ -198,7 +198,7 @@ export default function TenantSelector() {
                           </div>
                         </div>
                       </button>
-                      {tenant.name.includes('Nexora') && (
+                      {!tenant.name.includes('Nexora') && (
                         <button
                           onClick={() => setTenantToDelete(tenant)}
                           className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md text-gray-300 hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all"
