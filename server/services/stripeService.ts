@@ -84,11 +84,8 @@ export const PRICING_PLANS: Record<string, PlanConfig> = {
     features: [
       'Todo lo de Pro',
       'Profesionales ilimitados',
-      'Web médica personalizada',
-      'Reserva online pública',
-      'SEO local premium',
       'Portal del paciente',
-      'Panel de análisis',
+      'Panel de análisis avanzado',
       'Soporte dedicado 24/7',
     ],
   },

@@ -72,9 +72,8 @@ describe('Multi-tenant Isolation', () => {
     expect(proFeatures).toContain('ai_insights');
     expect(proFeatures).toContain('whatsapp');
 
-    expect(premiumFeatures).toContain('clinic_website');
-    expect(premiumFeatures).toContain('public_booking');
     expect(premiumFeatures).toContain('patient_portal');
+    expect(premiumFeatures).toContain('analytics');
   });
 
   it('getTenantIdSafe throws when no tenant context', async () => {

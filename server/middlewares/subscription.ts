@@ -23,8 +23,7 @@ export const PLAN_FEATURES: Record<string, { maxStaff: number; features: string[
       'patients', 'appointments', 'invoices_advanced', 'treatments',
       'consents', 'dashboard_advanced', 'ai_insights', 'whatsapp',
       'campaigns', 'inventory', 'staff_management', 'firma_digital',
-      'clinic_website', 'public_booking', 'patient_portal',
-      'analytics', 'support_247',
+      'patient_portal', 'analytics', 'support_247',
     ],
   },
 };

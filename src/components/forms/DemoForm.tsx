@@ -20,7 +20,7 @@ interface DemoFormProps {
 const PLAN_LABELS: Record<string, string> = {
   STARTER: 'Starter',
   PRO: 'Pro',
-  PREMIUM: 'Web Pro',
+  PREMIUM: 'Premium',
 };
 
 const PLAN_PRICES: Record<string, { monthly: number; yearly: number }> = {

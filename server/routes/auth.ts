@@ -194,21 +194,43 @@ authRouter.post('/google', async (req, res) => {
       const payload = ticket.getPayload();
       if (!payload || !payload.email) return res.status(400).json({ error: 'Token de Google inválido' });
 
-      let user = await prisma.user.findUnique({ where: { email: payload.email } });
+      const cleanEmail = payload.email.toLowerCase();
+      let user = await prisma.user.findUnique({ where: { email: cleanEmail } });
+      let tenant = null;
+
       if (!user) {
         user = await prisma.user.create({
           data: {
-            email: payload.email,
-            name: payload.name || 'Google User',
+            email: cleanEmail,
+            name: payload.name || 'Usuario Google',
             googleId: payload.sub,
             isActive: true,
+            emailVerifiedAt: new Date(),
           },
         });
-      } else if (!user.googleId) {
-        user = await prisma.user.update({
-          where: { id: user.id },
-          data: { googleId: payload.sub },
+
+        const slug = 'clinica-' + crypto.randomUUID().split('-')[0];
+        tenant = await prisma.tenant.create({
+          data: {
+            name: payload.name ? `Clínica de ${payload.name}` : 'Mi Clínica',
+            slug,
+            specialty: 'Fisioterapia',
+            trialEndsAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+            subscriptionStatus: 'trialing',
+            subscriptionPlan: 'STARTER',
+          },
         });
+
+        await prisma.tenantUser.create({
+          data: { userId: user.id, tenantId: tenant.id, role: 'OWNER' },
+        });
+      } else {
+        if (!user.googleId) {
+          user = await prisma.user.update({
+            where: { id: user.id },
+            data: { googleId: payload.sub, emailVerifiedAt: user.emailVerifiedAt || new Date() },
+          });
+        }
       }
 
       if (!user.isActive) {
@@ -218,7 +240,12 @@ authRouter.post('/google', async (req, res) => {
       const tokens = generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
       setRefreshTokenCookie(res, tokens.refreshToken);
       setAccessTokenCookie(res, tokens.accessToken);
-      res.json({ accessToken: tokens.accessToken, user: safeUser(user) });
+
+      res.json({
+        accessToken: tokens.accessToken,
+        user: safeUser(user),
+        ...(tenant ? { tenant: { id: tenant.id, name: tenant.name, slug: tenant.slug, specialty: tenant.specialty } } : {}),
+      });
     } catch (googleError) {
       logger.warn({ error: googleError }, 'Google OAuth verification failed');
       return res.status(401).json({ error: 'Verificación de Google fallida' });

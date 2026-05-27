@@ -5,17 +5,17 @@ import { CreditCard, Lock, Loader2, Check, ShieldCheck, Banknote, Smartphone, Gl
 const PLANS = [
   {
     key: 'STARTER', name: 'Starter', monthly: 29, yearly: 24,
-    features: ['1 Profesional', 'Agenda inteligente', 'Historial clínico digital', 'Facturación básica'],
+    features: ['1 Profesional', 'Agenda inteligente', 'Historial clínico digital', 'Facturación básica', 'Dashboard básico'],
     popular: false,
   },
   {
     key: 'PRO', name: 'Pro', monthly: 59, yearly: 49,
-    features: ['5 Profesionales', 'IA generativa', 'WhatsApp Automation', 'Firma digital', 'Campañas email'],
+    features: ['5 Profesionales', 'IA generativa', 'WhatsApp Automation', 'Firma digital', 'Gestión inventario', 'Campañas email'],
     popular: true,
   },
   {
     key: 'PREMIUM', name: 'Premium', monthly: 89, yearly: 75,
-    features: ['Profesionales ilimitados', 'Web médica personalizada', 'Reserva online', 'Portal paciente', 'Soporte 24/7'],
+    features: ['Profesionales ilimitados', 'Portal paciente', 'Análisis avanzado', 'Soporte 24/7'],
     popular: false,
   },
 ];

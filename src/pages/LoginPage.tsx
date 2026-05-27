@@ -19,12 +19,18 @@ export default function LoginPage() {
     password: ''
   });
 
-  interface AuthResponse { accessToken: string; user?: { email?: string; id?: string; name?: string; isSuperAdmin?: boolean; tenantId?: string }; tenant?: { id: string }; }
+  interface AuthResponse { accessToken: string; user?: { email?: string; id?: string; name?: string; isSuperAdmin?: boolean; tenantId?: string }; tenant?: { id: string; name?: string }; }
 
   const handleAuthSuccess = (data: AuthResponse) => {
     setTokens(data.accessToken);
     if (data.user) localStorage.setItem('user_info', JSON.stringify(data.user));
-    navigate('/tenants');
+    if (data.tenant) {
+      localStorage.setItem('active_tenant_id', data.tenant.id);
+      localStorage.setItem('clinic-name', data.tenant.name || '');
+      navigate('/dashboard');
+    } else {
+      navigate('/tenants');
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
