@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { FileText, Plus, Search, Eye, X, Loader2, CheckCircle2, AlertTriangle, Undo2 } from 'lucide-react';
 import SignaturePad from '../../components/SignaturePad';
 import type { DashboardViewProps } from './types';
-import { apiHeaders } from '../../services/api';
+import { api } from '../../services/api';
 
 interface ConsentData {
   id: string;
@@ -35,8 +35,8 @@ export default function ConsentView({ isDarkMode }: DashboardViewProps) {
 
   const fetchConsents = useCallback(async () => {
     try {
-      const res = await fetch('/api/consents', { headers: apiHeaders() });
-      if (res.ok) setConsents(await res.json());
+      const data = await api.get('/api/consents');
+      setConsents(data);
     } finally {
       setLoading(false);
     }
@@ -44,11 +44,8 @@ export default function ConsentView({ isDarkMode }: DashboardViewProps) {
 
   const fetchPatients = useCallback(async () => {
     try {
-      const res = await fetch('/api/patients', { headers: apiHeaders() });
-      if (res.ok) {
-        const json = await res.json();
-        setPatients(json.data || json);
-      }
+      const json = await api.get('/api/patients');
+      setPatients(json.data || json);
     } catch {
       console.warn('[ConsentView] Failed to fetch patients');
     }
@@ -61,24 +58,16 @@ export default function ConsentView({ isDarkMode }: DashboardViewProps) {
     if (!form.patientId || !form.title || !form.content) return;
     setSubmitting(true);
     try {
-      const res = await fetch('/api/consents', {
-        method: 'POST',
-        headers: apiHeaders(),
-        body: JSON.stringify(form),
-      });
-      if (!res.ok) { alert('Error al crear consentimiento'); return; }
-      const consent = await res.json();
+      const consent = await api.post('/api/consents', form);
       if (signatureDataUrl) {
-        await fetch(`/api/consents/${consent.id}/sign`, {
-          method: 'PUT',
-          headers: apiHeaders(),
-          body: JSON.stringify({ signatureDataUrl }),
-        });
+        await api.put(`/api/consents/${consent.id}/sign`, { signatureDataUrl });
       }
       setShowCreateModal(false);
       setForm({ patientId: '', title: '', content: '' });
       setSignatureDataUrl(null);
       fetchConsents();
+    } catch {
+      alert('Error al crear consentimiento');
     } finally {
       setSubmitting(false);
     }
@@ -86,8 +75,10 @@ export default function ConsentView({ isDarkMode }: DashboardViewProps) {
 
   const handleRevoke = async (id: string) => {
     if (!window.confirm('¿Revocar este consentimiento? El paciente deberá firmar uno nuevo.')) return;
-    await fetch(`/api/consents/${id}/revoke`, { method: 'PUT', headers: apiHeaders() });
-    fetchConsents();
+    try {
+      await api.put(`/api/consents/${id}/revoke`);
+      fetchConsents();
+    } catch {}
   };
 
   const handleView = (consent: ConsentData) => {

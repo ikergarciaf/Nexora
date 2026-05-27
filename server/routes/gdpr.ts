@@ -4,6 +4,7 @@ import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import prisma from '../db.ts';
 import { requireAuth } from '../middlewares/auth.ts';
 import logger from '../services/logger.ts';
+import { logAudit } from '../services/audit.ts';
 import { NotFoundError, AuthError, ValidationError } from '../utils/errors.ts';
 
 export const gdprRouter = Router();
@@ -70,6 +71,7 @@ gdprRouter.post('/export', async (req, res) => {
   };
 
   logger.info({ userId }, 'User exported their GDPR data');
+  logAudit({ tenantId: '', userId: req.user?.id, action: 'gdpr.export', entity: 'user', entityId: userId });
   res.json(allData);
 });
 
@@ -153,5 +155,6 @@ gdprRouter.post('/delete', async (req, res) => {
   });
 
   logger.info({ userId }, 'User GDPR account deletion completed');
+  logAudit({ tenantId: '', userId: req.user?.id, action: 'gdpr.delete', entity: 'user', entityId: userId });
   res.json({ success: true, message: 'Cuenta eliminada correctamente' });
 });

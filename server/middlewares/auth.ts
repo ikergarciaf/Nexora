@@ -30,10 +30,15 @@ declare global {
   }
 }
 
-export function generateTokens(payload: { id: string; isSuperAdmin: boolean }) {
+export async function generateTokens(payload: { id: string; isSuperAdmin: boolean }) {
+  const user = await prisma.user.findUnique({
+    where: { id: payload.id },
+    select: { refreshTokenVersion: true },
+  });
+  const tokenVersion = user?.refreshTokenVersion ?? 0;
   const accessToken = jwt.sign(payload, getJwtSecret(), { expiresIn: ACCESS_TOKEN_EXPIRY });
     const refreshToken = jwt.sign(
-    { id: payload.id, type: 'refresh' },
+    { id: payload.id, type: 'refresh', tokenVersion },
     getJwtSecret(),
     { expiresIn: REFRESH_TOKEN_EXPIRY },
   );
@@ -197,7 +202,7 @@ export const requireRefreshAuth = async (req: Request, res: Response, next: Next
       return;
     }
 
-    const decoded = jwt.verify(refreshToken, getJwtSecret()) as { id: string; type: string };
+    const decoded = jwt.verify(refreshToken, getJwtSecret()) as { id: string; type: string; tokenVersion?: number };
     if (decoded.type !== 'refresh') {
       res.status(401).json({ error: 'Invalid token type' });
       return;
@@ -208,6 +213,24 @@ export const requireRefreshAuth = async (req: Request, res: Response, next: Next
       res.status(401).json({ error: 'User not found or inactive' });
       return;
     }
+
+    // Token rotation / reuse detection
+    if (decoded.tokenVersion === undefined || decoded.tokenVersion !== user.refreshTokenVersion) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { refreshTokenVersion: { increment: 1 } },
+      });
+      clearRefreshTokenCookie(res);
+      clearAccessTokenCookie(res);
+      res.status(401).json({ error: 'Refresh token has been reused or revoked', code: 'TOKEN_REUSE_DETECTED' });
+      return;
+    }
+
+    // Rotate: increment version so this token cannot be replayed
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { refreshTokenVersion: { increment: 1 } },
+    });
 
     req.user = {
       id: decoded.id,

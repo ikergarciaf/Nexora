@@ -3,6 +3,7 @@ import prisma from '../db.ts';
 import { requireAuth, getTenantId } from '../middlewares/auth.ts';
 import logger from '../services/logger.ts';
 import { sendEmail, escapeHtml } from '../services/emailService.ts';
+import { logAudit } from '../services/audit.ts';
 
 export const invoiceRouter = Router();
 
@@ -60,21 +61,48 @@ invoiceRouter.post('/', async (req, res) => {
       return res.status(404).json({ error: 'Paciente no encontrado para esta clínica' });
     }
 
-    const invNumber = `FV-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 9999)).padStart(4, '0')}`;
+    const year = new Date().getFullYear();
+    const prefix = `FV-${year}-`;
 
-    const invoice = await prisma.invoice.create({
-      data: {
+    // Count existing invoices for this tenant in the current year
+    const existingCount = await prisma.invoice.count({
+      where: {
         tenantId,
-        patientId,
-        number: invNumber,
-        amount: amount ? Math.round(parseFloat(amount) * 100) : 0,
-        description: description || '',
-        currency: 'EUR',
-        status: 'PENDING',
-        dueDate: dueDate ? new Date(dueDate) : null,
+        number: { startsWith: prefix },
       },
     });
 
+    let invoice;
+    let attempts = 0;
+    const maxAttempts = 5;
+
+    while (!invoice && attempts < maxAttempts) {
+      const sequential = existingCount + 1 + attempts;
+      const invNumber = `${prefix}${String(sequential).padStart(4, '0')}`;
+
+      try {
+        invoice = await prisma.invoice.create({
+          data: {
+            tenantId,
+            patientId,
+            number: invNumber,
+            amount: amount ? Math.round(parseFloat(amount) * 100) : 0,
+            description: description || '',
+            currency: 'EUR',
+            status: 'PENDING',
+            dueDate: dueDate ? new Date(dueDate) : null,
+          },
+        });
+      } catch {
+        attempts++;
+      }
+    }
+
+    if (!invoice) {
+      return res.status(409).json({ error: 'Invoice number collision, please retry' });
+    }
+
+    logAudit({ tenantId, userId: req.user?.id, action: 'invoice.created', entity: 'invoice', entityId: invoice.id });
     clearInvoiceStatsCache(tenantId);
     res.status(201).json({ ...invoice, amount: invoice.amount / 100 });
   } catch (error) {
@@ -110,6 +138,7 @@ invoiceRouter.put('/:id/status', async (req, res) => {
       });
     }
 
+    logAudit({ tenantId: getTenantId(req), userId: req.user?.id, action: `invoice.${status.toLowerCase()}`, entity: 'invoice', entityId: id });
     clearInvoiceStatsCache(getTenantId(req));
     res.json(updated);
   } catch (error) {

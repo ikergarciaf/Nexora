@@ -47,6 +47,7 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
   const [copiedStates, setCopiedStates] = useState<{ [key: string]: boolean }>({});
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
 
   const handleCopyLink = async (text: string, key: string) => {
     try {
@@ -56,6 +57,7 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
         setCopiedStates(prev => ({ ...prev, [key]: false }));
       }, 3000);
     } catch (err) {
+      setErrorMessage('Error al copiar al portapapeles');
       console.error('Error al copiar', err);
     }
   };
@@ -110,6 +112,12 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12  pb-24 mt-8">
+      {errorMessage && (
+        <div className={`mb-4 px-4 py-2 rounded-lg text-sm font-medium ${isDarkMode ? 'bg-red-900/30 text-red-400 border border-red-800' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+          {errorMessage}
+          <button onClick={() => setErrorMessage('')} className="ml-2 font-bold">&times;</button>
+        </div>
+      )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <h1 className={`text-[24px] font-bold tracking-tight ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Agenda de Citas</h1>
         <div className="flex items-center gap-3">

@@ -34,7 +34,7 @@ router.get('/config', async (req, res) => {
         id: true, name: true, slug: true, address: true, ownerName: true,
         specialty: true, description: true, themeColor: true, logoUrl: true,
         contactPhone: true, contactEmail: true, publicBookingEnabled: true,
-        appointmentInterval: true, locale: true, subscriptionPlan: true,
+        appointmentInterval: true, locale: true, timezone: true, subscriptionPlan: true,
         subscriptionStatus: true, trialEndsAt: true,
       },
     });
@@ -57,6 +57,7 @@ router.get('/config', async (req, res) => {
       publicBookingEnabled: tenant.publicBookingEnabled,
       appointmentInterval: tenant.appointmentInterval,
       locale: tenant.locale || 'es',
+      timezone: tenant.timezone || 'Europe/Madrid',
       plan: tenant.subscriptionPlan,
       subscriptionStatus: tenant.subscriptionStatus,
       trialEndsAt: tenant.trialEndsAt,
@@ -74,8 +75,8 @@ router.post('/config', validate(tenantConfigSchema), async (req, res) => {
 
     const {
       name, slug, address, owner, specialty, description,
-      themeColor, logoUrl, contactPhone, contactEmail,
-      publicBookingEnabled, appointmentInterval, locale,
+      themeColor, logoUrl,       contactPhone, contactEmail,
+      publicBookingEnabled, appointmentInterval, locale, timezone,
     } = req.body;
 
     const updated = await prisma.tenant.update({
@@ -94,6 +95,7 @@ router.post('/config', validate(tenantConfigSchema), async (req, res) => {
         ...(publicBookingEnabled !== undefined && { publicBookingEnabled }),
         ...(appointmentInterval !== undefined && { appointmentInterval }),
         ...(locale !== undefined && { locale }),
+        ...(timezone !== undefined && { timezone }),
       },
     });
 

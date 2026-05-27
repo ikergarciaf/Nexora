@@ -6,6 +6,7 @@ import prisma from '../db.ts';
 import { requireAuth, requireRefreshAuth, generateTokens, generateCsrfToken, setRefreshTokenCookie, clearRefreshTokenCookie, setAccessTokenCookie, clearAccessTokenCookie, csrfProtection } from '../middlewares/auth.ts';
 import { sendEmail, escapeHtml } from '../services/emailService.ts';
 import logger from '../services/logger.ts';
+import { logAudit } from '../services/audit.ts';
 import { OAuth2Client } from 'google-auth-library';
 import {
   validate,
@@ -83,9 +84,11 @@ authRouter.post('/register', validate(registerSchema), async (req, res) => {
       html: `<p>Hola <strong>${escapeHtml(user.name)}</strong>,</p><p>Gracias por registrarte en <strong>Nexora</strong>.</p><p><a href="${verifyUrl}" style="display:inline-block;padding:12px 24px;background:#008477;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold">Confirmar email</a></p><p>— Nexora</p>`,
     }).catch(err => logger.error({ error: err }, 'Failed to send verification email'));
 
-    const tokens = generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
+    const tokens = await generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
     setRefreshTokenCookie(res, tokens.refreshToken);
     setAccessTokenCookie(res, tokens.accessToken);
+
+    logAudit({ tenantId: '', userId: user.id, action: 'user.register', entity: 'user', entityId: user.id });
 
     res.status(201).json({
       accessToken: tokens.accessToken,
@@ -129,9 +132,11 @@ authRouter.post('/login', validate(loginSchema), async (req, res) => {
       data: { lastLoginAt: new Date(), loginAttempts: 0, lockedUntil: null },
     });
 
-    const tokens = generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
+    const tokens = await generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
     setRefreshTokenCookie(res, tokens.refreshToken);
     setAccessTokenCookie(res, tokens.accessToken);
+
+    logAudit({ tenantId: '', userId: user.id, action: 'user.login', entity: 'user', entityId: user.id, ip: req.ip });
 
     res.json({
       accessToken: tokens.accessToken,
@@ -145,7 +150,7 @@ authRouter.post('/login', validate(loginSchema), async (req, res) => {
 
 authRouter.post('/refresh', requireRefreshAuth, csrfProtection, async (req, res) => {
   try {
-    const tokens = generateTokens({ id: req.user!.id, isSuperAdmin: req.user!.isSuperAdmin });
+    const tokens = await generateTokens({ id: req.user!.id, isSuperAdmin: req.user!.isSuperAdmin });
     setRefreshTokenCookie(res, tokens.refreshToken);
     setAccessTokenCookie(res, tokens.accessToken);
     res.json({ accessToken: tokens.accessToken });
@@ -155,7 +160,8 @@ authRouter.post('/refresh', requireRefreshAuth, csrfProtection, async (req, res)
   }
 });
 
-authRouter.post('/logout', csrfProtection, (_req, res) => {
+authRouter.post('/logout', requireAuth, csrfProtection, (req, res) => {
+  logAudit({ tenantId: '', userId: req.user?.id, action: 'user.logout', entity: 'user', entityId: req.user?.id });
   clearRefreshTokenCookie(res);
   clearAccessTokenCookie(res);
   res.json({ success: true });
@@ -237,7 +243,7 @@ authRouter.post('/google', async (req, res) => {
         return res.status(403).json({ error: 'Cuenta desactivada' });
       }
 
-      const tokens = generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
+      const tokens = await generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
       setRefreshTokenCookie(res, tokens.refreshToken);
       setAccessTokenCookie(res, tokens.accessToken);
 
@@ -410,7 +416,7 @@ authRouter.post('/demo-register', validate(demoRegisterSchema), async (req, res)
       html: `<p>Hola <strong>${escapeHtml(user.name)}</strong>,</p><p>Tu clínica <strong>${escapeHtml(clinicName)}</strong> ha sido creada en Nexora.</p><p>Ya puedes gestionar tus pacientes, citas y facturación.</p><p>— Nexora</p>`,
     }).catch(err => logger.error({ error: err }, 'Failed to send demo welcome email'));
 
-    const tokens = generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
+    const tokens = await generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
     setRefreshTokenCookie(res, tokens.refreshToken);
     setAccessTokenCookie(res, tokens.accessToken);
 

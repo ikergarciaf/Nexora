@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, AlertTriangle, Search, Loader2, Trash2, Edit3, X } from 'lucide-react';
 import { DashboardViewProps } from './types';
-import { apiHeaders } from '../../services/api';
+import { api } from '../../services/api';
 
 interface InventoryItem {
   id: string; name: string; description?: string; category: string; quantity: number; minStock: number; price: number; supplier?: string; batch?: string; expiresAt?: string;
@@ -17,8 +17,10 @@ export default function InventoryView({ isDarkMode }: DashboardViewProps) {
 
   const loadItems = async () => {
     setLoading(true);
-    const res = await window.fetch('/api/inventory', { headers: apiHeaders() });
-    if (res.ok) setItems(await res.json());
+    try {
+      const data = await api.get('/api/inventory');
+      setItems(data);
+    } catch {}
     setLoading(false);
   };
 
@@ -27,16 +29,21 @@ export default function InventoryView({ isDarkMode }: DashboardViewProps) {
   const handleSave = async () => {
     if (!form.name) return;
     const url = editing ? `/api/inventory/${editing.id}` : '/api/inventory';
-    const method = editing ? 'PUT' : 'POST';
-    await window.fetch(url, { method, headers: apiHeaders(), body: JSON.stringify(form) });
+    if (editing) {
+      await api.put(url, form);
+    } else {
+      await api.post(url, form);
+    }
     setShowForm(false); setEditing(null); setForm({ name: '', description: '', category: 'General', quantity: 0, minStock: 5, price: 0, supplier: '', batch: '', expiresAt: '' });
     loadItems();
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm('¿Eliminar este item?')) return;
-    await window.fetch(`/api/inventory/${id}`, { method: 'DELETE', headers: apiHeaders() });
-    loadItems();
+    try {
+      await api.delete(`/api/inventory/${id}`);
+      loadItems();
+    } catch {}
   };
 
   const filtered = items.filter(i => i.name.toLowerCase().includes(search.toLowerCase()) || i.category.toLowerCase().includes(search.toLowerCase()));

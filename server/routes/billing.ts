@@ -177,6 +177,31 @@ billingRouter.get('/subscription', async (req, res) => {
   }
 });
 
+billingRouter.get('/invoices', async (req, res) => {
+  try {
+    const tenantId = getTenantId(req);
+    const invoices = await prisma.invoice.findMany({
+      where: { tenantId, stripeInvoiceId: { not: null } },
+      select: {
+        id: true,
+        number: true,
+        amount: true,
+        currency: true,
+        status: true,
+        issuedDate: true,
+        paidAt: true,
+        stripeInvoiceId: true,
+        description: true,
+      },
+      orderBy: { issuedDate: 'desc' },
+    });
+    res.json({ data: invoices });
+  } catch (error) {
+    logger.error({ error }, 'Get invoices error');
+    res.status(500).json({ error: 'Error al obtener facturas' });
+  }
+});
+
 billingRouter.get('/plans', async (_req, res) => {
   const plans = Object.entries(PRICING_PLANS).map(([key, plan]) => ({
     key,

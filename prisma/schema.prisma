@@ -32,6 +32,7 @@ model Tenant {
   publicBookingEnabled Boolean       @default(false)
   appointmentInterval  Int           @default(30)
   locale               String        @default("es")
+  timezone             String        @default("Europe/Madrid")
   onboardingCompleted  Boolean       @default(false)
 
   createdAt            DateTime      @default(now())
@@ -68,6 +69,7 @@ model User {
   loginAttempts         Int           @default(0)
   lockedUntil           DateTime?
   lastLoginAt           DateTime?
+  refreshTokenVersion   Int           @default(0)
   resetToken            String?       @unique
   resetTokenExpiresAt   DateTime?
   createdAt             DateTime      @default(now())
@@ -78,6 +80,10 @@ model User {
   createdTreatments     Treatment[]
   createdInvoices       Invoice[]
   prescriptions         Prescription[]
+
+  @@index([googleId])
+  @@index([emailVerificationToken])
+  @@index([isActive])
 }
 
 model TenantUser {
@@ -122,6 +128,9 @@ model Patient {
 
   @@unique([id, tenantId])
   @@index([tenantId])
+  @@index([tenantId, fullName])
+  @@index([phone])
+  @@index([email])
 }
 
 model WebhookEvent {
@@ -213,6 +222,8 @@ model Invoice {
   @@index([status])
   @@index([issuedDate])
   @@index([stripeInvoiceId])
+  @@index([number])
+  @@index([tenantId, patientId])
 }
 
 model Room {
@@ -328,6 +339,7 @@ model CampaignRecipient {
 
   @@index([campaignId])
   @@index([email])
+  @@index([campaignId, failed])
 }
 
 model PatientDocument {
@@ -386,4 +398,22 @@ model PushSubscription {
 
   @@unique([id, tenantId])
   @@index([tenantId])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  tenantId  String
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([tenantId])
+  @@index([tenantId, createdAt])
+  @@index([userId])
+  @@index([action])
+  @@index([entity, entityId])
 }

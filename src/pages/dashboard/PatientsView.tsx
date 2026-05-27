@@ -37,6 +37,7 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
   const [isEditPatientModalOpen, setIsEditPatientModalOpen] = useState(false);
   const [editingPatient, setEditingPatient] = useState<PatientRow | null>(null);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState('');
 
   const totalPages = Math.ceil(total / limit);
 
@@ -52,6 +53,7 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
         setPage(json.page);
       }
     } catch (err) {
+      setErrorMessage('Error al cargar pacientes');
       console.error('Error fetching patients:', err);
     } finally {
       setLoading(false);
@@ -112,6 +114,12 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12  pb-24 mt-8">
+      {errorMessage && (
+        <div className={`mb-4 px-4 py-2 rounded-lg text-sm font-medium ${isDarkMode ? 'bg-red-900/30 text-red-400 border border-red-800' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+          {errorMessage}
+          <button onClick={() => setErrorMessage('')} className="ml-2 font-bold">&times;</button>
+        </div>
+      )}
       <div className="flex items-center justify-between mb-8">
         <h1 className={`text-[24px] font-bold tracking-tight ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Clientes / Pacientes</h1>
         <button 

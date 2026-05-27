@@ -69,7 +69,7 @@ webhookRouter.post('/stripe', raw({ type: 'application/json' }), async (req, res
               contactPhone: customer.phone || undefined,
               address: customer.address?.line1 || undefined,
             },
-          }).catch(() => {});
+          }).catch((err) => logger.error({ error: err }, 'Failed to sync customer details from Stripe'));
           logger.info({ tenantId }, 'Customer details synced from Stripe');
         }
         break;
@@ -187,7 +187,7 @@ webhookRouter.post('/stripe', raw({ type: 'application/json' }), async (req, res
 
           await (stripe.invoices as any).retrieveUpcoming({
             subscription: failedInvoice.subscription,
-          }).catch(() => {});
+          }).catch((err) => logger.error({ error: err }, 'Failed to retrieve upcoming invoice'));
         }
         break;
       }

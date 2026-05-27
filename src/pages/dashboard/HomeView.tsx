@@ -1,8 +1,9 @@
-import { useState, useMemo } from 'react';
-import { Users, Package, FileText, Brain, Calendar, ChevronDown, Plus, Settings, Grid, Info, Loader2 } from 'lucide-react';
+import { useState, useMemo, useEffect } from 'react';
+import { Users, Package, FileText, Brain, Calendar, ChevronDown, Plus, Settings, Grid, Info, Loader2, Clock, AlertTriangle } from 'lucide-react';
 import { useDashboardData } from '../../hooks/useDashboardData';
 import { DashboardViewProps, type ClinicConfig, type SpecialtyConfig, type SpecialtyKpi } from './types';
 import Dropdown, { DropdownItem } from '../../components/Dropdown';
+import { api } from '../../services/httpClient';
 
 interface HomeViewProps extends DashboardViewProps {
   clinicConfig: ClinicConfig;
@@ -17,6 +18,11 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
     { id: 'facturación', label: 'Nueva factura', icon: FileText, color: 'bg-purple-500', desc: 'Crear una factura para un paciente' },
   ];
   const { stats, appointments, patients, isLoading, error } = useDashboardData();
+
+  const [trialInfo, setTrialInfo] = useState<{subscriptionStatus: string; trialEndsAt: string | null} | null>(null);
+  useEffect(() => {
+    api.get<{subscriptionStatus: string; trialEndsAt: string | null}>('/api/tenant').then(setTrialInfo).catch(() => {});
+  }, []);
 
   const [activePeriod, setActivePeriod] = useState('Mensual');
 
@@ -46,6 +52,27 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 pb-24">
+      {(trialInfo?.subscriptionStatus === 'trialing' || trialInfo?.subscriptionStatus === 'trial') && (() => {
+        const daysRemaining = trialInfo.trialEndsAt
+          ? Math.ceil((new Date(trialInfo.trialEndsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+          : null;
+        if (daysRemaining !== null && daysRemaining <= 0) {
+          return (
+            <div className={`mb-4 p-3 rounded-lg border text-sm flex items-center gap-2 ${isDarkMode ? 'bg-red-900/20 border-red-800 text-red-300' : 'bg-red-50 border-red-200 text-red-700'}`}>
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>Tu período de prueba ha finalizado.</span>
+              <a href="/planes" className="ml-auto underline hover:no-underline font-medium">Ver planes</a>
+            </div>
+          );
+        }
+        return (
+          <div className={`mb-4 p-3 rounded-lg border text-sm flex items-center gap-2 ${daysRemaining !== null && daysRemaining <= 7 ? (isDarkMode ? 'bg-amber-900/20 border-amber-800 text-amber-300' : 'bg-amber-50 border-amber-200 text-amber-700') : (isDarkMode ? 'bg-blue-900/20 border-blue-800 text-blue-300' : 'bg-blue-50 border-blue-200 text-blue-700')}`}>
+            {daysRemaining !== null && daysRemaining <= 7 ? <AlertTriangle className="w-4 h-4 shrink-0" /> : <Clock className="w-4 h-4 shrink-0" />}
+            <span>Período de prueba: {daysRemaining !== null ? `${daysRemaining} día${daysRemaining !== 1 ? 's' : ''} restante${daysRemaining !== 1 ? 's' : ''}` : ''}</span>
+            <a href="/planes" className="ml-auto underline hover:no-underline font-medium">Ver planes</a>
+          </div>
+        );
+      })()}
       {error && (
         <div className={`mb-4 p-3 rounded-lg border text-sm flex items-center gap-2 ${isDarkMode ? 'bg-red-900/20 border-red-800 text-red-300' : 'bg-red-50 border-red-200 text-red-700'}`}>
           <span className="font-medium">Error:</span> {error}

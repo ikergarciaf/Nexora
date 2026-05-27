@@ -70,6 +70,7 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack, 
   const [documents, setDocuments] = useState<PatientDocument[]>([]);
   const [isLoadingDocs, setIsLoadingDocs] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
   const isSpecialtySubView = !!activeView;
 
@@ -103,6 +104,7 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack, 
     setIsSavingRecord(true);
     const success = await savePatientRecordApi(selectedPatientId, patientRecord);
     if (!success) {
+      setErrorMessage('Error al guardar el registro clínico.');
       console.error('Error al guardar el registro clínico.');
     }
     setIsSavingRecord(false);
@@ -240,6 +242,12 @@ export default function ClinicalHistoryView({ isDarkMode, clinicConfig, onBack, 
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12  pb-24 mt-8 transition-all animate-in slide-in-from-right-4 duration-300">
+      {errorMessage && (
+        <div className={`mb-4 px-4 py-2 rounded-lg text-sm font-medium ${isDarkMode ? 'bg-red-900/30 text-red-400 border border-red-800' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+          {errorMessage}
+          <button onClick={() => setErrorMessage('')} className="ml-2 font-bold">&times;</button>
+        </div>
+      )}
       <div className="flex items-center gap-4 mb-8">
         <button
           onClick={onBack}

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Search, Plus, Package, MoreHorizontal, Pencil, Trash2, X, Loader2 } from 'lucide-react';
 import { DashboardViewProps } from './types';
-import { apiHeaders } from '../../services/api';
+import { api } from '../../services/api';
 
 interface ServiceItem {
   id: string;
@@ -23,12 +23,14 @@ export default function TreatmentsView({ isDarkMode }: DashboardViewProps) {
   const [newForm, setNewForm] = useState({ name: '', description: '', category: 'General', duration: 30, price: 0 });
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
 
   const fetchServices = async () => {
     try {
-      const res = await fetch('/api/treatments', { headers: apiHeaders() });
-      if (res.ok) setServices(await res.json());
+      const data = await api.get('/api/treatments');
+      setServices(data);
     } catch (err) {
+      setErrorMessage('Error al cargar tratamientos');
       console.error('Error al cargar tratamientos', err);
     } finally {
       setLoading(false);
@@ -40,40 +42,31 @@ export default function TreatmentsView({ isDarkMode }: DashboardViewProps) {
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newForm.name) return;
-    const res = await fetch('/api/treatments', {
-      method: 'POST',
-      headers: apiHeaders(),
-      body: JSON.stringify(newForm),
-    });
-    if (res.ok) {
+    try {
+      await api.post('/api/treatments', newForm);
       setIsAddModalOpen(false);
       setNewForm({ name: '', description: '', category: 'General', duration: 30, price: 0 });
       fetchServices();
-    }
+    } catch {}
   };
 
   const handleEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingService || !editingService.name) return;
-    const res = await fetch(`/api/treatments/${editingService.id}`, {
-      method: 'PUT',
-      headers: apiHeaders(),
-      body: JSON.stringify(editingService),
-    });
-    if (res.ok) {
+    try {
+      await api.put(`/api/treatments/${editingService.id}`, editingService);
       setIsEditModalOpen(false);
       setEditingService(null);
       fetchServices();
-    }
+    } catch {}
   };
 
   const handleDelete = async (id: string) => {
     if (!window.confirm('¿Seguro que quieres eliminar este servicio?')) return;
-    const res = await fetch(`/api/treatments/${id}`, {
-      method: 'DELETE',
-      headers: apiHeaders(),
-    });
-    if (res.ok) fetchServices();
+    try {
+      await api.delete(`/api/treatments/${id}`);
+      fetchServices();
+    } catch {}
   };
 
   const filtered = services.filter(s =>
@@ -90,6 +83,12 @@ export default function TreatmentsView({ isDarkMode }: DashboardViewProps) {
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 pb-24 mt-8 transition-colors">
+      {errorMessage && (
+        <div className={`mb-4 px-4 py-2 rounded-lg text-sm font-medium ${isDarkMode ? 'bg-red-900/30 text-red-400 border border-red-800' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+          {errorMessage}
+          <button onClick={() => setErrorMessage('')} className="ml-2 font-bold">&times;</button>
+        </div>
+      )}
       <div className="flex items-center justify-between mb-8">
         <h1 className={`text-[24px] font-bold tracking-tight transition-colors ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Servicios / Tratamientos</h1>
         <button

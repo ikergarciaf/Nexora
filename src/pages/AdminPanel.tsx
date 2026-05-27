@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Shield, Users, Building2, CreditCard, BarChart, Activity, Settings, LogOut, Search, ChevronDown, CheckCircle2, XCircle, Trash2 } from 'lucide-react';
-import { apiHeaders } from '../services/api';
+import { api } from '../services/api';
 
 const SIDEBAR_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: BarChart },
@@ -101,8 +101,7 @@ function AdminDashboard() {
   const [stats, setStats] = useState<any>(null);
 
   useEffect(() => {
-    fetch('/api/admin/stats', { headers: apiHeaders() })
-      .then(r => r.json())
+    api.get('/api/admin/stats')
       .then(setStats)
       .catch(() => {});
   }, []);
@@ -132,15 +131,14 @@ function AdminUsers() {
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    fetch('/api/admin/users', { headers: apiHeaders() }).then(r => r.json()).then(d => setUsers(d.data || d)).catch(() => {});
+    api.get('/api/admin/users').then(d => setUsers(d.data || d)).catch(() => {});
   }, []);
 
   const toggleActive = async (id: string) => {
-    const res = await fetch(`/api/admin/users/${id}/toggle-active`, { method: 'PUT', headers: apiHeaders() });
-    if (res.ok) {
-      const updated = await res.json();
+    try {
+      const updated = await api.put(`/api/admin/users/${id}/toggle-active`);
       setUsers(prev => prev.map(u => u.id === updated.id ? { ...u, isActive: updated.isActive } : u));
-    }
+    } catch {}
   };
 
   const filtered = users.filter(u => u.name?.toLowerCase().includes(search.toLowerCase()) || u.email?.toLowerCase().includes(search.toLowerCase()));
@@ -204,8 +202,7 @@ function AdminClinics() {
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    fetch('/api/admin/tenants', { headers: apiHeaders() })
-      .then(r => r.json())
+    api.get('/api/admin/tenants')
       .then(d => setTenants(d.data || d))
       .catch(() => {});
   }, []);
@@ -214,10 +211,8 @@ function AdminClinics() {
     if (!tenantToDelete) return;
     try {
       setDeleting(true);
-      const res = await fetch(`/api/tenant/${tenantToDelete.id}`, { method: 'DELETE', headers: apiHeaders() });
-      if (res.ok) {
-        setTenants(prev => prev.filter(t => t.id !== tenantToDelete.id));
-      }
+      await api.delete(`/api/tenant/${tenantToDelete.id}`);
+      setTenants(prev => prev.filter(t => t.id !== tenantToDelete.id));
       setTenantToDelete(null);
     } catch {
       setTenantToDelete(null);
@@ -309,7 +304,7 @@ function AdminPayments() {
   const [invoices, setInvoices] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch('/api/admin/recent-activity', { headers: apiHeaders() }).then(r => r.json()).then(d => setInvoices(d.recentInvoices || [])).catch(() => {});
+    api.get('/api/admin/recent-activity').then(d => setInvoices(d.recentInvoices || [])).catch(() => {});
   }, []);
 
   return (
