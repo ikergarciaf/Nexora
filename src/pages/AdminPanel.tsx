@@ -131,12 +131,12 @@ function AdminUsers() {
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    api.get('/api/admin/users').then(d => setUsers(d.data || d)).catch(() => {});
+    api.get<any>('/api/admin/users').then(d => setUsers(d.data || d)).catch(() => {});
   }, []);
 
   const toggleActive = async (id: string) => {
     try {
-      const updated = await api.put(`/api/admin/users/${id}/toggle-active`);
+      const updated = await api.put<any>(`/api/admin/users/${id}/toggle-active`);
       setUsers(prev => prev.map(u => u.id === updated.id ? { ...u, isActive: updated.isActive } : u));
     } catch {}
   };
@@ -202,7 +202,7 @@ function AdminClinics() {
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    api.get('/api/admin/tenants')
+    api.get<any>('/api/admin/tenants')
       .then(d => setTenants(d.data || d))
       .catch(() => {});
   }, []);
@@ -304,7 +304,7 @@ function AdminPayments() {
   const [invoices, setInvoices] = useState<any[]>([]);
 
   useEffect(() => {
-    api.get('/api/admin/recent-activity').then(d => setInvoices(d.recentInvoices || [])).catch(() => {});
+    api.get<any>('/api/admin/recent-activity').then(d => setInvoices(d.recentInvoices || [])).catch(() => {});
   }, []);
 
   return (

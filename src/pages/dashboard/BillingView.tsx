@@ -44,8 +44,8 @@ export default function BillingView({ isDarkMode }: DashboardViewProps) {
   const fetchInvoices = async () => {
     try {
       const [invData, statsData] = await Promise.all([
-        api.get('/api/invoices'),
-        api.get('/api/invoices/stats'),
+        api.get<any>('/api/invoices'),
+        api.get<any>('/api/invoices/stats'),
       ]);
       setInvoices(invData);
       setStats(statsData);
@@ -68,7 +68,7 @@ export default function BillingView({ isDarkMode }: DashboardViewProps) {
 
   const fetchPatients = async () => {
     try {
-      const data = await api.get('/api/patients');
+      const data = await api.get<any>('/api/patients');
       setPatients(data);
     } catch (err) {
       setErrorMessage('Error al cargar pacientes');
@@ -77,7 +77,7 @@ export default function BillingView({ isDarkMode }: DashboardViewProps) {
   };
 
   const handleExport = async () => {
-    const data = await api.get('/api/invoices');
+    const data = await api.get<any>('/api/invoices');
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'facturas-nexora.json'; a.click();

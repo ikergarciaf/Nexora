@@ -12,7 +12,7 @@ interface AuditParams {
 
 export async function logAudit(params: AuditParams): Promise<void> {
   try {
-    await prisma.auditLog.create({ data: params });
+    await prisma.auditLog.create({ data: params as any });
   } catch {
     // Audit logging should never break the app
   }

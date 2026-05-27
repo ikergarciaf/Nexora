@@ -27,7 +27,7 @@ export default function TreatmentsView({ isDarkMode }: DashboardViewProps) {
 
   const fetchServices = async () => {
     try {
-      const data = await api.get('/api/treatments');
+      const data = await api.get<any>('/api/treatments');
       setServices(data);
     } catch (err) {
       setErrorMessage('Error al cargar tratamientos');
@@ -54,7 +54,7 @@ export default function TreatmentsView({ isDarkMode }: DashboardViewProps) {
     e.preventDefault();
     if (!editingService || !editingService.name) return;
     try {
-      await api.put(`/api/treatments/${editingService.id}`, editingService);
+      await api.put(`/api/treatments/${editingService.id}`, editingService as unknown as Record<string, unknown>);
       setIsEditModalOpen(false);
       setEditingService(null);
       fetchServices();

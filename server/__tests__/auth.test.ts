@@ -80,7 +80,7 @@ describe('Auth Middleware', () => {
   it('generates valid tokens', async () => {
     process.env.JWT_SECRET = 'test-secret-key-for-testing';
     const { generateTokens } = await import('../middlewares/auth.ts');
-    const tokens = generateTokens({ id: 'user-1', isSuperAdmin: false });
+    const tokens = await generateTokens({ id: 'user-1', isSuperAdmin: false });
     
     expect(tokens.accessToken).toBeTruthy();
     expect(tokens.refreshToken).toBeTruthy();

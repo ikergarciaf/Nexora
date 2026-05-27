@@ -35,7 +35,7 @@ export default function ConsentView({ isDarkMode }: DashboardViewProps) {
 
   const fetchConsents = useCallback(async () => {
     try {
-      const data = await api.get('/api/consents');
+      const data = await api.get<any>('/api/consents');
       setConsents(data);
     } finally {
       setLoading(false);
@@ -44,7 +44,7 @@ export default function ConsentView({ isDarkMode }: DashboardViewProps) {
 
   const fetchPatients = useCallback(async () => {
     try {
-      const json = await api.get('/api/patients');
+      const json = await api.get<any>('/api/patients');
       setPatients(json.data || json);
     } catch {
       console.warn('[ConsentView] Failed to fetch patients');
@@ -58,7 +58,7 @@ export default function ConsentView({ isDarkMode }: DashboardViewProps) {
     if (!form.patientId || !form.title || !form.content) return;
     setSubmitting(true);
     try {
-      const consent = await api.post('/api/consents', form);
+      const consent = await api.post<any>('/api/consents', form);
       if (signatureDataUrl) {
         await api.put(`/api/consents/${consent.id}/sign`, { signatureDataUrl });
       }

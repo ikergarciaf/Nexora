@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, AlertTriangle, Search, Loader2, Trash2, Edit3, X } from 'lucide-react';
 import { DashboardViewProps } from './types';
-import { api } from '../../services/api';
+import { api } from '../../services/httpClient';
 
 interface InventoryItem {
   id: string; name: string; description?: string; category: string; quantity: number; minStock: number; price: number; supplier?: string; batch?: string; expiresAt?: string;
@@ -18,7 +18,7 @@ export default function InventoryView({ isDarkMode }: DashboardViewProps) {
   const loadItems = async () => {
     setLoading(true);
     try {
-      const data = await api.get('/api/inventory');
+      const data = await api.get<any>('/api/inventory');
       setItems(data);
     } catch {}
     setLoading(false);
