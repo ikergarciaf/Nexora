@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Users, Package, FileText, Calendar, ChevronDown, Plus, Settings, Grid, Info, Loader2, Clock, AlertTriangle } from 'lucide-react';
+import { Users, Package, Calendar, ChevronDown, Plus, Settings, Grid, Info, Loader2, Clock, AlertTriangle } from 'lucide-react';
 import { useDashboardData } from '../../hooks/useDashboardData';
 import { DashboardViewProps, type ClinicConfig, type SpecialtyConfig, type SpecialtyKpi } from './types';
 import Dropdown, { DropdownItem } from '../../components/Dropdown';
@@ -126,44 +126,14 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12">
-          {/* Left Col */}
-          <div className={`flex flex-col border-b pb-4 mb-4 md:border-b-0 md:pb-0 md:mb-0 transition-colors ${isDarkMode ? 'border-gray-800' : 'border-[#e3e8ee]'}`}>
-            <div className="flex items-start gap-12">
-              <div className="relative">
-                <Dropdown label={
-                  <button className={`flex items-center gap-1 text-[13px] font-medium mb-1 transition-colors ${isDarkMode ? 'text-gray-400 hover:text-white' : 'text-[#425466] hover:text-[#1a1f36]'}`}>
-                    Ingresos ({activePeriod}) <ChevronDown className="w-3.5 h-3.5" />
-                  </button>
-                }>
-                  {['Diario', 'Semanal', 'Mensual', 'Anual'].map(p => (
-                    <DropdownItem key={p} onClick={() => setActivePeriod(p)}>{p}</DropdownItem>
-                  ))}
-                </Dropdown>
-                <div className={`text-[20px] font-medium mt-1 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{formatCurrency(stats?.monthlyRevenue || 0)}</div>
-                <div className={`text-[12px] mt-1 ${isDarkMode ? 'text-gray-500' : 'text-[#8792a2]'}`}>{new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</div>
-              </div>
-              <div className="relative">
-                <Dropdown label={
-                  <button className={`flex items-center gap-1 text-[13px] font-medium mb-1 transition-colors ${isDarkMode ? 'text-gray-400 hover:text-white' : 'text-[#425466] hover:text-[#1a1f36]'}`}>
-                    Pacientes <ChevronDown className="w-3.5 h-3.5" />
-                  </button>
-                }>
-                  <div className={`px-4 py-2 text-[11px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-gray-500' : 'text-[#8792a2]'}`}>Filtros rápidos</div>
-                  {['Activos', 'Inactivos', 'Nuevos este mes', 'Con cita hoy'].map(f => (
-                    <DropdownItem key={f}>{f}</DropdownItem>
-                  ))}
-                </Dropdown>
-                <div className={`text-[14px] mt-1 ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>{stats?.activePatients || 0} activos</div>
-              </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Pacientes activos</p>
+              <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">{stats?.activePatients || 0}</p>
             </div>
-
-            <div className={`mt-12 h-[2px] w-full relative flex items-end transition-colors ${isDarkMode ? 'bg-gray-800' : 'bg-[#e3e8ee]'}`}>
-              <div className="absolute left-0 bottom-0 h-[2px] bg-[#80e9ff] transition-all duration-1000 ease-in-out" style={{ width: stats?.monthlyRevenue ? '33%' : '0%' }}></div>
-              <div className="absolute left-0 bottom-0 h-[2px] bg-[#7a32fc] transition-all duration-1000 ease-in-out" style={{ width: stats?.monthlyRevenue ? '20%' : '0%' }}></div>
-            </div>
-            <div className={`flex justify-between text-[11px] mt-1 font-medium ${isDarkMode ? 'text-gray-500' : 'text-[#8792a2]'}`}>
-              <span>0:00</span>
-              <span>23:59</span>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Citas esta semana</p>
+              <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">{stats?.appointmentsThisWeek || 0}</p>
             </div>
           </div>
 
@@ -212,71 +182,29 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
           </div>
         </div>
 
-        <div className={`grid grid-cols-1 md:grid-cols-4 gap-0 border rounded-[8px] overflow-hidden transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-[#f6f9fc] border-[#e3e8ee]'}`}>
+        <div className={`grid grid-cols-1 md:grid-cols-3 gap-3 ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-[#f6f9fc] border-[#e3e8ee]'}`}>
           <div className={`p-5 border-r flex flex-col h-[280px] transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
             <div className="flex items-center justify-between gap-1 mb-4">
               <div className={`flex items-center gap-1 text-[13px] font-medium ${isDarkMode ? 'text-gray-300' : 'text-[#1a1f36]'}`}>
-                Facturación <Info className="w-3.5 h-3.5 text-[#8792a2]" />
+                Pacientes activos <Info className="w-3.5 h-3.5 text-[#8792a2]" />
               </div>
             </div>
             <div className={`flex-1 flex flex-col items-center justify-center`}>
               <span className={`text-[24px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
-                {stats?.monthlyRevenue ? formatCurrency(stats.monthlyRevenue) : '0,00 €'}
+                {stats?.activePatients || 0}
               </span>
-              <span className={`text-[12px] mt-1 font-medium ${isDarkMode ? 'text-gray-500' : 'text-gray-400'}`}>Este mes</span>
+              <span className={`text-[12px] mt-1 font-medium ${isDarkMode ? 'text-gray-500' : 'text-gray-400'}`}>En el centro</span>
             </div>
           </div>
 
-          {currentSpecialtyConfig.kpis.map((kpi: SpecialtyKpi, idx: number) => (
-            <div key={idx} className={`p-5 border-r flex flex-col h-[280px] transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
-              <div className="flex items-center justify-between gap-1 mb-4">
-                <div className={`flex items-center gap-1 text-[13px] font-medium ${isDarkMode ? 'text-gray-300' : 'text-[#1a1f36]'}`}>
-                  {kpi.label} <Info className="w-3.5 h-3.5 text-[#8792a2]" />
-                </div>
-              </div>
-              <div className={`flex-1 flex flex-col items-center justify-center`}>
-                <div className="flex items-baseline gap-1">
-                    <span className={`text-[24px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
-                      {kpi.prefix}
-                      {kpi.key === 'treated' ? stats?.appointmentsThisWeek || 0
-                        : kpi.key === 'accepted' ? (stats?.activePatients ? Math.min(100, Math.round((stats.appointmentsThisWeek / Math.max(stats.activePatients, 1)) * 100)) : 0)
-                        : kpi.key === 'sessions' ? stats?.appointmentsThisWeek || 0
-                        : kpi.key === 'adherence' ? (stats?.noShowRate !== undefined ? Math.max(0, 100 - stats.noShowRate) : 0)
-                        : '-'}
-                      {kpi.suffix}
-                    </span>
-                </div>
-                <span className={`text-[12px] mt-1 font-medium ${isDarkMode ? 'text-gray-500' : 'text-gray-400'}`}>Métrica {clinicConfig.specialty}</span>
-              </div>
-            </div>
-          ))}
-
-          {!currentSpecialtyConfig.kpis.length && (
-            <>
-              <div className={`p-5 border-r flex flex-col h-[280px] transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
-                <div className="flex justify-between items-start mb-2 relative z-10">
-                  <div className={`flex items-center gap-1 text-[13px] font-medium ${isDarkMode ? 'text-gray-300' : 'text-[#1a1f36]'}`}>
-                    Citas <Info className="w-3.5 h-3.5 text-[#8792a2]" />
-                  </div>
-                </div>
-                <div className="flex-1 flex flex-col items-center justify-center">
-                  <span className={`text-[24px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{stats?.appointmentsThisWeek || 0}</span>
-                  <span className="text-[12px] mt-1 font-medium text-gray-400">Esta semana</span>
-                </div>
-              </div>
-              <div className={`p-5 flex flex-col h-[280px] transition-colors ${isDarkMode ? 'bg-[#1e293b]' : 'bg-white'}`}>
-                <div className="flex justify-between items-start mb-2 relative z-10">
-                  <div className={`flex items-center gap-1 text-[13px] font-medium ${isDarkMode ? 'text-gray-300' : 'text-[#1a1f36]'}`}>
-                    Pacientes Activos <Info className="w-3.5 h-3.5 text-[#8792a2]" />
-                  </div>
-                </div>
-                <div className="flex-1 flex flex-col items-center justify-center">
-                  <span className={`text-[24px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{stats?.activePatients || 0}</span>
-                  <span className="text-[12px] mt-1 font-medium text-gray-400">Total</span>
-                </div>
-              </div>
-            </>
-          )}
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <div className="text-sm font-medium text-slate-600 dark:text-slate-300">Citas esta semana</div>
+            <div className="mt-auto pt-6 text-3xl font-bold text-slate-950 dark:text-white">{stats?.appointmentsThisWeek || 0}</div>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <div className="text-sm font-medium text-slate-600 dark:text-slate-300">Tasa de inasistencia</div>
+            <div className="mt-auto pt-6 text-3xl font-bold text-slate-950 dark:text-white">{stats?.noShowRate || 0}%</div>
+          </div>
         </div>
       </div>
 
