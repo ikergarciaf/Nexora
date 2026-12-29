@@ -113,3 +113,16 @@ No se ha rebajado el umbral de CI: `npm audit --omit=dev --audit-level=high` deb
 ## Validación de esta pasada
 
 El chequeo TypeScript de una ejecución reciente ha pasado después de las correcciones visuales y de alcance. El build, los tests y la auditoría de dependencias de la ejecución más reciente todavía deben terminar y revisarse. Un chequeo de tipos correcto no acredita por sí solo el aislamiento multi-tenant ni la preparación para producción.
+
+
+## Recordatorios por correo — diciembre de 2026
+
+Se ha implementado el trabajador de recordatorios por correo con:
+- Ejecución programada cada hora mediante un servicio Cron de Render.
+- Selección de citas programadas dentro de las próximas 24 horas y con email disponible.
+- Reserva atómica del envío para evitar que dos ejecuciones envíen el mismo recordatorio.
+- Registro de entrega por cita y liberación de intentos fallidos para permitir reintentos.
+- Reinicio del estado del recordatorio al reprogramar una cita.
+- Formato de fecha y hora según la zona horaria de la clínica.
+
+La función requiere SMTP válido en el servicio web y en el servicio Cron, la migración 0007_add_appointment_reminder_tracking y una prueba real de entrega en el despliegue. No se ha habilitado el envío por WhatsApp ni SMS. La presencia del worker en el repositorio no acredita que el proveedor de correo esté conectado en producción.
