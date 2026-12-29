@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import crypto from 'crypto';
 import { requireAuth, getTenantId, requireRole } from '../middlewares/auth.ts';
 import { getStripe, PRICING_PLANS, BillingInterval } from '../services/stripeService.ts';
 import prisma from '../db.ts';
@@ -90,26 +91,14 @@ billingRouter.post('/checkout', requireRole(['OWNER', 'ADMIN']), validate(checko
     }
 
     if (tenant.stripeSubscriptionId) {
-      const existingSubscriptions = await stripe.subscriptions.list({
+      const portalSession = await stripe.billingPortal.sessions.create({
         customer: tenant.stripeCustomerId!,
-        status: 'active',
-        limit: 1,
+        return_url: `${appUrl}/dashboard`,
       });
-      if (existingSubscriptions.data.length > 0) {
-        const subscription = await stripe.subscriptions.retrieve(existingSubscriptions.data[0].id);
-        const currentPriceId = subscription.items?.data?.[0]?.price?.id;
-        if (currentPriceId !== priceId) {
-          const portalSession = await stripe.billingPortal.sessions.create({
-            customer: tenant.stripeCustomerId!,
-            return_url: `${appUrl}/dashboard`,
-          });
-          res.json({ url: portalSession.url, portal: true });
-          return;
-        }
-      }
+      return res.json({ url: portalSession.url, portal: true });
     }
 
-    const idempotencyKey = `checkout_${tenantId}_${planKey}_${validInterval}`;
+    const idempotencyKey = `checkout_${tenantId}_${crypto.randomUUID()}`;
     const session = await stripe.checkout.sessions.create(sessionParams, {
       idempotencyKey,
     });
