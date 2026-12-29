@@ -21,7 +21,7 @@ Los módulos de historia clínica y herramientas clínicas específicas por espe
 
 ## Estado del producto
 
-Nexora está en fase de estabilización y validación. El repositorio contiene integraciones preparatorias para algunos servicios externos, pero su presencia en el código no significa que estén configuradas o listas para producción.
+Nexora está en fase de estabilización y validación. El destino previsto para una instalación funcional completa es el servicio web de Render definido en `render.yaml`, que ejecuta el backend y sirve el frontend en el mismo origen. La vista previa automática de Vercel es únicamente frontend estático y no incluye un proxy API; no sirve para validar los flujos funcionales. El repositorio contiene integraciones preparatorias para algunos servicios externos, pero su presencia en el código no significa que estén configuradas o listas para producción.
 
 Antes de incorporar una clínica se deben completar, como mínimo, la revisión de permisos y aislamiento entre centros, el análisis de dependencias, las pruebas de integración, la configuración de copias de seguridad y la revisión legal y de privacidad aplicable.
 
