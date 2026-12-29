@@ -31,7 +31,7 @@ const PLAN_PRICES: Record<string, { monthly: number; yearly: number }> = {
 
 export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps) {
   const navigate = useNavigate();
-  const isQuote = initialData.type === 'quote';
+  const isQuote = initialData.type === 'quote' || Boolean(initialData.plan);
   const plan = initialData.plan || '';
   const intervalParam = initialData.interval || 'month';
   const isAnnual = intervalParam === 'year';
@@ -41,7 +41,6 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
 
   const [step, setStep] = useState<'form' | 'success'>('form');
   const [loading, setLoading] = useState(false);
-  const [purchasing, setPurchasing] = useState(false);
   const [error, setError] = useState('');
   const [formData, setFormData] = useState({
     name: '',
@@ -51,32 +50,14 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
     clinicName: '',
     password: '',
     acceptTerms: false,
+    acceptPrivacy: false,
   });
 
   const handleChange = (field: string, value: string | boolean) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const goToCheckout = async (token: string, tenantId: string) => {
-    setPurchasing(true);
-    try {
-      const res = await fetch('/api/billing/checkout', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-tenant-id': tenantId,
-        },
-        body: JSON.stringify({ planKey: plan, interval: intervalParam }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al iniciar pago');
-      if (data.url) window.location.href = data.url;
-    } catch (err: any) {
-      setError(err.message);
-      setPurchasing(false);
-    }
-  };
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,13 +66,31 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
 
     try {
       if (isQuote) {
+        if (!formData.acceptPrivacy) {
+          setError('Debes aceptar la política de privacidad para enviar la solicitud.');
+          return;
+        }
+        const response = await fetch('/api/public/demo-request', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: formData.name,
+            email: formData.email,
+            phone: formData.phone,
+            clinicType: formData.clinicType,
+            clinicName: formData.clinicName,
+            acceptPrivacy: true,
+          }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'No se pudo enviar la solicitud.');
         setStep('success');
         return;
       }
 
       if (!formData.acceptTerms) {
         setError('Debes aceptar los términos y condiciones');
-        setLoading(false);
         return;
       }
 
@@ -137,7 +136,7 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         </h2>
         <p className="mt-2 text-gray-500">
           {isQuote
-            ? 'Recibirás una propuesta personalizada en tu correo en menos de 24h.'
+            ? 'Hemos recibido tu solicitud. Revisaremos la información y te contactaremos para concretar una demostración y el alcance del servicio.'
             : 'Tu prueba gratuita de 14 días ha comenzado. Bienvenido/a a Nexora.'}
         </p>
         <button
@@ -165,7 +164,7 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         </h2>
         <p className="mt-1 text-sm text-gray-500">
           {isQuote
-            ? 'Te contactaremos en menos de 24h.'
+            ? 'Te contactaremos para revisar las necesidades de tu centro.'
             : plan
               ? `Crea tu cuenta y paga. Sin permanencia.`
               : 'Sin compromiso. Sin tarjeta.'}
@@ -250,57 +249,66 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         </div>
 
         {!isQuote && (
-          <>
-            <div>
-              <label className="block text-sm font-bold text-gray-700">
-                Contraseña <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="password" required minLength={8} value={formData.password}
-                onChange={(e) => handleChange('password', e.target.value)}
-                className="mt-1 block w-full px-3 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-[#008477] focus:border-[#008477] sm:text-sm font-medium"
-                placeholder="Mínimo 8 caracteres"
-              />
-            </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700">
+              Contraseña <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="password" required minLength={8} value={formData.password}
+              onChange={(e) => handleChange('password', e.target.value)}
+              className="mt-1 block w-full px-3 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-[#008477] focus:border-[#008477] sm:text-sm font-medium"
+              placeholder="Mínimo 8 caracteres"
+            />
+          </div>
+        )}
 
-            <div className="flex items-start gap-2">
-              <input
-                type="checkbox" id="acceptTerms" required
-                checked={formData.acceptTerms}
-                onChange={(e) => handleChange('acceptTerms', e.target.checked)}
-                className="mt-1 h-4 w-4 text-[#008477] border-gray-300 rounded focus:ring-[#008477]"
-              />
-              <label htmlFor="acceptTerms" className="text-xs text-gray-500">
-                Acepto los{' '}
-                <Link to="/terminos" target="_blank" className="text-[#008477] hover:underline">términos y condiciones</Link>
-                {' '}y la{' '}
-                <Link to="/privacidad" target="_blank" className="text-[#008477] hover:underline">política de privacidad</Link>
-                . Autorizo el tratamiento de mis datos para la gestión de la cuenta.
-              </label>
-            </div>
-          </>
+        {isQuote ? (
+          <div className="flex items-start gap-2">
+            <input
+              type="checkbox" id="acceptPrivacy" required
+              checked={formData.acceptPrivacy}
+              onChange={(e) => handleChange('acceptPrivacy', e.target.checked)}
+              className="mt-1 h-4 w-4 text-[#008477] border-gray-300 rounded focus:ring-[#008477]"
+            />
+            <label htmlFor="acceptPrivacy" className="text-xs text-gray-500">
+              He leído la <Link to="/privacidad" target="_blank" className="text-[#008477] hover:underline">política de privacidad</Link> y autorizo a Nexora a utilizar estos datos para responder a esta solicitud.
+            </label>
+          </div>
+        ) : (
+          <div className="flex items-start gap-2">
+            <input
+              type="checkbox" id="acceptTerms" required
+              checked={formData.acceptTerms}
+              onChange={(e) => handleChange('acceptTerms', e.target.checked)}
+              className="mt-1 h-4 w-4 text-[#008477] border-gray-300 rounded focus:ring-[#008477]"
+            />
+            <label htmlFor="acceptTerms" className="text-xs text-gray-500">
+              Acepto los{' '}
+              <Link to="/terminos" target="_blank" className="text-[#008477] hover:underline">términos y condiciones</Link>
+              {' '}y la{' '}
+              <Link to="/privacidad" target="_blank" className="text-[#008477] hover:underline">política de privacidad</Link>
+              . Autorizo el tratamiento de mis datos para la gestión de la cuenta.
+            </label>
+          </div>
         )}
 
         <button
-          type="submit" disabled={loading || purchasing}
+          type="submit" disabled={loading}
           className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-black text-white bg-[#008477] hover:bg-[#007066] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#008477] disabled:opacity-70 transition-colors"
         >
-          {loading || purchasing ? (
+          {loading ? (
             <Loader2 className="w-5 h-5 animate-spin" />
-          ) : plan ? (
-            <>
-              <Lock className="w-4 h-4" />
-              Pago Seguro — {price}€/{isAnnual ? 'año' : 'mes'}
-            </>
+          ) : isQuote ? (
+            'Enviar solicitud'
           ) : (
             'Empezar prueba gratis'
           )}
         </button>
 
-        <p className="text-center text-xs text-gray-400 flex items-center justify-center gap-1">
+        {!isQuote && <p className="text-center text-xs text-gray-400 flex items-center justify-center gap-1">
           <Lock className="w-3 h-3" />
-          Pago seguro vía Stripe. Aceptamos tarjeta, PayPal, Bizum y más.
-        </p>
+          Registro de prueba. No se realiza ningún cargo al crear la cuenta.
+        </p>}
 
         <div className="text-center pt-2 border-t border-gray-100">
           <span className="text-sm text-gray-500">¿Ya tienes cuenta? </span>
