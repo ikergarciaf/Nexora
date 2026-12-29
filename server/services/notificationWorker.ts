@@ -12,7 +12,7 @@ export async function sendAppointmentReminders(): Promise<number> {
     appointments = await prisma.appointment.findMany({
       where: {
         startTime: { gte: now, lte: tomorrow },
-        status: 'SCHEDULED',
+        status: { in: ['SCHEDULED', 'CONFIRMED'] },
         reminderSentAt: null,
         patient: { email: { not: null } },
       },
@@ -31,7 +31,7 @@ export async function sendAppointmentReminders(): Promise<number> {
     const claim = await prisma.appointment.updateMany({
       where: {
         id: appointment.id,
-        status: 'SCHEDULED',
+        status: { in: ['SCHEDULED', 'CONFIRMED'] },
         startTime: appointment.startTime,
         reminderSentAt: null,
         OR: [
@@ -60,7 +60,7 @@ export async function sendAppointmentReminders(): Promise<number> {
 
       if (ok) {
         await prisma.appointment.updateMany({
-          where: { id: appointment.id, status: 'SCHEDULED', startTime: appointment.startTime, reminderClaimedAt: now, reminderSentAt: null },
+          where: { id: appointment.id, status: { in: ['SCHEDULED', 'CONFIRMED'] }, startTime: appointment.startTime, reminderClaimedAt: now, reminderSentAt: null },
           data: { reminderSentAt: new Date(), reminderClaimedAt: null },
         });
         sent++;
