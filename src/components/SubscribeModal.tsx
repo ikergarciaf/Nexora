@@ -6,17 +6,17 @@ import { apiFetch, apiHeaders } from '../services/httpClient';
 const PLANS = [
   {
     key: 'STARTER', name: 'Starter', monthly: 29, yearly: 24,
-    features: ['Agenda y gestión de citas', 'Datos administrativos de pacientes', 'Configuración básica del centro', 'Panel de actividad', '1 profesional'],
+    features: ['Agenda y gestión de citas', 'Datos administrativos de pacientes', 'Configuración básica del centro', 'Panel de actividad', 'Configuración básica del centro'],
     popular: false,
   },
   {
     key: 'PRO', name: 'Pro', monthly: 59, yearly: 49,
-    features: ['Todo lo incluido en Starter', 'Hasta 5 profesionales', 'Gestión de equipo y permisos', 'Solicitudes online con revisión manual', 'Acompañamiento de puesta en marcha'],
+    features: ['Todo lo incluido en Starter', 'Gestión de equipo y permisos', 'Gestión de equipo y permisos', 'Solicitudes online con revisión manual', 'Acompañamiento de puesta en marcha'],
     popular: true,
   },
   {
     key: 'PREMIUM', name: 'Premium', monthly: 89, yearly: 75,
-    features: ['Todo lo incluido en Pro', 'Profesionales adicionales según propuesta', 'Web de clínica bajo proyecto', 'Configuración asistida', 'Alcance y soporte definidos en propuesta'],
+    features: ['Todo lo incluido en Pro', 'Configuración ampliada bajo propuesta', 'Web de clínica bajo proyecto', 'Configuración asistida', 'Alcance y soporte definidos en propuesta'],
     popular: false,
   },
 ];
