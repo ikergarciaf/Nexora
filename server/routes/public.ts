@@ -33,7 +33,9 @@ function generatePortalToken(patientId: string): string {
 function verifyPortalToken(patientId: string, token: string): boolean {
   if (!token || token.length > 512) return false;
   try {
-    const [payload, signature] = token.split('.');
+    const parts = token.split('.');
+    if (parts.length !== 2) return false;
+    const [payload, signature] = parts;
     if (!payload || !signature) return false;
     const decoded = Buffer.from(payload, 'base64url').toString('utf8');
     const separator = decoded.lastIndexOf(':');
@@ -284,7 +286,12 @@ publicRouter.post('/:slug/book', bookingLimiter, validate(publicBookingSchema), 
       });
     }
 
-    res.status(201).json({ success: true, appointment, portalUrl: portalLink, emailSent });
+    res.status(201).json({
+      success: true,
+      appointment: { id: appointment.id, startTime: appointment.startTime, endTime: appointment.endTime, status: appointment.status },
+      portalUrl: portalLink,
+      emailSent,
+    });
   } catch (error) {
     logger.error({ error }, 'Public booking error');
     res.status(500).json({ error: 'Error al reservar cita' });
@@ -468,7 +475,7 @@ publicRouter.post('/:slug/portal/:patientId/reschedule', portalLimiter, async (r
       throw error;
     }
     if (!updated) return res.status(409).json({ error: 'Ese horario ya no está disponible' });
-    res.json(updated);
+    res.json({ id: updated.id, startTime: updated.startTime, endTime: updated.endTime, status: updated.status });
   } catch (error) {
     logger.error({ error }, 'Patient reschedule error');
     res.status(500).json({ error: 'Error al reprogramar cita' });
