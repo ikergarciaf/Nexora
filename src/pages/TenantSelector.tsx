@@ -203,7 +203,7 @@ export default function TenantSelector() {
                       </button>
                       {user?.isSuperAdmin && (
                         <button
-                          onClick={() => setTenantToDelete(tenant)}
+                          onClick={() => { setDeleteError(''); setTenantToDelete(tenant); }}
                           className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md text-gray-300 hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all"
                           title="Eliminar esta clínica"
                           aria-label={`Eliminar ${tenant.name}`}
