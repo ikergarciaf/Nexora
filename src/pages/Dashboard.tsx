@@ -199,14 +199,7 @@ export default function Dashboard() {
       inventario: <InventoryView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
     };
 
-    const specializedView = currentSpecialtyConfig.specializedItems.find((item: any) => item.id === activeView);
-    if (specializedView) {
-      return (
-        <Suspense fallback={<ViewLoader />}>
-          <ClinicalHistoryView isDarkMode={isDarkMode} activeView={activeView} clinicConfig={clinicConfig} onNavigate={handleNavigate} onBack={() => setActiveView('pacientes')} />
-        </Suspense>
-      );
-    }
+
 
     return <Suspense fallback={<ViewLoader />}>{views[activeView] || views.inicio}</Suspense>;
   }, [activeView, isDarkMode, clinicConfig, currentSpecialtyConfig, handleNavigate, updateClinicConfig, tenantConfig]);
