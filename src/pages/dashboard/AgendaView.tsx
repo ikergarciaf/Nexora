@@ -2,10 +2,13 @@ import React, { useState } from 'react';
 import { Grid, Plus, Search, CheckCircle2, MoreHorizontal, Pencil, Trash2, X } from 'lucide-react';
 import { useDashboardData, createAppointmentApi, updateAppointmentApi, deleteAppointmentApi, Appointment } from '../../hooks/useDashboardData';
 import { DashboardViewProps } from './types';
+import { useStaffData } from '../../hooks/useStaffData';
 
 interface AppointmentData {
   id: string;
   patientName: string;
+  patientId: string;
+  durationMinutes: number;
   patient?: { id: string; fullName: string; email?: string; phone?: string };
   treatment?: { id: string; name: string; duration?: number; price?: number };
   type: string;
@@ -32,13 +35,16 @@ interface EditAppointmentForm {
   date: string;
   time: string;
   status: string;
+  doctorId: string;
+  roomId: string;
 }
 
 export default function AgendaView({ isDarkMode }: DashboardViewProps) {
   const { appointments, patients, refreshData } = useDashboardData();
+  const { users, rooms } = useStaffData();
 
   const [isAddAppointmentModalOpen, setIsAddAppointmentModalOpen] = useState(false);
-  const [newAppointmentForm, setNewAppointmentForm] = useState({ patientId: '', date: '', time: '', durationMinutes: 30, doctorName: '', roomId: '' });
+  const [newAppointmentForm, setNewAppointmentForm] = useState({ patientId: '', date: '', time: '', durationMinutes: 30, doctorId: '', roomId: '' });
   const [isSubmittingAppointment, setIsSubmittingAppointment] = useState(false);
 
   const [isEditAppointmentModalOpen, setIsEditAppointmentModalOpen] = useState(false);
@@ -73,12 +79,13 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
       const startDateTime = new Date(parseInt(year), parseInt(month) - 1, parseInt(day), parseInt(hours), parseInt(minutes));
       await createAppointmentApi({
         patientId: newAppointmentForm.patientId,
+        doctorId: newAppointmentForm.doctorId || undefined,
         startTime: startDateTime.toISOString(),
         durationMinutes: newAppointmentForm.durationMinutes,
         roomId: newAppointmentForm.roomId || undefined
       });
       await refreshData();
-      setNewAppointmentForm({ patientId: '', date: '', time: '', durationMinutes: 30, doctorName: '', roomId: '' });
+      setNewAppointmentForm({ patientId: '', date: '', time: '', durationMinutes: 30, doctorId: '', roomId: '' });
       setIsAddAppointmentModalOpen(false);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'No se pudo crear la cita. Inténtalo de nuevo.');
@@ -96,7 +103,9 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
       const updateData: Record<string, unknown> = {
         patientId: editingAppointment.patientId,
         durationMinutes: editingAppointment.durationMinutes,
-        status: editingAppointment.status
+        status: editingAppointment.status,
+        doctorId: editingAppointment.doctorId || null,
+        roomId: editingAppointment.roomId || null
       };
       if (editingAppointment.date && editingAppointment.time) {
         const [year, month, day] = editingAppointment.date.split('-');
@@ -245,8 +254,19 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
                             <button onClick={(e) => {
                               e.stopPropagation();
                               setActiveDropdown(null);
-                              const dateStr = new Date().toISOString().split('T')[0];
-                              setEditingAppointment({ id: apt.id, patientId: '', durationMinutes: 30, date: dateStr, time: "12:00", status: apt.status });
+                              const appointmentDate = new Date(apt.startTime);
+                              const dateStr = `${appointmentDate.getFullYear()}-${String(appointmentDate.getMonth() + 1).padStart(2, '0')}-${String(appointmentDate.getDate()).padStart(2, '0')}`;
+                              const timeStr = `${String(appointmentDate.getHours()).padStart(2, '0')}:${String(appointmentDate.getMinutes()).padStart(2, '0')}`;
+                              setEditingAppointment({
+                                id: apt.id,
+                                patientId: apt.patientId,
+                                durationMinutes: apt.durationMinutes || 30,
+                                date: dateStr,
+                                time: timeStr,
+                                status: apt.status,
+                                doctorId: apt.doctorId || '',
+                                roomId: apt.roomId || '',
+                              });
                               setIsEditAppointmentModalOpen(true);
                             }} className={`w-full text-left px-3 py-1.5 text-[13px] flex items-center gap-2 transition-colors ${isDarkMode ? 'text-gray-300 hover:text-white hover:bg-[#334155]' : 'text-[#4f566b] hover:text-[#1a1f36] hover:bg-[#f6f9fc]'}`}>
                               <Pencil className="w-3.5 h-3.5" /> Editar
@@ -335,6 +355,22 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
                     <option value="COMPLETED">Completada</option>
                     <option value="CANCELLED">Cancelada</option>
                   </select>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Profesional asignado</label>
+                    <select value={editingAppointment.doctorId} onChange={(e) => setEditingAppointment({...editingAppointment, doctorId: e.target.value})} className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] bg-white text-[13px] text-[#1a1f36] focus:border-[#008477] focus:ring-1 focus:ring-[#008477] outline-none">
+                      <option value="">Sin asignar</option>
+                      {users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Sala</label>
+                    <select value={editingAppointment.roomId} onChange={(e) => setEditingAppointment({...editingAppointment, roomId: e.target.value})} className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] bg-white text-[13px] text-[#1a1f36] focus:border-[#008477] focus:ring-1 focus:ring-[#008477] outline-none">
+                      <option value="">Sin sala asignada</option>
+                      {rooms.map(room => <option key={room.id} value={room.id}>{room.name}</option>)}
+                    </select>
+                  </div>
                 </div>
                 <div>
                   <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Duración (minutos)</label>
@@ -448,24 +484,26 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Médico/Profesional</label>
-                    <input
-                      type="text"
-                      value={newAppointmentForm.doctorName}
-                      onChange={(e) => setNewAppointmentForm({...newAppointmentForm, doctorName: e.target.value})}
-                      placeholder="Nombre del médico"
-                      className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] text-[13px] text-[#1a1f36] focus:border-[#5469d4] focus:ring-1 focus:ring-[#5469d4] outline-none shadow-sm transition-all"
-                    />
+                    <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Profesional asignado</label>
+                    <select
+                      value={newAppointmentForm.doctorId}
+                      onChange={(e) => setNewAppointmentForm({...newAppointmentForm, doctorId: e.target.value})}
+                      className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] bg-white text-[13px] text-[#1a1f36] focus:border-[#008477] focus:ring-1 focus:ring-[#008477] outline-none shadow-sm transition-all"
+                    >
+                      <option value="">Sin asignar</option>
+                      {users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}
+                    </select>
                   </div>
                   <div>
                     <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Sala</label>
-                    <input
-                      type="text"
+                    <select
                       value={newAppointmentForm.roomId}
                       onChange={(e) => setNewAppointmentForm({...newAppointmentForm, roomId: e.target.value})}
-                      placeholder="Ej. Consulta 1"
-                      className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] text-[13px] text-[#1a1f36] focus:border-[#5469d4] focus:ring-1 focus:ring-[#5469d4] outline-none shadow-sm transition-all"
-                    />
+                      className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] bg-white text-[13px] text-[#1a1f36] focus:border-[#008477] focus:ring-1 focus:ring-[#008477] outline-none shadow-sm transition-all"
+                    >
+                      <option value="">Sin sala asignada</option>
+                      {rooms.map(room => <option key={room.id} value={room.id}>{room.name}</option>)}
+                    </select>
                   </div>
                 </div>
               )}
