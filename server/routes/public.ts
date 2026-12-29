@@ -259,8 +259,15 @@ publicRouter.get('/:slug/portal/:patientId', portalLimiter, async (req, res) => 
 });
 
 publicRouter.post('/cron/reminders', async (req, res) => {
+  const configuredKey = process.env.CRON_API_KEY;
   const apiKey = req.headers['x-api-key'];
-  if (apiKey !== process.env.CRON_API_KEY) return res.status(401).json({ error: 'Unauthorized' });
+  if (!configuredKey) {
+    logger.error('CRON_API_KEY is not configured');
+    return res.status(503).json({ error: 'Servicio de recordatorios no configurado' });
+  }
+  if (typeof apiKey !== 'string' || apiKey.length !== configuredKey.length || !crypto.timingSafeEqual(Buffer.from(apiKey), Buffer.from(configuredKey))) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
   try {
     const sent = await sendAppointmentReminders();
     res.json({ success: true, remindersSent: sent });
