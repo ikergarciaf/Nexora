@@ -175,7 +175,7 @@ authRouter.post('/login', authMutationLimiter, validate(loginSchema), async (req
   }
 });
 
-authRouter.post('/refresh', requireRefreshAuth, csrfProtection, async (req, res) => {
+authRouter.post('/refresh', csrfProtection, requireRefreshAuth, async (req, res) => {
   try {
     const tokens = await generateTokens({ id: req.user!.id, isSuperAdmin: req.user!.isSuperAdmin });
     setRefreshTokenCookie(res, tokens.refreshToken);
