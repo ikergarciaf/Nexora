@@ -277,7 +277,7 @@ publicRouter.post('/:slug/book', bookingLimiter, validate(publicBookingSchema), 
       emailSent = await sendEmail({
         to: email,
         subject: 'Solicitud de cita recibida — Nexora',
-        text: `Hola ${fullName},\\n\\nHemos recibido tu solicitud de cita para el ${start.toLocaleDateString('es-ES', { timeZone })} a las ${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone })}. La clínica revisará la solicitud y te confirmará la reserva.\\n\\nPuedes consultar tu solicitud aquí: ${portalLink}\\n\\n— Nexora`,
+        text: `Hola ${fullName},\n\nHemos recibido tu solicitud de cita para el ${start.toLocaleDateString('es-ES', { timeZone })} a las ${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone })}. La clínica revisará la solicitud y te confirmará la reserva.\n\nPuedes consultar tu solicitud aquí: ${portalLink}\n\n— Nexora`,
         html: `<p>Hola <strong>${escapeHtml(fullName)}</strong>,</p><p>Hemos recibido tu solicitud de cita para el <strong>${start.toLocaleDateString('es-ES', { timeZone })}</strong> a las <strong>${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone })}</strong>. La clínica revisará la solicitud y te confirmará la reserva.</p><p>Puedes consultar tu solicitud: <a href="${portalLink}">Gestionar mi solicitud</a></p><p>— Nexora</p>`,
       }).catch(error => {
         logger.error({ error }, 'Failed to send booking request email');
