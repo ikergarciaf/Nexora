@@ -39,17 +39,29 @@ uploadRouter.post('/logo', requireRole(['OWNER', 'ADMIN']), async (req, res) => 
     if (!validSignature) return res.status(400).json({ error: 'El contenido del archivo no coincide con el formato de imagen declarado' });
 
     const filename = `logo-${tenantId}-${Date.now()}.${ext}`;
-    const uploadDir = process.env.UPLOAD_DIR || path.resolve(process.cwd(), 'public', 'uploads');
+    const uploadDir = path.resolve(process.env.UPLOAD_DIR || path.resolve(process.cwd(), 'public', 'uploads'));
+    const previousLogo = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { logoUrl: true } });
 
     await mkdir(uploadDir, { recursive: true });
     await writeFile(path.join(uploadDir, filename), buffer);
 
     const logoUrl = `/uploads/${filename}`;
+    try {
+      await prisma.tenant.update({
+        where: { id: tenantId },
+        data: { logoUrl },
+      });
+    } catch (error) {
+      await unlink(path.join(uploadDir, filename)).catch(() => {});
+      throw error;
+    }
 
-    await prisma.tenant.update({
-      where: { id: tenantId },
-      data: { logoUrl },
-    });
+    if (previousLogo?.logoUrl?.startsWith('/uploads/')) {
+      const previousFilename = path.basename(previousLogo.logoUrl);
+      if (/^logo-[a-zA-Z0-9-]+\.(png|jpg|jpeg|gif|webp)$/.test(previousFilename) && previousFilename !== filename) {
+        await unlink(path.join(uploadDir, previousFilename)).catch(() => {});
+      }
+    }
 
     logger.info({ tenantId, filename }, 'Logo uploaded');
 
