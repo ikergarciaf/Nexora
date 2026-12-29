@@ -109,7 +109,8 @@ describe('appointmentSchema', () => {
     expect(appointmentSchema.safeParse({ ...validAppointment, durationMinutes: 500 }).success).toBe(false);
   });
   it('accepts doctorId and roomId', () => {
-    expect(appointmentSchema.safeParse({ ...validAppointment, doctorId: 'doc-1', roomId: 'room-1' }).success).toBe(true);
+    expect(appointmentSchema.safeParse({ ...validAppointment, doctorId: '550e8400-e29b-41d4-a716-446655440000', roomId: '550e8400-e29b-41d4-a716-446655440001' }).success).toBe(true);
+    expect(appointmentSchema.safeParse({ ...validAppointment, doctorId: 'not-a-uuid' }).success).toBe(false);
   });
 });
 
