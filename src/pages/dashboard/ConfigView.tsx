@@ -39,6 +39,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [showPlanModal, setShowPlanModal] = useState(false);
   const [planLoading, setPlanLoading] = useState(false);
+  const [billingError, setBillingError] = useState('');
 
   const [planBilling, setPlanBilling] = useState<'monthly' | 'yearly'>('monthly');
 
@@ -50,6 +51,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
 
   const handleUpgradePlan = async (planKey: string) => {
     setPlanLoading(true);
+    setBillingError('');
     try {
       const response = await apiFetch('/api/billing/checkout', {
         method: 'POST',
@@ -57,17 +59,16 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
         headers: { 'Content-Type': 'application/json', ...apiHeaders() },
         body: JSON.stringify({ planKey, interval: planBilling === 'yearly' ? 'year' : 'month' }),
       });
-      const data = await response.json();
-      if (data.url) {
-        window.location.href = data.url;
-      } else {
-        alert('Error al crear la sesión de pago. Intenta de nuevo.');
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'No se pudo iniciar el proceso de pago.');
+      if (typeof data.url !== 'string' || !data.url) {
+        throw new Error('La pasarela no ha devuelto un enlace de pago válido.');
       }
-    } catch (err) {
-      alert('Error de conexión al procesar el pago.');
+      window.location.href = data.url;
+    } catch (error) {
+      setBillingError(error instanceof Error ? error.message : 'No se pudo conectar con la pasarela de pago.');
     } finally {
       setPlanLoading(false);
-      setShowPlanModal(false);
     }
   };
 
@@ -417,7 +418,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
               </div>
             </div>
             <button 
-              onClick={() => setShowPlanModal(true)}
+              onClick={() => { setBillingError(''); setShowPlanModal(true); }}
               className="px-4 py-2 bg-[#5469d4] text-white rounded-lg text-[13px] font-bold hover:opacity-90 transition-all"
             >
               Mejorar Plan
@@ -427,9 +428,9 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
 
         {/* Plan Upgrade Modal */}
         {showPlanModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => !planLoading && setShowPlanModal(false)}>
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => { if (!planLoading) { setShowPlanModal(false); setBillingError(''); } }}}>
             <div className={`relative w-full max-w-lg rounded-[16px] border shadow-2xl p-8 transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`} onClick={(e) => e.stopPropagation()}>
-              <button onClick={() => setShowPlanModal(false)} className="absolute top-4 right-4 p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+              <button onClick={() => { setShowPlanModal(false); setBillingError(''); }} className="absolute top-4 right-4 p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
                 <X className="w-5 h-5 text-gray-400" />
               </button>
               <h3 className={`text-[20px] font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Cambiar de Plan</h3>
@@ -449,6 +450,12 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                   Anual <span className="text-emerald-600 text-xs ml-1 font-normal">-20%</span>
                 </button>
               </div>
+
+              {billingError && (
+                <div role="alert" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                  {billingError}
+                </div>
+              )}
 
               <div className="space-y-3">
                 {PLANS.map((plan) => (
