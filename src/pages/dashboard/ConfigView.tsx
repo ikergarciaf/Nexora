@@ -72,26 +72,49 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
   }, [configData, onUpdateConfig]);
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const input = e.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) { alert('La imagen debe ser menor de 2 MB'); return; }
+
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      alert('Selecciona una imagen PNG, JPG o WebP.');
+      input.value = '';
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      alert('La imagen debe ser menor de 2 MB.');
+      input.value = '';
+      return;
+    }
 
     setUploading(true);
     try {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = async () => {
-        const res = await fetch('/api/upload/logo', {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json', ...apiHeaders() },
-          body: JSON.stringify({ image: reader.result }),
-        });
-        const data = await res.json();
-        if (data.logoUrl) updateClinicConfig({ logoUrl: data.logoUrl });
-      };
+      const image = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === 'string') resolve(reader.result);
+          else reject(new Error('No se pudo leer la imagen.'));
+        };
+        reader.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+        reader.readAsDataURL(file);
+      });
+
+      const res = await fetch('/api/upload/logo', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...apiHeaders() },
+        body: JSON.stringify({ image }),
+      });
+      if (!res.ok) throw new Error('No se pudo subir el logotipo.');
+      const data = await res.json();
+      if (!data.logoUrl) throw new Error('El servidor no ha devuelto la dirección del logotipo.');
+      updateClinicConfig({ logoUrl: data.logoUrl });
+    } catch (error) {
+      console.error('Error al subir el logotipo:', error);
+      alert(error instanceof Error ? error.message : 'No se pudo subir el logotipo. Inténtalo de nuevo.');
     } finally {
       setUploading(false);
+      input.value = '';
     }
   };
 
