@@ -12,6 +12,9 @@ export const billingRouter = Router();
 billingRouter.use(requireAuth);
 
 billingRouter.post('/checkout', requireRole(['OWNER', 'ADMIN']), validate(checkoutSchema), async (req, res) => {
+  if (process.env.BILLING_CHECKOUT_ENABLED !== 'true') {
+    return res.status(503).json({ error: 'La contratación automática está desactivada. Solicita una propuesta para confirmar el alcance y las condiciones del servicio.' });
+  }
   try {
     const { planKey, interval = 'month' } = req.body;
     let tenantId: string;
