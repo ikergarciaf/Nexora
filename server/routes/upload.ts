@@ -1,13 +1,9 @@
 import { Router } from 'express';
 import { writeFile, mkdir, unlink } from 'fs/promises';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import { requireAuth, requireRole, getTenantId } from '../middlewares/auth.ts';
 import logger from '../services/logger.ts';
 import prisma from '../db.ts';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 export const uploadRouter = Router();
 
@@ -43,7 +39,7 @@ uploadRouter.post('/logo', requireRole(['OWNER', 'ADMIN']), async (req, res) => 
     if (!validSignature) return res.status(400).json({ error: 'El contenido del archivo no coincide con el formato de imagen declarado' });
 
     const filename = `logo-${tenantId}-${Date.now()}.${ext}`;
-    const uploadDir = path.resolve(__dirname, '..', '..', 'public', 'uploads');
+    const uploadDir = process.env.UPLOAD_DIR || path.resolve(process.cwd(), 'public', 'uploads');
 
     await mkdir(uploadDir, { recursive: true });
     await writeFile(path.join(uploadDir, filename), buffer);
