@@ -32,9 +32,7 @@ describe('httpClient', () => {
     });
 
     it('returns empty object on 204', async () => {
-      mockFetch
-        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ csrfToken: 'delete-csrf-token' }) })
-        .mockResolvedValueOnce({ ok: true, status: 204, json: () => { throw new Error('no body'); } });
+      mockFetch.mockResolvedValueOnce({ ok: true, status: 204, json: () => { throw new Error('no body'); } });
       const { api } = await import('../../services/httpClient');
       const result = await api.get('/api/test');
       expect(result).toEqual({});
@@ -106,7 +104,9 @@ describe('httpClient', () => {
 
   describe('api.delete', () => {
     it('sends DELETE request', async () => {
-      mockFetch.mockResolvedValueOnce({ ok: true, status: 204, json: () => { throw new Error('no body'); } });
+      mockFetch
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ csrfToken: 'delete-csrf-token' }) })
+        .mockResolvedValueOnce({ ok: true, status: 204, json: () => { throw new Error('no body'); } });
       const { api } = await import('../../services/httpClient');
       const result = await api.delete('/api/data/1');
       expect(result).toEqual({});
