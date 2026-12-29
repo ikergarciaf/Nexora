@@ -22,7 +22,7 @@ interface PaginatedResponse {
   limit: number;
 }
 
-export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewProps) {
+export default function PatientsView({ isDarkMode }: DashboardViewProps) {
   const [patients, setPatients] = useState<PatientRow[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
