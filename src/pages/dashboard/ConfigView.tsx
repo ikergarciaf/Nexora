@@ -11,6 +11,8 @@ interface ExtendedClinicConfig {
   appointmentInterval?: number;
   timezone?: string;
   locale?: string;
+  trialEndsAt?: string | null;
+  subscriptionStatus?: string | null;
   publicBookingEnabled?: boolean;
   aiEnabled?: boolean;
   autoSummaries?: boolean;
@@ -381,8 +383,14 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                 <Rocket className="w-6 h-6" />
               </div>
               <div>
-                <div className={`text-[15px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Plan {String(configData.plan ?? '')}</div>
-                <div className="text-[12px] text-gray-400">Tu suscripción se renueva el 15 de Mayo, 2026.</div>
+                <div className={`text-[15px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Plan {String(configData.plan ?? 'sin asignar')}</div>
+                <div className="text-[12px] text-gray-400">
+                  {configData.subscriptionStatus === 'trialing' && configData.trialEndsAt
+                    ? `Periodo de prueba hasta el ${new Date(configData.trialEndsAt).toLocaleDateString('es-ES')}`
+                    : configData.subscriptionStatus
+                      ? `Estado de suscripción: ${String(configData.subscriptionStatus)}`
+                      : 'Consulta aquí el estado de tu suscripción.'}
+                </div>
               </div>
             </div>
             <button 
