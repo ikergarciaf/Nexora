@@ -18,7 +18,7 @@ interface ExtendedClinicConfig {
   autoSummaries?: boolean;
   [key: string]: unknown;
 }
-import { User, Phone, Clock, Brain, Rocket, Package, Upload, Trash2, Download, AlertTriangle, X, Loader2, Check } from 'lucide-react';
+import { User, Phone, Clock, Brain, Rocket, Package, Upload, Trash2, X, Loader2, Check } from 'lucide-react';
 import { apiHeaders, apiFetch } from '../../services/httpClient';
 import { updateTenantConfigApi } from '../../hooks/useDashboardData';
 import { DashboardViewWithConfigProps } from './types';
@@ -31,9 +31,6 @@ interface ConfigViewProps extends DashboardViewWithConfigProps {
 export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }: ConfigViewProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [deletePassword, setDeletePassword] = useState('');
   const [showPlanModal, setShowPlanModal] = useState(false);
   const [planLoading, setPlanLoading] = useState(false);
 
@@ -463,80 +460,15 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
           </div>
         )}
 
-        {/* GDPR / Datos */}
+        {/* Privacidad y gestión de datos */}
         <div className={`rounded-[12px] border p-8 transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
-          <h3 className={`text-[17px] font-bold mb-6 flex items-center gap-2 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
-            <Download className="w-5 h-5 text-purple-500" /> tus Datos (RGPD)
-          </h3>
-          <p className={`text-[14px] mb-6 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Exporta tus datos o elimina tu cuenta definitivamente.</p>
-          <div className="flex flex-wrap gap-3">
-            <button
-              onClick={async () => {
-                setExporting(true);
-                try {
-                  const res = await fetch('/api/gdpr/export', { credentials: 'include', headers: apiHeaders() });
-                  if (!res.ok) { alert('Error al exportar datos'); return; }
-                  const data = await res.json();
-                  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a'); a.href = url; a.download = 'nexora-export.json'; a.click();
-                  URL.revokeObjectURL(url);
-                } finally { setExporting(false); }
-              }}
-              disabled={exporting}
-              className="px-5 py-2.5 bg-purple-600 text-white rounded-lg text-[13px] font-medium hover:bg-purple-700 transition-colors disabled:opacity-50 flex items-center gap-2"
-            >
-              <Download className="w-4 h-4" /> {exporting ? 'Exportando...' : 'Exportar mis datos'}
-            </button>
-            <button
-              onClick={() => setShowDeleteConfirm(true)}
-              className="px-5 py-2.5 bg-red-600 text-white rounded-lg text-[13px] font-medium hover:bg-red-700 transition-colors flex items-center gap-2"
-            >
-              <AlertTriangle className="w-4 h-4" /> Eliminar cuenta
-            </button>
-          </div>
-          {showDeleteConfirm && (
-            <div className="mt-4 p-4 rounded-xl bg-red-50 border border-red-200">
-              <p className="text-[13px] font-medium text-red-800 mb-3">Esta acción es irreversible. Se eliminarán todos tus datos.</p>
-              <input
-                type="password"
-                placeholder="Introduce tu contraseña para confirmar"
-                value={deletePassword}
-                onChange={(e) => setDeletePassword(e.target.value)}
-                className="w-full max-w-sm px-4 py-2 rounded-lg border border-red-300 text-[14px] outline-none mb-3"
-              />
-              <div className="flex gap-2">
-                <button
-                  onClick={async () => {
-                    const res = await apiFetch('/api/gdpr/delete', {
-                      method: 'POST',
-                      credentials: 'include',
-                      headers: { 'Content-Type': 'application/json', ...apiHeaders() },
-                      body: JSON.stringify({ password: deletePassword }),
-                    });
-                    if (res.ok) {
-                      localStorage.clear();
-                      window.location.href = '/';
-                    } else {
-                      const err = await res.json();
-                      alert(err.error || 'Error al eliminar cuenta');
-                    }
-                    setShowDeleteConfirm(false);
-                    setDeletePassword('');
-                  }}
-                  className="px-4 py-2 bg-red-600 text-white rounded-lg text-[13px] font-medium hover:bg-red-700"
-                >
-                  Confirmar eliminación
-                </button>
-                <button
-                  onClick={() => { setShowDeleteConfirm(false); setDeletePassword(''); }}
-                  className="px-4 py-2 bg-white text-slate-700 rounded-lg text-[13px] font-medium ring-1 ring-slate-200"
-                >
-                  Cancelar
-                </button>
-              </div>
-            </div>
-          )}
+          <h3 className={`text-[17px] font-bold mb-3 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Privacidad y gestión de datos</h3>
+          <p className={`text-[14px] leading-6 ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+            Para solicitar acceso, rectificación, exportación o supresión de datos de tu cuenta, ponte en contacto con el administrador de tu clínica y utiliza el canal de privacidad indicado en la política de privacidad de Nexora.
+          </p>
+          <p className={`mt-3 text-[13px] leading-6 ${isDarkMode ? 'text-gray-500' : 'text-gray-500'}`}>
+            Las solicitudes relativas a datos de pacientes deben gestionarse por la clínica responsable del tratamiento. La exportación y eliminación automática desde este panel todavía no están disponibles.
+          </p>
         </div>
       </div>
     </div>
