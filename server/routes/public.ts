@@ -156,7 +156,7 @@ publicRouter.post('/demo-request', leadLimiter, validate(demoRequestSchema), asy
       return res.status(503).json({ error: 'El canal de solicitudes comerciales no está configurado. Inténtalo más tarde.' });
     }
 
-    const { name, email, phone, clinicType, clinicName } = req.body;
+    const { name, email, phone, clinicType, clinicName, plan, interval } = req.body;
     const sent = await sendEmail({
       to: salesEmail,
       subject: 'Nueva solicitud de demostración — Nexora',
@@ -167,11 +167,13 @@ publicRouter.post('/demo-request', leadLimiter, validate(demoRequestSchema), asy
         `Email: ${email}`,
         `Teléfono: ${phone}`,
         `Tipo de centro: ${clinicType}`,
-        `Nombre del centro: ${clinicName}`,
+         `Nombre del centro: ${clinicName}`,
+        `Plan de interés: ${plan || 'Por definir'}`,
+        `Periodicidad: ${interval === 'year' ? 'Anual' : interval === 'month' ? 'Mensual' : 'Por definir'}`,
         '',
         'La persona ha aceptado la política de privacidad para que Nexora pueda responder a esta solicitud.',
       ].join('\n'),
-      html: `<h2>Nueva solicitud de demostración</h2><p><strong>Contacto:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><p><strong>Teléfono:</strong> ${escapeHtml(phone)}</p><p><strong>Tipo de centro:</strong> ${escapeHtml(clinicType)}</p><p><strong>Centro:</strong> ${escapeHtml(clinicName)}</p><p>La persona ha aceptado la política de privacidad para que Nexora pueda responder a esta solicitud.</p>`,
+      html: `<h2>Nueva solicitud de demostración</h2><p><strong>Contacto:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><p><strong>Teléfono:</strong> ${escapeHtml(phone)}</p><p><strong>Tipo de centro:</strong> ${escapeHtml(clinicType)}</p><p><strong>Centro:</strong> ${escapeHtml(clinicName)}</p><p><strong>Plan de interés:</strong> ${escapeHtml(plan || 'Por definir')}</p><p><strong>Periodicidad:</strong> ${interval === 'year' ? 'Anual' : interval === 'month' ? 'Mensual' : 'Por definir'}</p><p>La persona ha aceptado la política de privacidad para que Nexora pueda responder a esta solicitud.</p>`,
     });
 
     if (!sent) return res.status(503).json({ error: 'No se pudo enviar tu solicitud en este momento. Inténtalo más tarde.' });
