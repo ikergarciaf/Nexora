@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Users, Package, Calendar, Clock, AlertTriangle } from 'lucide-react';
-import type { Appointment, DashboardStats, Patient } from '../../hooks/useDashboardData';
+import type { Appointment, DashboardStats } from '../../hooks/useDashboardData';
 import { DashboardViewProps, type ClinicConfig, type SpecialtyConfig } from './types';
 
 interface HomeViewProps extends DashboardViewProps {
@@ -8,11 +8,10 @@ interface HomeViewProps extends DashboardViewProps {
   currentSpecialtyConfig: SpecialtyConfig;
   stats: DashboardStats | null;
   appointments: Appointment[];
-  patients: Patient[];
   tenantConfig: Record<string, unknown> | null;
 }
 
-export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, appointments, patients, tenantConfig }: HomeViewProps) {
+export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, appointments, tenantConfig }: HomeViewProps) {
   const quickActions = [
     { id: 'pacientes', label: 'Nuevo paciente', icon: Users, color: 'bg-blue-500', desc: 'Registrar un nuevo paciente en el sistema' },
     { id: 'agenda', label: 'Nueva cita', icon: Calendar, color: 'bg-emerald-500', desc: 'Agendar una cita en la agenda' },
@@ -55,16 +54,6 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
     if (Number.isNaN(date.getTime())) return '—';
     return new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(date);
   };
-
-  const reactivationCandidates = useMemo(() => {
-    const now = new Date();
-    return patients.filter((p: any) => {
-      if (!p.lastVisit) return false;
-      const lastVisitDate = new Date(p.lastVisit);
-      const diffTime = now.getTime() - lastVisitDate.getTime();
-      return diffTime >= 180 * 24 * 60 * 60 * 1000;
-    });
-  }, [patients]);
 
 
   return (
@@ -117,7 +106,7 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
           ))}
         </div>
 
-        {reactivationCandidates.length > 0 && (
+        {(stats?.patientsNeedingFollowUp ?? 0) > 0 && (
           <div className={`mb-8 p-4 border rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${isDarkMode ? 'bg-slate-800/70 border-slate-700' : 'bg-white border-slate-200 shadow-sm'}`}>
             <div className="flex items-start gap-3">
               <div className={`w-10 h-10 rounded-xl flex shrink-0 items-center justify-center ${isDarkMode ? 'bg-slate-700 text-teal-300' : 'bg-teal-50 text-teal-700'}`}>
@@ -126,7 +115,7 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
               <div>
                 <h4 className={`text-sm font-semibold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Pacientes sin visita reciente</h4>
                 <p className={`text-sm mt-1 ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
-                  Hay {reactivationCandidates.length} pacientes con una última visita registrada hace seis meses o más. Revisa si necesitan seguimiento.
+                  Hay {stats?.patientsNeedingFollowUp ?? 0} pacientes cuya última cita completada fue hace seis meses o más. Revisa si necesitan seguimiento.
                 </p>
               </div>
             </div>
