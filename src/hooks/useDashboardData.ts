@@ -17,6 +17,7 @@ export interface Appointment {
   patientId: string;
   type: string;
   startTime: string;
+  endTime: string;
   durationMinutes: number;
   doctorId?: string | null;
   roomId?: string | null;
@@ -59,22 +60,30 @@ export function useDashboardData() {
       if (patientsRes) setPatients(Array.isArray(patientsRes) ? patientsRes : (patientsRes as { data: Patient[] }).data || []);
       if (appointmentsRes) {
         const rawAppointments = Array.isArray(appointmentsRes) ? appointmentsRes : (appointmentsRes as { data: Appointment[] }).data || [];
-        const mapped = (rawAppointments as unknown as Array<Record<string, unknown>>).map((apt) => ({
-          id: apt.id as string,
-          patientId: apt.patientId as string,
-          patientName: (apt.patient as { fullName?: string } | undefined)?.fullName || (apt.patientName as string) || '',
-          type: (apt.treatment as { name?: string } | undefined)?.name || (apt.type as string) || '',
-          startTime: apt.startTime as string,
-          durationMinutes: Number(apt.durationMinutes) || 30,
-          doctorId: (apt.doctorId as string | null | undefined) ?? null,
-          roomId: (apt.roomId as string | null | undefined) ?? null,
-          room: (apt.room as { name?: string } | undefined)?.name || (apt.room as string) || '',
-          status: apt.status as string,
-          aiAlert: apt.aiAlert as boolean | undefined,
-          aiScore: apt.aiScore as number | undefined,
-          patient: apt.patient as Appointment['patient'],
-          treatment: apt.treatment as Appointment['treatment'],
-        }));
+        const mapped = (rawAppointments as unknown as Array<Record<string, unknown>>).map((apt) => {
+          const startTime = apt.startTime as string;
+          const endTime = apt.endTime as string;
+          const calculatedDuration = (new Date(endTime).getTime() - new Date(startTime).getTime()) / 60000;
+          const aiScore = Number(apt.aiConflictScore) || 0;
+          return {
+            id: apt.id as string,
+            patientId: apt.patientId as string,
+            patientName: (apt.patient as { fullName?: string } | undefined)?.fullName || (apt.patientName as string) || '',
+            type: (apt.treatment as { name?: string } | undefined)?.name || (apt.type as string) || '',
+            startTime,
+            endTime,
+            durationMinutes: Number(apt.durationMinutes) || (Number.isFinite(calculatedDuration) && calculatedDuration > 0 ? calculatedDuration : 30),
+            doctorId: (apt.doctorId as string | null | undefined) ?? null,
+            roomId: (apt.roomId as string | null | undefined) ?? null,
+            room: (apt.room as { name?: string } | undefined)?.name || (apt.room as string) || '',
+            status: apt.status as string,
+            aiAlert: aiScore > 0.5,
+            aiScore,
+            aiAlertReason: (apt.aiAlertReason as string | null | undefined) ?? null,
+            patient: apt.patient as Appointment['patient'],
+            treatment: apt.treatment as Appointment['treatment'],
+          };
+        });
         setAppointments(mapped);
       }
       if (statsRes) setStats(statsRes as DashboardStats);
