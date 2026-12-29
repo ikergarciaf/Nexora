@@ -156,6 +156,7 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
 
             if (refreshed) {
               const retryRes = await fetch(url, {
+                credentials: 'include',
                 ...options,
                 headers: { ...buildHeaders(), ...(options.headers as Record<string, string> || {}) },
               });
