@@ -167,6 +167,7 @@ authRouter.post('/logout', requireAuth, csrfProtection, (req, res) => {
   logAudit({ tenantId: '', userId: req.user?.id, action: 'user.logout', entity: 'user', entityId: req.user?.id });
   clearRefreshTokenCookie(res);
   clearAccessTokenCookie(res);
+  res.clearCookie('nexora_csrf', { path: '/' });
   res.json({ success: true });
 });
 
