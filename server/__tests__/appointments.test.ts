@@ -34,7 +34,7 @@ describe('Appointment Conflict Detection', () => {
     process.env.JWT_SECRET = 'test-secret';
   });
 
-  it('detects doctor conflict when same doctor has overlapping appointment', async () => {
+  it('accepts a valid doctor assignment', async () => {
     const { appointmentSchema } = await import('../validation.ts');
     const data = {
       patientId: '550e8400-e29b-41d4-a716-446655440000',
@@ -49,7 +49,7 @@ describe('Appointment Conflict Detection', () => {
     }
   });
 
-  it('detects room conflict when same room has overlapping appointment', async () => {
+  it('accepts valid room and professional assignments', async () => {
     const { appointmentSchema } = await import('../validation.ts');
     const data = {
       patientId: '550e8400-e29b-41d4-a716-446655440000',
