@@ -75,6 +75,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
   const configData = clinicConfig as ExtendedClinicConfig;
 
   const updateClinicConfig = useCallback((newConfig: Partial<ExtendedClinicConfig>) => {
+    setSaveMessage(null);
     onUpdateConfig({ ...configData, ...newConfig });
   }, [configData, onUpdateConfig]);
 
