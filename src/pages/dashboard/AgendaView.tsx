@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Grid, Plus, Search, CheckCircle2, MoreHorizontal, Pencil, Trash2, X } from 'lucide-react';
 import { useDashboardData, createAppointmentApi, updateAppointmentApi, deleteAppointmentApi, Appointment } from '../../hooks/useDashboardData';
 import { DashboardViewProps, type ClinicConfig } from './types';
@@ -114,7 +114,11 @@ interface EditAppointmentForm {
 export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps) {
   const timeZone = getSafeTimeZone(clinicConfig.timezone);
   const { appointments, patients, refreshData } = useDashboardData();
-  const { users, rooms } = useStaffData();
+  const { users, rooms, refreshStaffData } = useStaffData();
+
+  useEffect(() => {
+    refreshStaffData();
+  }, [refreshStaffData]);
 
   const [isAddAppointmentModalOpen, setIsAddAppointmentModalOpen] = useState(false);
   const [newAppointmentForm, setNewAppointmentForm] = useState({ patientId: '', date: '', time: '', durationMinutes: 30, doctorId: '', roomId: '' });
