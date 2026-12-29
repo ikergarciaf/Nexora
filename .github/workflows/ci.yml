@@ -115,19 +115,4 @@ jobs:
           cache: 'npm'
       - run: npm ci
 
-      - name: Refresh vulnerable dependencies (temporary)
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'stabilize/clinic-mvp'
-        run: |
-          npm install --package-lock-only nodemailer@^11.4.1 zod@^4.6.7
-          npm install --package-lock-only --save-dev @types/nodemailer@latest
-          npm audit fix || true
-
-      - name: Upload refreshed dependency files (temporary)
-        uses: actions/upload-artifact@v4
-        with:
-          name: nexora-dependency-refresh
-          path: |
-            package.json
-            package-lock.json
-
       - run: npm audit --omit=dev --audit-level=high
