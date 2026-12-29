@@ -1,57 +1,69 @@
-import { useState, useMemo, useEffect } from 'react';
-import { Users, Package, Calendar, Plus, Settings, Grid, Info, Loader2, Clock, AlertTriangle } from 'lucide-react';
-import { useDashboardData } from '../../hooks/useDashboardData';
+import { useMemo } from 'react';
+import { Users, Package, Calendar, Loader2, Clock, AlertTriangle } from 'lucide-react';
+import type { Appointment, DashboardStats, Patient } from '../../hooks/useDashboardData';
 import { DashboardViewProps, type ClinicConfig, type SpecialtyConfig } from './types';
-import Dropdown, { DropdownItem } from '../../components/Dropdown';
-import { api } from '../../services/httpClient';
 
 interface HomeViewProps extends DashboardViewProps {
   clinicConfig: ClinicConfig;
   currentSpecialtyConfig: SpecialtyConfig;
+  stats: DashboardStats | null;
+  appointments: Appointment[];
+  patients: Patient[];
+  tenantConfig: Record<string, unknown> | null;
 }
 
-export default function HomeView({ isDarkMode, onNavigate, clinicConfig }: HomeViewProps) {
+export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, appointments, patients, tenantConfig }: HomeViewProps) {
   const quickActions = [
     { id: 'pacientes', label: 'Nuevo paciente', icon: Users, color: 'bg-blue-500', desc: 'Registrar un nuevo paciente en el sistema' },
     { id: 'agenda', label: 'Nueva cita', icon: Calendar, color: 'bg-emerald-500', desc: 'Agendar una cita en la agenda' },
     { id: 'tratamientos', label: 'Nuevo servicio', icon: Package, color: 'bg-amber-500', desc: 'Añadir un tratamiento o servicio' },
   ];
-  const { stats, appointments, patients, isLoading, error } = useDashboardData();
+  const timezone = typeof clinicConfig.timezone === 'string' ? clinicConfig.timezone : 'Europe/Madrid';
+  const trialStatus = typeof tenantConfig?.subscriptionStatus === 'string' ? tenantConfig.subscriptionStatus : null;
+  const trialEndsAt = typeof tenantConfig?.trialEndsAt === 'string' ? tenantConfig.trialEndsAt : null;
 
-  const [trialInfo, setTrialInfo] = useState<{subscriptionStatus: string; trialEndsAt: string | null} | null>(null);
-  useEffect(() => {
-    api.get<{subscriptionStatus: string; trialEndsAt: string | null}>('/api/tenant').then(setTrialInfo).catch(() => {});
-  }, []);
+  const todayAppointments = useMemo(() => {
+    const dateKey = (date: Date) => {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: timezone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(date);
+      const part = (type: string) => parts.find(item => item.type === type)?.value || '';
+      return `${part('year')}-${part('month')}-${part('day')}`;
+    };
+    const today = dateKey(new Date());
+    return appointments
+      .filter(appointment => {
+        const date = new Date(appointment.startTime);
+        return !Number.isNaN(date.getTime()) && dateKey(date) === today;
+      })
+      .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+  }, [appointments, timezone]);
 
+  const formatAppointmentTime = (value: string) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '—';
+    return new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(date);
+  };
 
   const reactivationCandidates = useMemo(() => {
     const now = new Date();
     return patients.filter((p: any) => {
       if (!p.lastVisit) return false;
       const lastVisitDate = new Date(p.lastVisit);
-      const diffTime = Math.abs(now.getTime() - lastVisitDate.getTime());
-      const diffMonths = Math.ceil(diffTime / (1000 * 60 * 60 * 24 * 30));
-      return diffMonths >= 6;
+      const diffTime = now.getTime() - lastVisitDate.getTime();
+      return diffTime >= 180 * 24 * 60 * 60 * 1000;
     });
   }, [patients]);
 
 
-  if (isLoading) {
-    return (
-      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 pb-24 flex items-center justify-center min-h-[60vh]">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-8 h-8 animate-spin text-[#5469d4]" />
-          <span className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Cargando datos...</span>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 pb-24">
-      {(trialInfo?.subscriptionStatus === 'trialing' || trialInfo?.subscriptionStatus === 'trial') && (() => {
-        const daysRemaining = trialInfo.trialEndsAt
-          ? Math.ceil((new Date(trialInfo.trialEndsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+      {(trialStatus === 'trialing' || trialStatus === 'trial') && (() => {
+        const daysRemaining = trialEndsAt
+          ? Math.ceil((new Date(trialEndsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
           : null;
         if (daysRemaining !== null && daysRemaining <= 0) {
           return (
@@ -70,12 +82,6 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig }: HomeV
           </div>
         );
       })()}
-      {error && (
-        <div className={`mb-4 p-3 rounded-lg border text-sm flex items-center gap-2 ${isDarkMode ? 'bg-red-900/20 border-red-800 text-red-300' : 'bg-red-50 border-red-200 text-red-700'}`}>
-          <span className="font-medium">Error:</span> {error}
-          <button onClick={() => window.location.reload()} className="ml-auto underline hover:no-underline">Reintentar</button>
-        </div>
-      )}
       {/* HOY Section */}
       <div className="mt-4 mb-10">
         <h1 className={`text-[28px] font-bold tracking-tight mb-6 transition-colors ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Hoy</h1>
@@ -123,92 +129,25 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig }: HomeV
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Pacientes activos</p>
-              <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">{stats?.activePatients || 0}</p>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Citas esta semana</p>
-              <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">{stats?.appointmentsThisWeek || 0}</p>
-            </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Pacientes activos</p>
+            <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">{stats?.activePatients ?? 0}</p>
           </div>
-
-          {/* Right Col */}
-          <div className="flex flex-col gap-6">
-            <div className={`flex items-start justify-between border-b pb-6 transition-colors ${isDarkMode ? 'border-gray-800' : 'border-[#e3e8ee]'}`}>
-              <div>
-                <div className={`text-[13px] font-medium mb-1 ${isDarkMode ? 'text-gray-400' : 'text-[#425466]'}`}>Citas (Esta semana)</div>
-                <div className={`text-[20px] font-medium ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{stats?.appointmentsThisWeek || 0}</div>
-              </div>
-              <button onClick={() => onNavigate('agenda')} className={`text-[13px] font-bold transition-colors mt-1 ${isDarkMode ? 'text-[#a5b4fc] hover:text-white' : 'text-[#5469d4] hover:text-[#1a1f36]'}`}>
-                Ver agenda
-              </button>
-            </div>
-            <div className={`flex items-start justify-between border-b pb-6 transition-colors ${isDarkMode ? 'border-[#1f2937]' : 'border-[#e3e8ee]'}`}>
-              <div>
-                <div className={`text-[13px] font-medium mb-1 ${isDarkMode ? 'text-gray-400' : 'text-[#425466]'}`}>Tasa de inasistencia (No-Show)</div>
-                <div className={`text-[20px] font-medium ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{stats?.noShowRate || 0}%</div>
-              </div>
-              <button onClick={() => onNavigate('agenda')} className={`text-[13px] font-bold transition-colors mt-1 ${isDarkMode ? 'text-teal-300 hover:text-white' : 'text-teal-700 hover:text-slate-950'}`}>
-                Revisar agenda
-              </button>
-            </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Citas esta semana</p>
+            <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">{stats?.appointmentsThisWeek ?? 0}</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Tasa de inasistencia</p>
+            <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">{stats?.noShowRate ?? 0}%</p>
           </div>
         </div>
       </div>
 
-      {/* TU RESUMEN Section */}
-      <div className="mt-16">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className={`text-[20px] font-bold tracking-tight transition-colors ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Tu resumen</h2>
-          <div className="flex items-center gap-2">
-            <Dropdown align="right" label={
-              <button className={`flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-bold border rounded-[6px] shadow-sm ${isDarkMode ? 'bg-[#1f2937] border-[#374151] text-white' : 'bg-white border-[#e3e8ee] text-[#1a1f36]'}`}>
-                <Plus className="w-3.5 h-3.5 text-[#5469d4]" /> Añadir
-              </button>
-            }>
-              <DropdownItem onClick={() => onNavigate('pacientes')}><Users className="w-4 h-4 inline mr-2" /> Nuevo Paciente</DropdownItem>
-              <DropdownItem onClick={() => onNavigate('agenda')}><Grid className="w-4 h-4 inline mr-2" /> Nueva Cita</DropdownItem>
-              <div className={`my-1 border-t ${isDarkMode ? 'border-[#374151]' : 'border-gray-100'}`}></div>
-              <DropdownItem onClick={() => onNavigate('tratamientos')}><Package className="w-4 h-4 inline mr-2" /> Nuevo Servicio</DropdownItem>
-            </Dropdown>
-            <button className={`flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-bold transition-colors border rounded-[6px] shadow-sm ${isDarkMode ? 'bg-[#1f2937] border-[#374151] text-white hover:border-[#4b5563]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] hover:border-[#c1c9d2]'}`} onClick={() => onNavigate('configuracion')}>
-              <Settings className="w-3.5 h-3.5 text-[#5469d4] opacity-80" /> Editar
-            </button>
-          </div>
-        </div>
-
-        <div className={`grid grid-cols-1 md:grid-cols-3 gap-3 ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-[#f6f9fc] border-[#e3e8ee]'}`}>
-          <div className={`p-5 border rounded-xl flex flex-col min-h-[150px] transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
-            <div className="flex items-center justify-between gap-1 mb-4">
-              <div className={`flex items-center gap-1 text-[13px] font-medium ${isDarkMode ? 'text-gray-300' : 'text-[#1a1f36]'}`}>
-                Pacientes activos <Info className="w-3.5 h-3.5 text-[#8792a2]" />
-              </div>
-            </div>
-            <div className={`flex-1 flex flex-col items-center justify-center`}>
-              <span className={`text-[24px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
-                {stats?.activePatients || 0}
-              </span>
-              <span className={`text-[12px] mt-1 font-medium ${isDarkMode ? 'text-gray-500' : 'text-gray-400'}`}>En el centro</span>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <div className="text-sm font-medium text-slate-600 dark:text-slate-300">Citas esta semana</div>
-            <div className="mt-auto pt-6 text-3xl font-bold text-slate-950 dark:text-white">{stats?.appointmentsThisWeek || 0}</div>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <div className="text-sm font-medium text-slate-600 dark:text-slate-300">Tasa de inasistencia</div>
-            <div className="mt-auto pt-6 text-3xl font-bold text-slate-950 dark:text-white">{stats?.noShowRate || 0}%</div>
-          </div>
-        </div>
-      </div>
-
-      {/* ACTIVIDAD RECIENTE Section */}
+      {/* TODAY'S APPOINTMENTS */}
       <div className="mt-12">
-        <h2 className={`text-[16px] font-bold tracking-tight mb-4 transition-colors ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Agenda del Día</h2>
+        <h2 className={`text-[16px] font-bold tracking-tight mb-4 transition-colors ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Agenda de hoy</h2>
         <div className={`border rounded-[8px] overflow-hidden transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
@@ -221,20 +160,20 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig }: HomeV
                 </tr>
               </thead>
               <tbody className="divide-y transition-colors divide-gray-200 dark:divide-gray-800">
-                {appointments.length === 0 ? (
+                {todayAppointments.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-4 py-8 text-center text-[13px] text-[#4f566b] dark:text-gray-500">No hay citas el día de hoy</td>
+                    <td colSpan={4} className="px-4 py-8 text-center text-[13px] text-[#4f566b] dark:text-gray-500">No hay citas programadas para hoy</td>
                   </tr>
                 ) : (
-                  appointments.map((apt) => (
+                  todayAppointments.map((apt) => (
                     <tr key={apt.id} className={`transition-colors cursor-pointer ${isDarkMode ? 'hover:bg-[#334155]' : 'hover:bg-[#f6f9fc]'}`} onClick={() => onNavigate('agenda')}>
-                      <td className={`px-4 py-3 text-[13px] font-medium ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{apt.startTime}</td>
+                      <td className={`px-4 py-3 text-[13px] font-medium ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{formatAppointmentTime(apt.startTime)}</td>
                       <td className={`px-4 py-3 text-[13px] ${isDarkMode ? 'text-gray-300' : 'text-[#4f566b]'}`}>{apt.patientName}</td>
                       <td className={`px-4 py-3 text-[13px] ${isDarkMode ? 'text-gray-300' : 'text-[#4f566b]'}`}>{apt.type}</td>
                       <td className="px-4 py-3 text-right">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded-[4px] text-[12px] font-medium ${
                           apt.status === 'CONFIRMED' ? (isDarkMode ? 'bg-blue-900/30 text-blue-400' : 'bg-[#e3f2fd] text-[#0d47a1]') :
-                          apt.status === 'IN-PROGRESS' ? (isDarkMode ? 'bg-green-900/30 text-green-400' : 'bg-[#e8f5e9] text-[#1b5e20]') :
+                          apt.status === 'IN_PROGRESS' ? (isDarkMode ? 'bg-green-900/30 text-green-400' : 'bg-[#e8f5e9] text-[#1b5e20]') :
                           (isDarkMode ? 'bg-orange-900/30 text-orange-400' : 'bg-[#fff3e0] text-[#e65100]')
                         }`}>
                           {apt.status === 'CONFIRMED' ? 'Confirmada' : apt.status === 'IN-PROGRESS' ? 'En sala' : 'Pendiente'}
