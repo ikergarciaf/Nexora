@@ -69,7 +69,7 @@ async function processQueue(): Promise<void> {
   processingQueue = false;
 }
 
-async function getTransporter(): Promise<nodemailer.Transporter | null> {
+async function getTransporter(): Promise<Transporter | null> {
   if (transporter && smtpVerified) return transporter;
 
   const host = process.env.SMTP_HOST;
