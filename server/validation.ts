@@ -80,8 +80,14 @@ export const treatmentSchema = z.object({
   price: z.number().finite().min(0).max(100000).default(0),
 }).strict();
 
-export const treatmentUpdateSchema = treatmentSchema.partial().strict().refine(
-  (value) => Object.keys(value).length > 0,
+export const treatmentUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(200).optional(),
+  description: z.string().max(2000).optional(),
+  category: z.string().trim().min(1).max(100).optional(),
+  duration: z.number().int().min(5).max(480).optional(),
+  price: z.number().finite().min(0).max(100000).optional(),
+}).strict().refine(
+  (value) => Object.values(value).some((field) => field !== undefined),
   { message: 'Debe indicarse al menos un campo para actualizar' },
 );
 
