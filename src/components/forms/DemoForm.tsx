@@ -143,7 +143,7 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         <p className="mt-2 text-gray-500">
           {isQuote
             ? 'Hemos recibido tu solicitud. Revisaremos la información y te contactaremos para concretar una demostración y el alcance del servicio.'
-            : 'Tu prueba gratuita de 14 días ha comenzado. Bienvenido/a a Nexora.'}
+            : 'Tu clínica de prueba se ha creado. Revisa tu correo y confirma tu dirección para completar la activación. Puedes explorar el panel con datos ficticios.'}
         </p>
         <button
           onClick={() => {
