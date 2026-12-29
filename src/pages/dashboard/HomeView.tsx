@@ -1,17 +1,21 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Users, Package, Calendar, Clock, AlertTriangle } from 'lucide-react';
 import type { Appointment, DashboardStats } from '../../hooks/useDashboardData';
 import { DashboardViewProps, type ClinicConfig, type SpecialtyConfig } from './types';
+import { api } from '../../services/httpClient';
+import { clinicDayBounds } from '../../utils/clinicDay';
 
 interface HomeViewProps extends DashboardViewProps {
   clinicConfig: ClinicConfig;
   currentSpecialtyConfig: SpecialtyConfig;
   stats: DashboardStats | null;
-  appointments: Appointment[];
   tenantConfig: Record<string, unknown> | null;
 }
 
-export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, appointments, tenantConfig }: HomeViewProps) {
+export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, tenantConfig }: HomeViewProps) {
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [agendaState, setAgendaState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [reload, setReload] = useState(0);
   const quickActions = [
     { id: 'pacientes', label: 'Pacientes', icon: Users, color: 'bg-blue-500', desc: 'Consultar y gestionar los registros administrativos' },
     { id: 'agenda', label: 'Agenda', icon: Calendar, color: 'bg-emerald-500', desc: 'Consultar y organizar las citas del centro' },
@@ -28,6 +32,42 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
   })();
   const trialStatus = typeof tenantConfig?.subscriptionStatus === 'string' ? tenantConfig.subscriptionStatus : null;
   const trialEndsAt = typeof tenantConfig?.trialEndsAt === 'string' ? tenantConfig.trialEndsAt : null;
+
+  useEffect(() => {
+    let active = true;
+    let midnightTimer: ReturnType<typeof setTimeout> | undefined;
+    setAgendaState('loading');
+    const load = async () => {
+      try {
+        const bounds = clinicDayBounds(new Date(), timezone);
+        midnightTimer = setTimeout(() => setReload(value => value + 1), Math.max(1000, Date.parse(bounds.to) - Date.now() + 100));
+        const all: Appointment[] = [];
+        let page = 1;
+        let total = 0;
+        do {
+          const params = new URLSearchParams({ ...bounds, page: String(page), limit: '100' });
+          const result = await api.get<{ data: Appointment[]; total: number }>(`/api/appointments?${params}`);
+          if (!active) return;
+          if (!result) throw new Error('Respuesta vacía');
+          all.push(...result.data.map(item => ({
+            ...item,
+            patientName: item.patient?.fullName || item.patientName,
+            type: item.treatment?.name || item.type,
+          })));
+          total = result.total;
+          page++;
+        } while (all.length < total && page <= Math.ceil(total / 100));
+        if (active) {
+          setAppointments(all);
+          setAgendaState('ready');
+        }
+      } catch {
+        if (active) setAgendaState('error');
+      }
+    };
+    void load();
+    return () => { active = false; clearTimeout(midnightTimer); };
+  }, [timezone, reload]);
 
   const todayAppointments = useMemo(() => {
     const dateKey = (date: Date) => {
@@ -67,7 +107,7 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
             <div className={`mb-4 p-3 rounded-lg border text-sm flex items-center gap-2 ${isDarkMode ? 'bg-red-900/20 border-red-800 text-red-300' : 'bg-red-50 border-red-200 text-red-700'}`}>
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>Tu período de prueba ha finalizado.</span>
-              <a href="/pricing" className="ml-auto underline hover:no-underline font-medium">Ver planes</a>
+              <a href="/planes" className="ml-auto underline hover:no-underline font-medium">Ver planes</a>
             </div>
           );
         }
@@ -81,7 +121,11 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
       })()}
       {/* HOY Section */}
       <div className="mt-4 mb-10">
-        <h1 className={`text-[28px] font-bold tracking-tight mb-6 transition-colors ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Hoy</h1>
+        <div className="mb-6">
+          <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-teal-700 dark:text-teal-300">Panel de clínica</p>
+          <h1 className={`text-3xl font-semibold tracking-tight transition-colors ${isDarkMode ? 'text-white' : 'text-slate-950'}`}>Hoy</h1>
+          <p className={`mt-1 text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>Resumen de la actividad administrativa del centro.</p>
+        </div>
 
         {/* Acciones Rápidas */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-8">
@@ -157,7 +201,11 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
                 </tr>
               </thead>
               <tbody className="divide-y transition-colors divide-gray-200 dark:divide-gray-800">
-                {todayAppointments.length === 0 ? (
+                {agendaState !== 'ready' ? (
+                  <tr><td colSpan={4} className="px-4 py-8 text-center text-sm text-slate-500">
+                    {agendaState === 'loading' ? 'Cargando agenda…' : <><span>No se pudo cargar la agenda de hoy. </span><button className="font-semibold text-teal-700 underline" onClick={() => setReload(value => value + 1)}>Reintentar</button></>}
+                  </td></tr>
+                ) : todayAppointments.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="px-4 py-8 text-center text-[13px] text-[#4f566b] dark:text-gray-500">No hay citas programadas para hoy</td>
                   </tr>
@@ -189,8 +237,8 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
                             <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusStyles[apt.status] || statusStyles.SCHEDULED}`}>
                               {statusLabels[apt.status] || 'Programada'}
                             </span>
-                            <button type="button" onClick={() => onNavigate('agenda')} aria-label={`Ver agenda para ${apt.patientName}`} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-teal-700 transition hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:text-teal-300 dark:hover:bg-slate-700">
-                              Ver
+                            <button type="button" onClick={() => onNavigate('agenda')} aria-label={`Abrir agenda desde la cita de ${apt.patientName}`} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-teal-700 transition hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:text-teal-300 dark:hover:bg-slate-700">
+                              Agenda
                             </button>
                           </div>
                         </td>

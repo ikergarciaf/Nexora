@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Grid, Plus, Search, CheckCircle2, MoreHorizontal, Pencil, Trash2, X } from 'lucide-react';
+import { Grid, Plus, Search, MoreHorizontal, Pencil, Trash2, X } from 'lucide-react';
 import { useDashboardData, createAppointmentApi, updateAppointmentApi, deleteAppointmentApi, Appointment } from '../../hooks/useDashboardData';
 import { DashboardViewProps, type ClinicConfig } from './types';
 import { useStaffData } from '../../hooks/useStaffData';
+import { api } from '../../services/httpClient';
+import PatientPicker from '../../components/PatientPicker';
 
 interface AppointmentData {
   id: string;
@@ -104,6 +106,7 @@ interface PatientBasic {
 interface EditAppointmentForm {
   id: string;
   patientId: string;
+  patientName?: string;
   durationMinutes: number;
   date: string;
   time: string;
@@ -112,9 +115,17 @@ interface EditAppointmentForm {
   roomId: string;
 }
 
-export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps) {
+export default function AgendaView({ isDarkMode, clinicConfig, onNavigate }: AgendaViewProps) {
   const timeZone = getSafeTimeZone(clinicConfig.timezone);
-  const { appointments, patients, refreshData } = useDashboardData();
+  const { refreshData: refreshDashboard } = useDashboardData();
+  const [appointments, setAppointments] = useState<AppointmentData[]>([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [query, setQuery] = useState('');
+  const [revision, setRevision] = useState(0);
+  const [listLoading, setListLoading] = useState(true);
+  const [listError, setListError] = useState('');
+  const pageSize = 25;
   const { users, rooms, refreshStaffData } = useStaffData();
 
   useEffect(() => {
@@ -128,22 +139,45 @@ export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps
   const [isEditAppointmentModalOpen, setIsEditAppointmentModalOpen] = useState(false);
   const [editingAppointment, setEditingAppointment] = useState<EditAppointmentForm | null>(null);
 
-  const [copiedStates, setCopiedStates] = useState<{ [key: string]: boolean }>({});
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
-  const handleCopyLink = async (text: string, key: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedStates(prev => ({ ...prev, [key]: true }));
-      setTimeout(() => {
-        setCopiedStates(prev => ({ ...prev, [key]: false }));
-      }, 3000);
-    } catch (err) {
-      setErrorMessage('Error al copiar al portapapeles');
-      console.error('Error al copiar', err);
-    }
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setPage(1);
+      setQuery(searchTerm.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    let active = true;
+    setListLoading(true);
+    setListError('');
+    const params = new URLSearchParams({ page: String(page), limit: String(pageSize) });
+    if (query) params.set('search', query);
+    api.get<{ data: Array<AppointmentData & { patient?: { fullName: string }; treatment?: { name: string } }>; total: number }>(`/api/appointments?${params}`)
+      .then(result => {
+        if (!active || !result) return;
+        setAppointments(result.data.map(item => ({
+          ...item,
+          patientName: item.patient?.fullName || item.patientName || '',
+          type: item.treatment?.name || item.type || '',
+          durationMinutes: item.durationMinutes || Math.round((new Date(item.endTime || '').getTime() - new Date(item.startTime).getTime()) / 60000) || 30,
+        })));
+        setTotal(result.total);
+      })
+      .catch(error => {
+        if (active) setListError(error instanceof Error ? error.message : 'No se pudo cargar la agenda.');
+      })
+      .finally(() => { if (active) setListLoading(false); });
+    return () => { active = false; };
+  }, [page, query, revision]);
+
+  const refreshData = async () => {
+    setRevision(value => value + 1);
+    await refreshDashboard();
   };
 
   const handleAddAppointmentSubmit = async (e: React.FormEvent) => {
@@ -218,24 +252,16 @@ export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps
         </div>
       )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <h1 className={`text-[24px] font-bold tracking-tight ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Agenda de Citas</h1>
+        <div>
+          <h1 className={`text-2xl font-semibold tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Agenda</h1>
+          <p className={`mt-1 text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>Consulta y organiza las citas internas del centro.</p>
+        </div>
         <div className="flex items-center gap-3">
           <button
-            onClick={() => {
-              const tenantSlug = localStorage.getItem('tenant_slug') || 'demo-clinic';
-              const url = `${window.location.origin}/book/${tenantSlug}`;
-              handleCopyLink(url, 'agenda-link');
-            }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 border rounded-[4px] font-semibold text-[13px] transition-colors shadow-sm ${copiedStates['agenda-link'] ? 'bg-green-50 border-green-200 text-green-700 dark:bg-green-900/30 dark:border-green-800/50 dark:text-green-400' : isDarkMode ? 'bg-[#1e293b] border-[#334155] text-white hover:bg-[#334155]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] hover:bg-[#f6f9fc]'}`}
-          >
-            {copiedStates['agenda-link'] ? <CheckCircle2 className="w-4 h-4" /> : <Plus className="w-4 h-4 rotate-45" />}
-            {copiedStates['agenda-link'] ? '¡Copiado!' : 'Compartir Link Cliente'}
-          </button>
-          <button
             onClick={() => setIsAddAppointmentModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#5469d4] text-white rounded-[4px] font-semibold text-[13px] hover:opacity-90 transition-opacity shadow-sm"
+            className="flex min-h-11 items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-800"
           >
-            <Plus className="w-4 h-4" /> Nueva Cita Int.
+            <Plus className="w-4 h-4" /> Nueva cita
           </button>
         </div>
       </div>
@@ -245,6 +271,7 @@ export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps
           <Search className="w-4 h-4 text-[#8792a2]" />
           <input
             type="text"
+            aria-label="Filtrar citas por paciente, servicio o estado"
             placeholder="Filtrar citas por paciente o servicio..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -264,42 +291,30 @@ export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps
               </tr>
             </thead>
             <tbody className={`divide-y transition-colors ${isDarkMode ? 'divide-[#334155]' : 'divide-[#e3e8ee]'}`}>
-              {(searchTerm
-                ? appointments.filter((apt: AppointmentData) =>
-                    (apt.patientName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    (apt.type || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    (apt.status || '').toLowerCase().includes(searchTerm.toLowerCase())
-                  )
-                : appointments
-              ).length === 0 ? (
+              {listLoading || listError || appointments.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-16 text-center">
                     <div className="flex flex-col items-center justify-center">
                       <Grid className="w-8 h-8 text-[#8792a2] mb-3" />
-                      <h3 className={`text-[14px] font-medium mb-1 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>No hay citas todavía</h3>
-                      <p className={`text-[13px] mb-4 ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Empieza agendando tu primera cita.</p>
+                      <h3 role="status" className={`text-[14px] font-medium mb-1 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{listLoading ? 'Cargando agenda…' : listError ? 'No se pudo cargar la agenda' : query ? 'No hay resultados' : 'No hay citas todavía'}</h3>
+                      {!listLoading && <p className={`text-[13px] mb-4 ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>{listError || (query ? 'Prueba con otro término de búsqueda.' : 'Empieza agendando tu primera cita.')}</p>}
+                      {!listLoading && (
                       <button
-                        onClick={() => setIsAddAppointmentModalOpen(true)}
+                        onClick={() => listError ? setRevision(value => value + 1) : query ? setSearchTerm('') : setIsAddAppointmentModalOpen(true)}
                         className="text-[#5469d4] font-semibold text-[13px] hover:underline dark:text-[#a5b4fc]"
                       >
-                        Añadir cita
+                        {listError ? 'Reintentar' : query ? 'Limpiar búsqueda' : 'Añadir cita'}
                       </button>
+                      )}
                     </div>
                   </td>
                 </tr>
               ) : (
-                (searchTerm
-                  ? appointments.filter((apt: AppointmentData) =>
-                      (apt.patientName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-                      (apt.type || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-                      (apt.status || '').toLowerCase().includes(searchTerm.toLowerCase())
-                    )
-                  : appointments
-                ).map((apt: AppointmentData) => (
+                appointments.map((apt: AppointmentData) => (
                   <tr key={apt.id} className={`transition-colors cursor-pointer group ${isDarkMode ? 'hover:bg-[#334155]' : 'hover:bg-[#f6f9fc]'}`}>
                     <td className="px-4 py-3">
                       <div className="flex flex-col">
-                        <span className={`text-[13px] font-medium ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{apt.date}</span>
+                        <span className={`text-[13px] font-medium ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{getClinicDateTimeInputs(apt.startTime, timeZone).date}</span>
                         <span className={`text-[12px] ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>{formatClinicDateTime(apt.startTime, timeZone)}</span>
                       </div>
                     </td>
@@ -330,7 +345,7 @@ export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps
                     </td>
                     <td className="px-4 py-3 text-right relative">
                       <div className="relative action-menu-container flex justify-end">
-                        <button onClick={(e) => { e.stopPropagation(); setActiveDropdown(activeDropdown === `apt-${apt.id}` ? null : `apt-${apt.id}`); }} className={`p-1.5 rounded-[4px] opacity-0 group-hover:opacity-100 transition-all ${isDarkMode ? 'text-[#8792a2] hover:text-white hover:bg-[#334155]' : 'text-[#8792a2] hover:text-[#1a1f36] hover:bg-[#e3e8ee]'}`}>
+                        <button aria-label={`Acciones para la cita de ${apt.patientName}`} aria-expanded={activeDropdown === `apt-${apt.id}`} onClick={(e) => { e.stopPropagation(); setActiveDropdown(activeDropdown === `apt-${apt.id}` ? null : `apt-${apt.id}`); }} className={`p-1.5 rounded-[4px] transition-all ${isDarkMode ? 'text-[#8792a2] hover:text-white hover:bg-[#334155]' : 'text-[#8792a2] hover:text-[#1a1f36] hover:bg-[#e3e8ee]'}`}>
                           <MoreHorizontal className="w-4 h-4" />
                         </button>
                         {activeDropdown === `apt-${apt.id}` && (
@@ -342,6 +357,7 @@ export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps
                               setEditingAppointment({
                                 id: apt.id,
                                 patientId: apt.patientId,
+                                patientName: apt.patientName,
                                 durationMinutes: apt.durationMinutes || 30,
                                 date: dateStr,
                                 time: timeStr,
@@ -368,14 +384,13 @@ export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps
         </div>
 
         <div className={`px-4 py-3 border-t transition-colors text-[12px] ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-gray-500' : 'bg-[#f6f9fc] border-[#e3e8ee] text-[#4f566b]'}`}>
-          <span>Mostrando {(searchTerm
-            ? appointments.filter((apt: AppointmentData) =>
-                (apt.patientName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-                (apt.type || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-                (apt.status || '').toLowerCase().includes(searchTerm.toLowerCase())
-              )
-            : appointments
-          ).length} resultados</span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{listLoading ? 'Cargando resultados…' : `Página ${page} de ${Math.max(1, Math.ceil(total / pageSize))} · ${total} resultados`}</span>
+            <div className="flex gap-2">
+              <button type="button" disabled={page <= 1 || listLoading} onClick={() => setPage(p => p - 1)} className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium disabled:opacity-40">Anterior</button>
+              <button type="button" disabled={page * pageSize >= total || listLoading} onClick={() => setPage(p => p + 1)} className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium disabled:opacity-40">Siguiente</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -389,20 +404,12 @@ export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps
               </button>
             </div>
             <form onSubmit={handleEditAppointmentSubmit} className="p-6">
+              {errorMessage && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{errorMessage}</p>}
               <div className="space-y-4">
                 <div>
-                  <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Paciente/Cliente</label>
-                  <select
-                    required
-                    value={editingAppointment.patientId}
-                    onChange={(e) => setEditingAppointment({...editingAppointment, patientId: e.target.value})}
-                    className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] text-[13px] text-[#1a1f36] focus:border-[#5469d4] focus:ring-1 focus:ring-[#5469d4] outline-none shadow-sm transition-all"
-                  >
-                    <option value="" disabled>Selecciona un paciente</option>
-                    {patients.map((p: PatientBasic) => (
-                      <option key={p.id} value={p.id}>{p.fullName}</option>
-                    ))}
-                  </select>
+                  <PatientPicker value={editingAppointment.patientId}
+                    selectedName={editingAppointment.patientName}
+                    onChange={patientId => setEditingAppointment({ ...editingAppointment, patientId })} />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -503,34 +510,15 @@ export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps
               </button>
             </div>
             <form onSubmit={handleAddAppointmentSubmit} className="p-6">
-              {patients.length === 0 ? (
-                <div className="text-center py-6">
-                  <p className="text-[14px] text-[#4f566b] mb-4">Debes dar de alta a un cliente/paciente antes de poder agendar una cita.</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsAddAppointmentModalOpen(false);
-                    }}
-                    className="text-[#5469d4] font-semibold text-[13px] hover:underline"
-                  >
-                    Crear mi primer cliente
-                  </button>
-                </div>
-              ) : (
+              {errorMessage && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{errorMessage}</p>}
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Paciente/Cliente *</label>
-                    <select
-                      required
-                      value={newAppointmentForm.patientId}
-                      onChange={(e) => setNewAppointmentForm({...newAppointmentForm, patientId: e.target.value})}
-                      className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] text-[13px] text-[#1a1f36] focus:border-[#5469d4] focus:ring-1 focus:ring-[#5469d4] outline-none shadow-sm transition-all"
-                    >
-                      <option value="" disabled>Selecciona un paciente</option>
-                      {patients.map((p: PatientBasic) => (
-                        <option key={p.id} value={p.id}>{p.fullName}</option>
-                      ))}
-                    </select>
+                    <PatientPicker value={newAppointmentForm.patientId}
+                      onChange={patientId => setNewAppointmentForm({ ...newAppointmentForm, patientId })} />
+                    <button type="button" className="mt-2 text-sm font-semibold text-teal-700 underline"
+                      onClick={() => { setIsAddAppointmentModalOpen(false); onNavigate('pacientes'); }}>
+                      Ir a pacientes
+                    </button>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
@@ -591,7 +579,6 @@ export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps
                     </select>
                   </div>
                 </div>
-              )}
               <div className="mt-8 flex items-center justify-end gap-3">
                 <button
                   type="button"
@@ -600,15 +587,13 @@ export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps
                 >
                   Cancelar
                 </button>
-                {patients.length > 0 && (
                   <button
                     type="submit"
-                    disabled={isSubmittingAppointment}
+                    disabled={isSubmittingAppointment || !newAppointmentForm.patientId}
                     className="px-4 py-2 bg-[#5469d4] text-white rounded-[4px] font-semibold text-[13px] hover:opacity-90 transition-opacity shadow-sm disabled:opacity-50"
                   >
                     {isSubmittingAppointment ? 'Guardando...' : 'Confirmar Cita'}
                   </button>
-                )}
               </div>
             </form>
           </div>

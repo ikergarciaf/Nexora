@@ -28,9 +28,17 @@ appointmentRouter.get('/', async (req, res) => {
     const status = req.query.status as string | undefined;
     const from = req.query.from as string | undefined;
     const to = req.query.to as string | undefined;
+    const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
 
     const where: AppointmentWhereInput = { tenantId };
     if (status) where.status = status;
+    if (search) {
+      where.OR = [
+        { patient: { fullName: { contains: search, mode: 'insensitive' } } },
+        { treatment: { name: { contains: search, mode: 'insensitive' } } },
+        { status: { contains: search, mode: 'insensitive' } },
+      ];
+    }
     if (from || to) {
       where.startTime = {};
       if (from) where.startTime.gte = new Date(from);
@@ -44,7 +52,7 @@ appointmentRouter.get('/', async (req, res) => {
           patient: { select: { id: true, fullName: true, phone: true, email: true } },
           treatment: { select: { id: true, name: true, duration: true, price: true } },
         },
-        orderBy: { startTime: 'desc' },
+        orderBy: [{ startTime: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),
