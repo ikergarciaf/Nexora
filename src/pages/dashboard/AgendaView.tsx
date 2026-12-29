@@ -21,6 +21,7 @@ interface AppointmentData {
   roomId?: string | null;
   aiAlert?: boolean;
   aiScore?: number;
+  aiAlertReason?: string | null;
 }
 
 function getSafeTimeZone(value: unknown): string {
@@ -309,16 +310,23 @@ export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps
                       {apt.type}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${
-                        apt.status === 'SCHEDULED' ? (isDarkMode ? 'bg-amber-900/30 text-amber-300' : 'bg-amber-50 text-amber-800') :
-                        apt.status === 'CONFIRMED' ? (isDarkMode ? 'bg-blue-900/30 text-blue-300' : 'bg-blue-50 text-blue-800') :
-                        apt.status === 'IN_PROGRESS' ? (isDarkMode ? 'bg-green-900/30 text-green-300' : 'bg-green-50 text-green-800') :
-                        apt.status === 'COMPLETED' ? (isDarkMode ? 'bg-slate-700 text-slate-200' : 'bg-slate-100 text-slate-700') :
-                        apt.status === 'CANCELLED' ? (isDarkMode ? 'bg-red-900/30 text-red-300' : 'bg-red-50 text-red-700') :
-                        (isDarkMode ? 'bg-orange-900/30 text-orange-300' : 'bg-orange-50 text-orange-800')
-                      }`}>
-                        {APPOINTMENT_STATUS_LABELS[apt.status] || 'Programada'}
-                      </span>
+                      <div className="flex items-center justify-end gap-2">
+                        {apt.aiAlert && (
+                          <span title={apt.aiAlertReason || 'Posible conflicto de horario detectado'} className={`inline-flex items-center rounded-full px-2 py-1 text-[10px] font-semibold ${isDarkMode ? 'bg-red-900/30 text-red-300' : 'bg-red-50 text-red-700'}`}>
+                            Conflicto
+                          </span>
+                        )}
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                          apt.status === 'SCHEDULED' ? (isDarkMode ? 'bg-amber-900/30 text-amber-300' : 'bg-amber-50 text-amber-800') :
+                          apt.status === 'CONFIRMED' ? (isDarkMode ? 'bg-blue-900/30 text-blue-300' : 'bg-blue-50 text-blue-800') :
+                          apt.status === 'IN_PROGRESS' ? (isDarkMode ? 'bg-green-900/30 text-green-300' : 'bg-green-50 text-green-800') :
+                          apt.status === 'COMPLETED' ? (isDarkMode ? 'bg-slate-700 text-slate-200' : 'bg-slate-100 text-slate-700') :
+                          apt.status === 'CANCELLED' ? (isDarkMode ? 'bg-red-900/30 text-red-300' : 'bg-red-50 text-red-700') :
+                          (isDarkMode ? 'bg-orange-900/30 text-orange-300' : 'bg-orange-50 text-orange-800')
+                        }`}>
+                          {APPOINTMENT_STATUS_LABELS[apt.status] || 'Programada'}
+                        </span>
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-right relative">
                       <div className="relative action-menu-container flex justify-end">
