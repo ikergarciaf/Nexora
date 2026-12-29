@@ -37,7 +37,7 @@ async function processQueue(): Promise<void> {
   processingQueue = true;
 
   try {
-    const from = process.env.SMTP_FROM || 'noreply@nexora.com';
+    const from = process.env.SMTP_FROM || '';
     let t: Transporter | null = null;
     try {
       t = await getTransporter();
@@ -88,8 +88,9 @@ async function getTransporter(): Promise<Transporter | null> {
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
 
-  if (!host || !user || !pass) {
-    logger.warn('SMTP not configured. Emails will be logged to console only.');
+  const from = process.env.SMTP_FROM;
+  if (!host || !user || !pass || !from) {
+    logger.warn('SMTP_HOST, SMTP_USER, SMTP_PASS and SMTP_FROM must be configured. Emails will not be sent.');
     return null;
   }
 
