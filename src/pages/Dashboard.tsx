@@ -440,7 +440,7 @@ export default function Dashboard() {
                     <div className={`py-1 border-t ${isDarkMode ? 'border-[#334155]' : 'border-[#e3e8ee]'}`}>
                       <button
                         onClick={async () => {
-                          try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }); } catch {}
+                          try { await api.post('/api/auth/logout'); } catch {}
                           localStorage.removeItem('clinic_token');
                           localStorage.removeItem('active_tenant_id');
                           localStorage.removeItem('user_info');
