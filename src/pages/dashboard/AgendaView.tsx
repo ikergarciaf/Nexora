@@ -66,47 +66,63 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
     e.preventDefault();
     if (!newAppointmentForm.patientId || !newAppointmentForm.date || !newAppointmentForm.time) return;
     setIsSubmittingAppointment(true);
-    const [year, month, day] = newAppointmentForm.date.split('-');
-    const [hours, minutes] = newAppointmentForm.time.split(':');
-    const startDateTime = new Date(parseInt(year), parseInt(month) - 1, parseInt(day), parseInt(hours), parseInt(minutes));
-    await createAppointmentApi({
-      patientId: newAppointmentForm.patientId,
-      startTime: startDateTime.toISOString(),
-      durationMinutes: newAppointmentForm.durationMinutes,
-      roomId: newAppointmentForm.roomId || undefined
-    });
-    await refreshData();
-    setNewAppointmentForm({ patientId: '', date: '', time: '', durationMinutes: 30, doctorName: '', roomId: '' });
-    setIsAddAppointmentModalOpen(false);
-    setIsSubmittingAppointment(false);
+    setErrorMessage('');
+    try {
+      const [year, month, day] = newAppointmentForm.date.split('-');
+      const [hours, minutes] = newAppointmentForm.time.split(':');
+      const startDateTime = new Date(parseInt(year), parseInt(month) - 1, parseInt(day), parseInt(hours), parseInt(minutes));
+      await createAppointmentApi({
+        patientId: newAppointmentForm.patientId,
+        startTime: startDateTime.toISOString(),
+        durationMinutes: newAppointmentForm.durationMinutes,
+        roomId: newAppointmentForm.roomId || undefined
+      });
+      await refreshData();
+      setNewAppointmentForm({ patientId: '', date: '', time: '', durationMinutes: 30, doctorName: '', roomId: '' });
+      setIsAddAppointmentModalOpen(false);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'No se pudo crear la cita. Inténtalo de nuevo.');
+    } finally {
+      setIsSubmittingAppointment(false);
+    }
   };
 
   const handleEditAppointmentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingAppointment || !editingAppointment.patientId) return;
     setIsSubmittingAppointment(true);
-    const updateData: Record<string, unknown> = {
-      patientId: editingAppointment.patientId,
-      durationMinutes: editingAppointment.durationMinutes,
-      status: editingAppointment.status
-    };
-    if (editingAppointment.date && editingAppointment.time) {
-      const [year, month, day] = editingAppointment.date.split('-');
-      const [hours, minutes] = editingAppointment.time.split(':');
-      const startDateTime = new Date(parseInt(year), parseInt(month) - 1, parseInt(day), parseInt(hours), parseInt(minutes));
-      updateData.startTime = startDateTime.toISOString();
+    setErrorMessage('');
+    try {
+      const updateData: Record<string, unknown> = {
+        patientId: editingAppointment.patientId,
+        durationMinutes: editingAppointment.durationMinutes,
+        status: editingAppointment.status
+      };
+      if (editingAppointment.date && editingAppointment.time) {
+        const [year, month, day] = editingAppointment.date.split('-');
+        const [hours, minutes] = editingAppointment.time.split(':');
+        const startDateTime = new Date(parseInt(year), parseInt(month) - 1, parseInt(day), parseInt(hours), parseInt(minutes));
+        updateData.startTime = startDateTime.toISOString();
+      }
+      await updateAppointmentApi(editingAppointment.id, updateData as Partial<Appointment>);
+      await refreshData();
+      setIsEditAppointmentModalOpen(false);
+      setEditingAppointment(null);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'No se pudo actualizar la cita. Inténtalo de nuevo.');
+    } finally {
+      setIsSubmittingAppointment(false);
     }
-    await updateAppointmentApi(editingAppointment.id, updateData as Partial<Appointment>);
-    await refreshData();
-    setIsEditAppointmentModalOpen(false);
-    setIsSubmittingAppointment(false);
-    setEditingAppointment(null);
   };
 
   const handleDeleteAppointment = async (id: string) => {
-    if (window.confirm('¿Seguro que quieres eliminar esta cita? Esta acción no se puede deshacer.')) {
+    if (!window.confirm('¿Seguro que quieres eliminar esta cita? Esta acción no se puede deshacer.')) return;
+    setErrorMessage('');
+    try {
       await deleteAppointmentApi(id);
       await refreshData();
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'No se pudo eliminar la cita. Inténtalo de nuevo.');
     }
   };
 
