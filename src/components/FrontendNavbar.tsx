@@ -133,7 +133,7 @@ export const FrontendNavbar = memo(({ brandName }: { brandName?: string }) => {
             onClick={() => openModal('demo')}
             className="hidden md:inline-flex h-10 px-4 items-center rounded-lg bg-slate-900 text-white text-[14px] font-medium hover:bg-[#008477] transition-colors"
           >
-            Empezar gratis
+            Solicitar demo
           </button>
           <button
             className="lg:hidden p-2 text-slate-700"
@@ -196,7 +196,7 @@ export const FrontendNavbar = memo(({ brandName }: { brandName?: string }) => {
                 onClick={() => { openModal('demo'); setMobileOpen(false); }}
                 className="w-full h-12 rounded-lg bg-slate-900 text-white font-medium"
               >
-                Empezar gratis
+                Solicitar demo
               </button>
             </div>
           </motion.div>
