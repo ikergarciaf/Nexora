@@ -59,6 +59,8 @@ services:
         sync: false
       - key: SALES_EMAIL
         sync: false
+      - key: DEMO_REQUESTS_ENABLED
+        value: "false"
       - key: APP_URL
         sync: false
       - key: VITE_GOOGLE_CLIENT_ID
