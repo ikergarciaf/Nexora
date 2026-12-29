@@ -15,7 +15,6 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
     { id: 'pacientes', label: 'Nuevo paciente', icon: Users, color: 'bg-blue-500', desc: 'Registrar un nuevo paciente en el sistema' },
     { id: 'agenda', label: 'Nueva cita', icon: Calendar, color: 'bg-emerald-500', desc: 'Agendar una cita en la agenda' },
     { id: 'tratamientos', label: 'Nuevo servicio', icon: Package, color: 'bg-amber-500', desc: 'Añadir un tratamiento o servicio' },
-    { id: 'facturación', label: 'Nueva factura', icon: FileText, color: 'bg-purple-500', desc: 'Crear una factura para un paciente' },
   ];
   const { stats, appointments, patients, isLoading, error } = useDashboardData();
 
@@ -184,8 +183,8 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
                 <div className={`text-[13px] font-medium mb-1 ${isDarkMode ? 'text-gray-400' : 'text-[#425466]'}`}>Tasa de inasistencia (No-Show)</div>
                 <div className={`text-[20px] font-medium ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{stats?.noShowRate || 0}%</div>
               </div>
-              <button onClick={() => onNavigate('insights')} className={`text-[13px] font-bold transition-colors mt-1 ${isDarkMode ? 'text-[#a5b4fc] hover:text-white' : 'text-[#5469d4] hover:text-[#1a1f36]'}`}>
-                Ver IA Insights
+              <button onClick={() => onNavigate('agenda')} className={`text-[13px] font-bold transition-colors mt-1 ${isDarkMode ? 'text-teal-300 hover:text-white' : 'text-teal-700 hover:text-slate-950'}`}>
+                Revisar agenda
               </button>
             </div>
           </div>
