@@ -7,6 +7,15 @@ export const registerSchema = z.object({
   password: z.string().min(8).max(128),
 });
 
+export const demoRequestSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  email: z.string().trim().email().max(255),
+  phone: z.string().trim().min(6).max(30),
+  clinicType: z.string().trim().min(2).max(80),
+  clinicName: z.string().trim().min(2).max(200),
+  acceptPrivacy: z.literal(true),
+}).strict();
+
 export const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
