@@ -75,17 +75,11 @@ Comprueba las unidades y el importe antes de guardar. Realiza una prueba con dat
 
 ## 7. Reservas públicas
 
-**Limitación actual:** el motor de disponibilidad utiliza una franja genérica de 09:00 a 20:00 todos los días. Todavía no permite configurar horarios semanales, festivos, cierres ni disponibilidad por profesional para cada clínica. No compartas el enlace con pacientes hasta validar el horario y la disponibilidad de forma manual.
+**Estado actual: desactivado y no habilitable desde el panel.** El motor de disponibilidad todavía utiliza una franja genérica de 09:00 a 20:00 todos los días y no permite configurar horarios semanales, festivos, cierres ni disponibilidad por profesional. Por seguridad operativa, Nexora bloquea la activación de nuevas reservas públicas hasta implementar esa configuración. Si una clínica tuviera la opción activada de una versión anterior, puede desactivarla desde el panel.
 
-Si la clínica desea probar solicitudes de cita desde su página pública:
+No compartas ni publiques enlaces de reserva con pacientes en esta versión. Antes de reactivar esta función deben completarse el calendario semanal por clínica/profesional, los festivos y cierres, la comprobación de conflictos y las pruebas de extremo a extremo. El formulario público exige además confirmar que se ha leído la información de privacidad y registra la versión y fecha de esa aceptación junto a la solicitud. Esta casilla no sustituye la revisión y publicación de la política legal definitiva.
 
-1. Revisa los datos de contacto y la configuración de agenda.
-2. Activa la opción de reserva pública únicamente cuando la clínica haya validado el flujo.
-3. Realiza una reserva de prueba.
-4. Comprueba que la solicitud aparece asociada a la clínica correcta.
-5. Verifica cómo se confirma, modifica o cancela la cita antes de anunciar el enlace a pacientes.
-
-Una solicitud pública no debe darse por confirmada hasta que el sistema y el procedimiento de la clínica lo indiquen expresamente.
+Cuando la función vuelva a habilitarse, cada solicitud deberá revisarse y confirmarse por la clínica; no debe interpretarse como una cita confirmada automáticamente.
 
 ## 8. Recordatorios por correo
 
