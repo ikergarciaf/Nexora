@@ -31,7 +31,6 @@ const PLANS = [
       'Herramientas de seguimiento administrativo',
       'Acompañamiento de puesta en marcha',
     ],
-    cta: 'Solicitar este plan',
     highlighted: true,
   },
   {
@@ -47,7 +46,6 @@ const PLANS = [
       'Acompañamiento de configuración',
       'Alcance y soporte definidos en propuesta',
     ],
-    cta: 'Solicitar este plan',
     highlighted: false,
   },
 ];
