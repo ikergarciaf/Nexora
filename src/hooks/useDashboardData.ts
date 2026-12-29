@@ -31,10 +31,10 @@ export interface DashboardStats {
   activePatients: number;
   noShowRate: number;
   todayAppointments: number;
+  patientsNeedingFollowUp: number;
 }
 
 export function useDashboardData() {
-  const [patients, setPatients] = useState<Patient[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [tenantConfig, setTenantConfig] = useState<Record<string, unknown> | null>(null);
@@ -45,14 +45,12 @@ export function useDashboardData() {
     setIsLoading(true);
     setError(null);
     try {
-      const [patientsRes, appointmentsRes, statsRes, configRes] = await Promise.all([
-        api.get<Patient[] | { data: Patient[] }>('/api/patients'),
-        api.get<Appointment[] | { data: Appointment[] }>('/api/appointments?limit=50'),
+      const [appointmentsRes, statsRes, configRes] = await Promise.all([
+        api.get<Appointment[] | { data: Appointment[] }>('/api/appointments?limit=100'),
         api.get<DashboardStats>('/api/dashboard/stats'),
         api.get<Record<string, unknown>>('/api/tenant/config'),
       ]);
 
-      if (patientsRes) setPatients(Array.isArray(patientsRes) ? patientsRes : (patientsRes as { data: Patient[] }).data || []);
       if (appointmentsRes) {
         const rawAppointments = Array.isArray(appointmentsRes) ? appointmentsRes : (appointmentsRes as { data: Appointment[] }).data || [];
         const mapped = (rawAppointments as unknown as Array<Record<string, unknown>>).map((apt) => ({
@@ -82,7 +80,7 @@ export function useDashboardData() {
     fetchData();
   }, [fetchData]);
 
-  return { patients, appointments, stats, tenantConfig, isLoading, error, refreshData: fetchData };
+  return { appointments, stats, tenantConfig, isLoading, error, refreshData: fetchData };
 }
 
 export async function createPatientApi(data: { fullName: string, email?: string, phone?: string }): Promise<Patient | null> {
