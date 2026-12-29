@@ -66,8 +66,7 @@ export const PRICING_PLANS: Record<string, PlanConfig> = {
       'Todo lo incluido en Starter',
       'Gestión de equipo y permisos',
       'Herramientas de seguimiento administrativo',
-      'Solicitudes de reserva con revisión manual',
-      'Acompañamiento de puesta en marcha',
+            'Acompañamiento de puesta en marcha',
     ],
   },
   PREMIUM: {
@@ -79,8 +78,7 @@ export const PRICING_PLANS: Record<string, PlanConfig> = {
     features: [
       'Todo lo incluido en Pro',
       'Diseño web para clínica bajo proyecto',
-      'Configuración de solicitudes de cita',
-      'Acompañamiento de configuración',
+            'Acompañamiento de configuración',
       'Soporte según propuesta',
     ],
   },
