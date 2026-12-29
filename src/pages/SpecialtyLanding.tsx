@@ -68,10 +68,10 @@ export default function SpecialtyLanding() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   {[
-                    { label: 'Agenda', value: 'Citas y horarios', icon: CalendarDays },
+                    { label: 'Agenda', value: 'Citas del centro', icon: CalendarDays },
                     { label: 'Pacientes', value: 'Datos administrativos', icon: Users },
                     { label: 'Servicios', value: 'Catálogo del centro', icon: ClipboardList },
-                    { label: 'Reservas', value: 'Solicitudes online', icon: Globe },
+                    { label: 'Actividad', value: 'Seguimiento del centro', icon: Activity },
                   ].map((item) => (
                     <div key={item.label} className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
                       <div className="mb-5 flex h-9 w-9 items-center justify-center rounded-xl bg-white text-teal-700 shadow-sm ring-1 ring-slate-200/70"><item.icon className="h-4 w-4" /></div>
