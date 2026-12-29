@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import type { Transporter } from 'nodemailer';
 import logger from './logger.ts';
 
 export function escapeHtml(str: string): string {
@@ -10,7 +11,7 @@ export function escapeHtml(str: string): string {
     .replace(/'/g, '&#039;');
 }
 
-let transporter: nodemailer.Transporter | null = null;
+let transporter: Transporter | null = null;
 let smtpVerified = false;
 
 interface EmailJob {
