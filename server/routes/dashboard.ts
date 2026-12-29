@@ -71,9 +71,16 @@ dashboardRouter.get('/stats', async (req, res) => {
     const sixMonthsAgo = new Date();
     sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
 
-    const [appointmentsThisWeek, activePatients, statusGroups, todayAppointments] = await Promise.all([
+    const [appointmentsThisWeek, activePatients, patientsNeedingFollowUp, statusGroups, todayAppointments] = await Promise.all([
       prisma.appointment.count({ where: { tenantId, startTime: { gte: startOfWeek, lt: endOfWeek } } }),
       prisma.patient.count({ where: { tenantId, appointments: { some: { startTime: { gte: sixMonthsAgo } } } } }),
+      prisma.patient.count({
+        where: {
+          tenantId,
+          appointments: { some: { status: 'COMPLETED' } },
+          NOT: { appointments: { some: { status: 'COMPLETED', startTime: { gte: sixMonthsAgo } } } },
+        },
+      }),
       prisma.appointment.groupBy({ by: ['status'], where: { tenantId, startTime: { gte: periodStart } }, _count: { status: true } }),
       prisma.appointment.count({ where: { tenantId, startTime: { gte: startOfToday, lt: endOfToday } } }),
     ]);
@@ -91,6 +98,7 @@ dashboardRouter.get('/stats', async (req, res) => {
     const data = {
       appointmentsThisWeek,
       activePatients,
+      patientsNeedingFollowUp,
       noShowRate: Number(noShowRate.toFixed(1)),
       todayAppointments,
     };
