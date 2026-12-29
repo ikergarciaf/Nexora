@@ -44,16 +44,6 @@ export default function Dashboard() {
   const [isGlobalAddOpen, setIsGlobalAddOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
-  const defaultOpeningHours = [
-    { day: 'Lunes', open: '09:00', close: '20:00', closed: false },
-    { day: 'Martes', open: '09:00', close: '20:00', closed: false },
-    { day: 'Miércoles', open: '09:00', close: '20:00', closed: false },
-    { day: 'Jueves', open: '09:00', close: '20:00', closed: false },
-    { day: 'Viernes', open: '09:00', close: '20:00', closed: false },
-    { day: 'Sábado', open: '10:00', close: '14:00', closed: false },
-    { day: 'Domingo', open: '00:00', close: '00:00', closed: true },
-  ];
-
   const [clinicConfig, setClinicConfig] = useState(() => ({
     name: 'Tu clínica',
     slug: '',
@@ -73,10 +63,7 @@ export default function Dashboard() {
     publicBookingEnabled: false,
     locale: 'es',
     appointmentInterval: 30,
-    openingHours: (() => {
-      try { return JSON.parse(localStorage.getItem('clinic-hours') || 'null') || defaultOpeningHours; }
-      catch { return defaultOpeningHours; }
-    })(),
+    timezone: 'Europe/Madrid',
   }));
 
   useEffect(() => {
@@ -91,7 +78,6 @@ export default function Dashboard() {
       if (newConfig.name) localStorage.setItem('clinic-name', newConfig.name);
       if (newConfig.plan) localStorage.setItem('clinic-plan', newConfig.plan);
       if (newConfig.specialty) localStorage.setItem('clinic-specialty', newConfig.specialty);
-      if (newConfig.openingHours) localStorage.setItem('clinic-hours', JSON.stringify(newConfig.openingHours));
       return updated;
     });
   }, []);
@@ -127,10 +113,10 @@ export default function Dashboard() {
       }
     }
     if (params.get('purchase') === 'success') {
-      showToast('Pago completado con éxito. ¡Bienvenido a Nexora!', 'success');
-      window.history.replaceState({}, '', '/dashboard');
+      showToast('Estamos comprobando el estado de tu suscripción. Puede tardar unos instantes en actualizarse.', 'success');
+      navigate('/dashboard', { replace: true });
     }
-  }, [location.search, updateClinicConfig]);
+  }, [location.search, updateClinicConfig, navigate]);
 
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const globalAddRef = useRef<HTMLDivElement>(null);
