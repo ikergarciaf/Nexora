@@ -16,8 +16,14 @@ const receptionistLimiter = rateLimit({
 
 aiReceptionistRouter.post('/interpret', requireAuth, receptionistLimiter, async (req, res) => {
   try {
-    const { message, tenantId } = req.body;
-    if (!message || !tenantId) return res.status(400).json({ error: 'Faltan datos' });
+    const { message: rawMessage, tenantId } = req.body;
+    if (typeof rawMessage !== 'string' || typeof tenantId !== 'string' || !tenantId) {
+      return res.status(400).json({ error: 'Faltan datos válidos' });
+    }
+    const message = rawMessage.trim();
+    if (!message || message.length > 2000) {
+      return res.status(400).json({ error: 'El mensaje debe tener entre 1 y 2000 caracteres' });
+    }
 
     const membership = await prisma.tenantUser.findUnique({
       where: { userId_tenantId: { userId: req.user!.id, tenantId } },
