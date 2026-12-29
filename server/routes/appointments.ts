@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import prisma from '../db.ts';
-import { requireAuth, getTenantId, validateUuidParam } from '../middlewares/auth.ts';
+import { requireAuth, requireRole, getTenantId, validateUuidParam } from '../middlewares/auth.ts';
 import logger from '../services/logger.ts';
 import { sendEmail, escapeHtml } from '../services/emailService.ts';
 import { validate, appointmentSchema, appointmentUpdateSchema } from '../validation.ts';
@@ -56,7 +56,7 @@ appointmentRouter.get('/', async (req, res) => {
   }
 });
 
-appointmentRouter.post('/', validate(appointmentSchema), async (req, res) => {
+appointmentRouter.post('/', requireRole(['OWNER', 'ADMIN', 'STAFF']), validate(appointmentSchema), async (req, res) => {
   try {
     let tenantId: string;
     try { tenantId = getTenantId(req); } catch {
@@ -147,7 +147,7 @@ appointmentRouter.post('/', validate(appointmentSchema), async (req, res) => {
   }
 });
 
-appointmentRouter.put('/:id', validateUuidParam('id'), validate(appointmentUpdateSchema), async (req, res) => {
+appointmentRouter.put('/:id', validateUuidParam('id'), requireRole(['OWNER', 'ADMIN', 'STAFF']), validate(appointmentUpdateSchema), async (req, res) => {
   try {
     let tenantId: string;
     try { tenantId = getTenantId(req); } catch {
@@ -203,7 +203,7 @@ appointmentRouter.put('/:id', validateUuidParam('id'), validate(appointmentUpdat
   }
 });
 
-appointmentRouter.delete('/:id', validateUuidParam('id'), async (req, res) => {
+appointmentRouter.delete('/:id', validateUuidParam('id'), requireRole(['OWNER', 'ADMIN', 'STAFF']), async (req, res) => {
   try {
     let tenantId: string;
     try { tenantId = getTenantId(req); } catch {
