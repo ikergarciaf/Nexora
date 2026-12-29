@@ -2,42 +2,21 @@ import { FrontendNavbar } from '../components/FrontendNavbar';
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-slate-50">
       <FrontendNavbar />
-      <div className="max-w-3xl mx-auto px-6 pt-32 pb-20">
-        <h1 className="text-3xl font-bold text-slate-900 mb-8">Política de Privacidad</h1>
-        <div className="prose prose-slate max-w-none space-y-6 text-[15px] text-slate-600 leading-relaxed">
-          <p><strong>Última actualización:</strong> 1 de mayo de 2026</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">1. Responsable del Tratamiento</h2>
-          <p>Nexora (en adelante, "la Plataforma") actúa como responsable del tratamiento de los datos personales proporcionados por los usuarios. Puedes contactarnos en <a href="mailto:hola@nexora.co" className="text-[#008477] underline">hola@nexora.co</a>.</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">2. Datos Recogidos</h2>
-          <p>Recogemos la siguiente información:</p>
-          <ul className="list-disc pl-6 space-y-1">
-            <li>Nombre, email y teléfono del profesional</li>
-            <li>Datos de la clínica (nombre, dirección, especialidad)</li>
-            <li>Datos de pacientes introducidos por el usuario (nombre, contacto, historial clínico)</li>
-            <li>Datos de pago procesados a través de Stripe (no almacenamos números de tarjeta)</li>
-          </ul>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">3. Finalidad del Tratamiento</h2>
-          <p>Los datos se tratan para:</p>
-          <ul className="list-disc pl-6 space-y-1">
-            <li>Prestar el servicio de gestión clínica contratado</li>
-            <li>Gestión de citas, facturación e historial clínico</li>
-            <li>Mejora del servicio mediante análisis agregados anonimizados</li>
-            <li>Comunicaciones de servicio (recordatorios de citas, facturas)</li>
-          </ul>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">4. Base Legal</h2>
-          <p>El tratamiento se basa en la ejecución del contrato de servicios y, cuando corresponda, en el consentimiento del usuario.</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">5. Destinatarios</h2>
-          <p>No cedemos datos a terceros salvo obligación legal o para la prestación del servicio (Stripe para pagos, proveedor de hosting en la UE).</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">6. Conservación</h2>
-          <p>Conservamos los datos mientras la cuenta esté activa. Tras la baja, se eliminan en un plazo máximo de 90 días.</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">7. Derechos del Usuario</h2>
-          <p>Puedes ejercer tus derechos de acceso, rectificación, supresión, limitación, portabilidad y oposición escribiendo a <a href="mailto:hola@nexora.co" className="text-[#008477] underline">hola@nexora.co</a> o desde la sección de configuración de tu cuenta.</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">8. Seguridad</h2>
-          <p>Implementamos medidas técnicas y organizativas para proteger tus datos, incluyendo cifrado AES-256 en reposo, TLS en tránsito, y servidores en la Unión Europea.</p>
+      <main className="mx-auto max-w-3xl px-6 pb-20 pt-32">
+        <p className="mb-3 inline-flex rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">Documento provisional · Revisión pendiente</p>
+        <h1 className="text-3xl font-semibold tracking-tight text-slate-950">Información sobre privacidad</h1>
+        <p className="mt-4 text-sm leading-relaxed text-slate-600">Esta página es un borrador informativo y no sustituye la política de privacidad ni el contrato de encargo que deben aprobarse antes de ofrecer Nexora en producción.</p>
+        <div className="mt-8 space-y-7 rounded-2xl border border-slate-200 bg-white p-6 text-sm leading-relaxed text-slate-600 shadow-sm">
+          <section><h2 className="text-base font-semibold text-slate-900">Titular y contacto</h2><p className="mt-2">Antes de publicar el servicio deben incorporarse la razón social o nombre del titular, NIF, domicilio, correo de privacidad y demás datos de identificación del responsable que correspondan.</p></section>
+          <section><h2 className="text-base font-semibold text-slate-900">Qué información puede tratar la aplicación</h2><p className="mt-2">La versión en validación puede gestionar datos de cuenta, datos de la clínica, datos de contacto de pacientes y datos administrativos asociados a citas. El alcance exacto debe contrastarse con el despliegue y la configuración utilizados.</p></section>
+          <section><h2 className="text-base font-semibold text-slate-900">Datos sanitarios</h2><p className="mt-2">El MVP comercial actual no está preparado para almacenar historias clínicas, diagnósticos, informes, recetas ni otra información sanitaria. No introduzcas datos sanitarios reales ni utilices los módulos clínicos desactivados.</p></section>
+          <section><h2 className="text-base font-semibold text-slate-900">Responsabilidades y proveedores</h2><p className="mt-2">Antes de producción deben definirse los roles de responsable y encargado, los subencargados, las ubicaciones de tratamiento, las transferencias internacionales, las medidas de seguridad y los contratos aplicables. No se debe asumir que un proveedor está activo o que los datos se alojan en una región concreta sin verificarlo.</p></section>
+          <section><h2 className="text-base font-semibold text-slate-900">Finalidades, base jurídica y conservación</h2><p className="mt-2">Las finalidades, bases jurídicas, plazos de conservación, criterios de supresión y procedimientos para atender derechos deben concretarse según el servicio efectivamente contratado y las instrucciones de cada clínica.</p></section>
+          <section><h2 className="text-base font-semibold text-slate-900">Seguridad e incidencias</h2><p className="mt-2">Las medidas técnicas y organizativas, copias de seguridad, restauración, control de accesos y gestión de incidentes deben documentarse y probarse antes de procesar datos personales reales. Esta página no constituye una certificación ni una declaración de cumplimiento normativo.</p></section>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
