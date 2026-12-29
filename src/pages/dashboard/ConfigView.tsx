@@ -366,8 +366,8 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
               <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">No se generan notas, resúmenes ni recomendaciones clínicas.</p>
             </div>
             <div className={`rounded-xl border p-4 ${isDarkMode ? 'border-amber-900 bg-amber-950/20' : 'border-amber-200 bg-amber-50'}`}>
-              <div className="text-sm font-semibold text-amber-700 dark:text-amber-300">Recordatorios automáticos · Pendientes</div>
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Requieren configurar y verificar un servicio de envío y su programación.</p>
+              <div className="text-sm font-semibold text-amber-700 dark:text-amber-300">Recordatorios por correo · Requieren SMTP</div>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">El trabajador horario está preparado; necesita credenciales SMTP válidas y despliegue para activarse. No envía WhatsApp.</p>
             </div>
           </div>
         </div>
