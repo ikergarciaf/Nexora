@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { writeFile, mkdir, unlink } from 'fs/promises';
 import path from 'path';
 import { requireAuth, requireRole, getTenantId } from '../middlewares/auth.ts';
@@ -7,9 +8,17 @@ import prisma from '../db.ts';
 
 export const uploadRouter = Router();
 
+const logoUploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Demasiadas operaciones con el logotipo. Inténtalo más tarde.' },
+});
+
 uploadRouter.use(requireAuth);
 
-uploadRouter.post('/logo', requireRole(['OWNER', 'ADMIN']), async (req, res) => {
+uploadRouter.post('/logo', logoUploadLimiter, requireRole(['OWNER', 'ADMIN']), async (req, res) => {
   try {
     const tenantId = getTenantId(req);
 
@@ -72,7 +81,7 @@ uploadRouter.post('/logo', requireRole(['OWNER', 'ADMIN']), async (req, res) => 
   }
 });
 
-uploadRouter.delete('/logo', requireRole(['OWNER', 'ADMIN']), async (req, res) => {
+uploadRouter.delete('/logo', logoUploadLimiter, requireRole(['OWNER', 'ADMIN']), async (req, res) => {
   try {
     const tenantId = getTenantId(req);
 
