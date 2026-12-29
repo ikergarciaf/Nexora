@@ -118,7 +118,8 @@ export function sendEmail(options: {
     // enforce queue size
     if (emailQueue.length >= MAX_QUEUE_SIZE) {
       // drop oldest
-      emailQueue.shift();
+      const dropped = emailQueue.shift();
+      dropped?.resolve(false);
       logger.warn({ queueSize: emailQueue.length }, 'Email queue full, dropping oldest job');
     }
     emailQueue.push({ ...options, resolve });
