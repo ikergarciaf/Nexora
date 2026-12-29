@@ -141,6 +141,20 @@ describe('tenantConfigSchema', () => {
   it('accepts boolean publicBookingEnabled', () => {
     expect(tenantConfigSchema.safeParse({ publicBookingEnabled: true }).success).toBe(true);
   });
+  it('accepts a supported appointment interval', () => {
+    expect(tenantConfigSchema.safeParse({ appointmentInterval: 30 }).success).toBe(true);
+  });
+  it('rejects appointment intervals outside the supported range', () => {
+    expect(tenantConfigSchema.safeParse({ appointmentInterval: 2 }).success).toBe(false);
+    expect(tenantConfigSchema.safeParse({ appointmentInterval: 241 }).success).toBe(false);
+  });
+  it('accepts a valid IANA time zone', () => {
+    expect(tenantConfigSchema.safeParse({ timezone: 'Europe/Madrid' }).success).toBe(true);
+  });
+  it('rejects an invalid IANA time zone', () => {
+    expect(tenantConfigSchema.safeParse({ timezone: 'Not/A_Timezone' }).success).toBe(false);
+  });
+
 });
 
 describe('checkoutSchema', () => {
