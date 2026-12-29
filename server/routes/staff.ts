@@ -1,9 +1,35 @@
 import { Router } from 'express';
 import prisma from '../db.ts';
-import { requireAuth, getTenantId, requireRole } from '../middlewares/auth.ts';
+import { requireAuth, getTenantId, requireRole, validateUuidParam } from '../middlewares/auth.ts';
 import logger from '../services/logger.ts';
 
 export const staffRouter = Router();
+
+async function validateShiftReferences(tenantId: string, userId: string, roomId: string | null | undefined): Promise<string | null> {
+  const membership = await prisma.tenantUser.findUnique({
+    where: { userId_tenantId: { userId, tenantId } },
+    select: { id: true },
+  });
+  if (!membership) return 'El profesional no pertenece a esta clínica';
+
+  if (roomId) {
+    const room = await prisma.room.findFirst({
+      where: { id: roomId, tenantId },
+      select: { id: true },
+    });
+    if (!room) return 'La sala no pertenece a esta clínica';
+  }
+  return null;
+}
+
+function parseShiftRange(startValue: unknown, endValue: unknown): { startTime: Date; endTime: Date } | null {
+  if (typeof startValue !== 'string' || typeof endValue !== 'string') return null;
+  const startTime = new Date(startValue);
+  const endTime = new Date(endValue);
+  if (!Number.isFinite(startTime.getTime()) || !Number.isFinite(endTime.getTime()) || endTime <= startTime) return null;
+  if (endTime.getTime() - startTime.getTime() > 24 * 60 * 60 * 1000) return null;
+  return { startTime, endTime };
+}
 
 staffRouter.use(requireAuth);
 
@@ -54,7 +80,7 @@ staffRouter.post('/rooms', requireRole(['OWNER', 'ADMIN']), async (req, res) => 
   }
 });
 
-staffRouter.put('/rooms/:id', requireRole(['OWNER', 'ADMIN']), async (req, res) => {
+staffRouter.put('/rooms/:id', validateUuidParam('id'), requireRole(['OWNER', 'ADMIN']), async (req, res) => {
   try {
     const { name } = req.body;
     const updatedRoom = await prisma.room.update({
@@ -68,7 +94,7 @@ staffRouter.put('/rooms/:id', requireRole(['OWNER', 'ADMIN']), async (req, res) 
   }
 });
 
-staffRouter.delete('/rooms/:id', requireRole(['OWNER', 'ADMIN']), async (req, res) => {
+staffRouter.delete('/rooms/:id', validateUuidParam('id'), requireRole(['OWNER', 'ADMIN']), async (req, res) => {
   try {
     await prisma.room.delete({
       where: { id: req.params.id, tenantId: getTenantId(req) },
@@ -97,17 +123,21 @@ staffRouter.get('/shifts', async (req, res) => {
 staffRouter.post('/shifts', requireRole(['OWNER', 'ADMIN']), async (req, res) => {
   try {
     const { userId, roomId, startTime, endTime, type, notes } = req.body;
-    if (!userId || !startTime || !endTime) {
-      return res.status(400).json({ error: 'userId, startTime, endTime required' });
+    if (typeof userId !== 'string' || typeof startTime !== 'string' || typeof endTime !== 'string') {
+      return res.status(400).json({ error: 'userId, startTime y endTime son obligatorios' });
     }
+    const tenantId = getTenantId(req);
+    const range = parseShiftRange(startTime, endTime);
+    if (!range) return res.status(400).json({ error: 'El horario del turno no es válido' });
+    const referenceError = await validateShiftReferences(tenantId, userId, roomId || null);
+    if (referenceError) return res.status(400).json({ error: referenceError });
 
     const newShift = await prisma.shift.create({
       data: {
-        tenantId: getTenantId(req),
+        tenantId,
         userId,
         roomId: roomId || null,
-        startTime: new Date(startTime),
-        endTime: new Date(endTime),
+        ...range,
         type: type || 'WORK',
         notes,
       },
@@ -120,19 +150,33 @@ staffRouter.post('/shifts', requireRole(['OWNER', 'ADMIN']), async (req, res) =>
   }
 });
 
-staffRouter.put('/shifts/:id', requireRole(['OWNER', 'ADMIN']), async (req, res) => {
+staffRouter.put('/shifts/:id', validateUuidParam('id'), requireRole(['OWNER', 'ADMIN']), async (req, res) => {
   try {
     const { userId, roomId, startTime, endTime, type, notes } = req.body;
-    const data: Record<string, unknown> = {};
-    if (userId) data.userId = userId;
+    const tenantId = getTenantId(req);
+    const existing = await prisma.shift.findFirst({
+      where: { id: req.params.id, tenantId },
+      select: { userId: true, roomId: true, startTime: true, endTime: true },
+    });
+    if (!existing) return res.status(404).json({ error: 'Turno no encontrado' });
+
+    const effectiveUserId = userId ?? existing.userId;
+    const effectiveRoomId = roomId !== undefined ? (roomId || null) : existing.roomId;
+    const effectiveStart = startTime ?? existing.startTime.toISOString();
+    const effectiveEnd = endTime ?? existing.endTime.toISOString();
+    const range = parseShiftRange(effectiveStart, effectiveEnd);
+    if (!range) return res.status(400).json({ error: 'El horario del turno no es válido' });
+    const referenceError = await validateShiftReferences(tenantId, effectiveUserId, effectiveRoomId);
+    if (referenceError) return res.status(400).json({ error: referenceError });
+
+    const data: Record<string, unknown> = { ...range };
+    if (userId !== undefined) data.userId = userId;
     if (roomId !== undefined) data.roomId = roomId || null;
-    if (startTime) data.startTime = new Date(startTime);
-    if (endTime) data.endTime = new Date(endTime);
     if (type) data.type = type;
     if (notes !== undefined) data.notes = notes;
 
     const updatedShift = await prisma.shift.update({
-      where: { id: req.params.id, tenantId: getTenantId(req) },
+      where: { id: req.params.id, tenantId },
       data,
       include: { room: { select: { id: true, name: true } }, user: { select: { id: true, name: true } } },
     });
@@ -143,7 +187,7 @@ staffRouter.put('/shifts/:id', requireRole(['OWNER', 'ADMIN']), async (req, res)
   }
 });
 
-staffRouter.delete('/shifts/:id', requireRole(['OWNER', 'ADMIN']), async (req, res) => {
+staffRouter.delete('/shifts/:id', validateUuidParam('id'), requireRole(['OWNER', 'ADMIN']), async (req, res) => {
   try {
     await prisma.shift.delete({
       where: { id: req.params.id, tenantId: getTenantId(req) },
