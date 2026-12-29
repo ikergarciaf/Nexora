@@ -27,6 +27,30 @@ const APP_URL = process.env.APP_URL || 'http://localhost:3000';
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
 
+const authMutationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.' },
+});
+
+const registrationLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Se ha alcanzado el límite de registros desde esta conexión.' },
+});
+
+const passwordResetLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Demasiadas solicitudes de recuperación. Inténtalo más tarde.' },
+});
+
 const csrfLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
@@ -57,7 +81,7 @@ function safeUser(user: { id: string; email: string; name: string; isSuperAdmin:
   return { id: user.id, email: user.email, name: user.name, isSuperAdmin: user.isSuperAdmin };
 }
 
-authRouter.post('/register', validate(registerSchema), async (req, res) => {
+authRouter.post('/register', registrationLimiter, validate(registerSchema), async (req, res) => {
   try {
     const { name, email, password } = req.body;
     const cleanEmail = sanitize(email).toLowerCase();
@@ -104,7 +128,7 @@ authRouter.post('/register', validate(registerSchema), async (req, res) => {
   }
 });
 
-authRouter.post('/login', validate(loginSchema), async (req, res) => {
+authRouter.post('/login', authMutationLimiter, validate(loginSchema), async (req, res) => {
   try {
     const { email, password } = req.body;
     const cleanEmail = sanitize(email).toLowerCase();
@@ -171,7 +195,7 @@ authRouter.post('/logout', requireAuth, csrfProtection, (req, res) => {
   res.json({ success: true });
 });
 
-authRouter.get('/verify-email', async (req, res) => {
+authRouter.get('/verify-email', authMutationLimiter, async (req, res) => {
   try {
     const token = req.query.token as string;
     if (!token) return res.status(400).json({ error: 'Token de verificación requerido' });
@@ -193,7 +217,7 @@ authRouter.get('/verify-email', async (req, res) => {
   }
 });
 
-authRouter.post('/google', async (req, res) => {
+authRouter.post('/google', authMutationLimiter, async (req, res) => {
   try {
     const { credential } = req.body;
     if (!credential) return res.status(400).json({ error: 'Credencial de Google requerida' });
@@ -280,7 +304,7 @@ authRouter.get('/me', requireAuth, async (req, res) => {
   }
 });
 
-authRouter.post('/forgot-password', validate(forgotPasswordSchema), async (req, res) => {
+authRouter.post('/forgot-password', passwordResetLimiter, validate(forgotPasswordSchema), async (req, res) => {
   try {
     const { email } = req.body;
     const user = await prisma.user.findUnique({ where: { email: sanitize(email).toLowerCase() } });
@@ -314,7 +338,7 @@ authRouter.post('/forgot-password', validate(forgotPasswordSchema), async (req, 
   }
 });
 
-authRouter.post('/reset-password', validate(resetPasswordSchema), async (req, res) => {
+authRouter.post('/reset-password', passwordResetLimiter, validate(resetPasswordSchema), async (req, res) => {
   try {
     const { token, password } = req.body;
     const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
@@ -370,7 +394,7 @@ authRouter.get('/tenants', requireAuth, async (req, res) => {
   }
 });
 
-authRouter.post('/demo-register', validate(demoRegisterSchema), async (req, res) => {
+authRouter.post('/demo-register', registrationLimiter, validate(demoRegisterSchema), async (req, res) => {
   try {
     const { name, email, phone, clinicType, clinicName, password } = req.body;
     const cleanEmail = sanitize(email).toLowerCase();
