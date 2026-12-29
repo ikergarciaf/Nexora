@@ -100,17 +100,16 @@ function getLocalDateString(date: Date, timeZone: string): string {
   return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
 }
 
-function getZonedDayBounds(dateString: string, timeZone: string): { dayStart: Date; dayEnd: Date } | null {
+export function getZonedDayBounds(dateString: string, timeZone: string): { dayStart: Date; dayEnd: Date } | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);
   if (!match) return null;
   const [, yearText, monthText, dayText] = match;
   const year = Number(yearText), month = Number(monthText), day = Number(dayText);
   const check = new Date(Date.UTC(year, month - 1, day));
   if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null;
-  const next = new Date(Date.UTC(year, month - 1, day + 1));
   return {
     dayStart: zonedDateTimeToUtc(year, month, day, DEFAULT_WORK_START, 0, timeZone),
-    dayEnd: zonedDateTimeToUtc(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(), DEFAULT_WORK_END, 0, timeZone),
+    dayEnd: zonedDateTimeToUtc(year, month, day, DEFAULT_WORK_END, 0, timeZone),
   };
 }
 
