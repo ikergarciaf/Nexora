@@ -66,7 +66,7 @@ export const PRICING_PLANS: Record<string, PlanConfig> = {
       'Todo lo incluido en Starter',
       'Gestión de equipo y permisos',
       'Herramientas de seguimiento administrativo',
-      'Reservas públicas configurables',
+      'Solicitudes de reserva con revisión manual',
       'Acompañamiento de puesta en marcha',
     ],
   },
