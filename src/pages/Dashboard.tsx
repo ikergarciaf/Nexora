@@ -380,12 +380,16 @@ export default function Dashboard() {
               </button>
 
               <div ref={globalAddRef} className="relative">
-                <div
+                <button
+                  type="button"
+                  aria-label="Crear nuevo registro"
+                  aria-haspopup="menu"
+                  aria-expanded={isGlobalAddOpen}
                   onClick={() => setIsGlobalAddOpen(!isGlobalAddOpen)}
-                  className={`hidden md:flex w-[28px] h-[28px] ${currentSpecialtyConfig.secondaryColor} text-white rounded-full items-center justify-center cursor-pointer shadow-sm hover:opacity-90 ml-1`}
+                  className={`hidden md:flex w-[28px] h-[28px] ${currentSpecialtyConfig.secondaryColor} text-white rounded-full items-center justify-center shadow-sm hover:opacity-90 ml-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600`}
                 >
                   <Plus className={`w-4 h-4 transition-transform ${isGlobalAddOpen ? 'rotate-45' : ''}`} />
-                </div>
+                </button>
                 {isGlobalAddOpen && (
                   <div className={`absolute top-full right-0 mt-3 w-48 rounded-lg shadow-xl border z-50 py-1 transition-all animate-in fade-in zoom-in-95 ${isDarkMode ? 'bg-[#1f2937] border-[#374151]' : 'bg-white border-[#e3e8ee]'}`}>
                     <button onClick={() => { setIsGlobalAddOpen(false); setActiveView('pacientes'); }} className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 ${isDarkMode ? 'text-white hover:bg-[#374151]' : 'text-gray-700 hover:bg-gray-50'}`}>
