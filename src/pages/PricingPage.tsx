@@ -38,6 +38,7 @@ const FAQ = [
   { question: '¿Cómo puedo empezar?', answer: 'Solicita una demostración. Revisaremos cómo trabaja tu clínica y prepararemos una propuesta con las funciones y el alcance que realmente necesites.' },
   { question: '¿Los precios son definitivos?', answer: 'Son importes de referencia. El precio final, la periodicidad, los impuestos y las condiciones se confirman por escrito antes de contratar.' },
   { question: '¿WhatsApp está conectado?', answer: 'No por defecto. El panel incluye una demostración interna; la conexión con WhatsApp Business requiere configuración, verificación y pruebas independientes.' },
+  { question: '¿Puedo aceptar reservas online?', answer: 'Todavía no. La activación está bloqueada hasta disponer de horarios semanales, festivos y disponibilidad por profesional. Por ahora, las citas se gestionan desde el panel.' },
   { question: '¿Puedo almacenar historias clínicas?', answer: 'No en el MVP actual. Nexora se centra en agenda y gestión administrativa; no introduzcas diagnósticos, recetas, informes ni historias clínicas.' },
   { question: '¿Qué incluye la puesta en marcha?', answer: 'Se concreta en la propuesta según el número de usuarios, los procesos que quieras configurar y las integraciones que se validen.' },
 ];
