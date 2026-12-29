@@ -267,8 +267,8 @@ export default function Dashboard() {
                 <div className={`py-1 border-t transition-colors ${isDarkMode ? 'border-[#334155]' : 'border-[#e3e8ee]'}`}>
                   <div className={`w-full text-left px-5 py-2.5 flex items-center justify-between text-[13px] font-bold ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>
                     <div className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-[#008477] text-white flex items-center justify-center text-[10px]">I</div>
-                      {clinicConfig.owner}
+                      <div className="w-7 h-7 rounded-full bg-[#008477] text-white flex items-center justify-center text-[10px] font-semibold">{userInitials}</div>
+                      {clinicConfig.owner || userInfo?.name || 'Usuario'}
                     </div>
                     <Info className="w-[14px] h-[14px] opacity-30" />
                   </div>
