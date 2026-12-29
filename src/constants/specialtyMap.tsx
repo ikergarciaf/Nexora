@@ -1,4 +1,4 @@
-import { CheckCircle2, Sun, Map, Brain, Sparkles, Stethoscope, Grid, FileText, BarChart, Settings, Clock, Package } from 'lucide-react';
+import { CheckCircle2, Sun, Map, Brain, Sparkles, Stethoscope } from 'lucide-react';
 
 export interface SpecialtyConfig {
   productName: string;
