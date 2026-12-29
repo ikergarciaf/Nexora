@@ -41,7 +41,7 @@ const PLAN_PRICES: Record<string, { monthly: number; yearly: number }> = {
 export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps) {
   const navigate = useNavigate();
   const isQuote = initialData.type === 'quote' || Boolean(initialData.plan);
-  const plan = initialData.plan || '';
+  const plan = (initialData.plan || '').toUpperCase();
   const intervalParam = initialData.interval || 'month';
   const isAnnual = intervalParam === 'year';
   const planLabel = PLAN_LABELS[plan] || '';
