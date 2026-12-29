@@ -6,6 +6,7 @@ import logger from '../services/logger.ts';
 import { sendEmail, escapeHtml } from '../services/emailService.ts';
 import { sendAppointmentReminders } from '../services/notificationWorker.ts';
 import { validate, publicBookingSchema } from '../validation.ts';
+import { getAppUrl } from '../utils/appUrl.ts';
 
 export const publicRouter = Router();
 
@@ -152,6 +153,8 @@ publicRouter.get('/:slug/slots', async (req, res) => {
     });
     if (!tenant) return res.status(404).json({ error: 'Clínica no encontrada' });
     if (!tenant.publicBookingEnabled) return res.status(403).json({ error: 'Reserva online no disponible' });
+    const appUrl = getAppUrl();
+    if (!appUrl) return res.status(503).json({ error: 'La dirección pública de la clínica no está configurada. Contacta con el administrador.' });
 
     const timeZone = tenant.timezone || 'Europe/Madrid';
     const dateString = typeof date === 'string' ? date : getLocalDateString(new Date(), timeZone);
@@ -270,7 +273,6 @@ publicRouter.post('/:slug/book', bookingLimiter, validate(publicBookingSchema), 
     if (!bookingResult) return res.status(409).json({ error: 'Ese horario ya no está disponible' });
     const { appointment, patientId } = bookingResult;
 
-    const appUrl = process.env.APP_URL || 'http://localhost:3000';
     const portalToken = generatePortalToken(patientId);
     const portalLink = `${appUrl}/portal/${slug}/${patientId}?token=${portalToken}`;
     let emailSent = false;
