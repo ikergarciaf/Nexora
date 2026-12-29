@@ -7,6 +7,8 @@ import { sendEmail, escapeHtml } from '../services/emailService.ts';
 import { validate, appointmentSchema, appointmentUpdateSchema } from '../validation.ts';
 import { clearStatsCache } from './dashboard.ts';
 
+class AppointmentConflictError extends Error {}
+
 export const appointmentRouter = Router();
 
 type AppointmentWhereInput = Prisma.AppointmentWhereInput;
@@ -83,59 +85,44 @@ appointmentRouter.post('/', requireRole(['OWNER', 'ADMIN', 'STAFF']), validate(a
     const start = new Date(startTime);
     const end = new Date(start.getTime() + (durationMinutes || 30) * 60000);
 
-    const result = await prisma.$transaction(async (tx) => {
+    const created = await prisma.$transaction(async (tx) => {
       const [doctorConflict, roomConflict] = await Promise.all([
         doctorId ? tx.appointment.findFirst({
           where: {
-            tenantId,
-            doctorId,
-            startTime: { lt: end },
-            endTime: { gt: start },
+            tenantId, doctorId,
+            startTime: { lt: end }, endTime: { gt: start },
             status: { notIn: ['CANCELLED', 'NO_SHOW'] },
           },
           select: { id: true },
         }) : Promise.resolve(null),
         roomId ? tx.appointment.findFirst({
           where: {
-            tenantId,
-            roomId,
-            startTime: { lt: end },
-            endTime: { gt: start },
+            tenantId, roomId,
+            startTime: { lt: end }, endTime: { gt: start },
             status: { notIn: ['CANCELLED', 'NO_SHOW'] },
           },
           select: { id: true },
         }) : Promise.resolve(null),
       ]);
 
+      const reasons: string[] = [];
+      if (doctorConflict) reasons.push('El profesional ya tiene una cita en este horario');
+      if (roomConflict) reasons.push('La sala ya está ocupada en este horario');
+      if (reasons.length > 0) throw new AppointmentConflictError(reasons.join('. '));
+
       const createData: AppointmentUncheckedCreateInput = {
-        tenantId,
-        patientId,
-        startTime: start,
-        endTime: end,
-        status: 'SCHEDULED',
+        tenantId, patientId, startTime: start, endTime: end, status: 'SCHEDULED',
       };
       if (doctorId) createData.doctorId = doctorId;
       if (roomId) createData.roomId = roomId;
 
-      const reasons: string[] = [];
-      if (doctorConflict) reasons.push('El profesional ya tiene una cita en este horario');
-      if (roomConflict) reasons.push('La sala ya está ocupada en este horario');
-      if (reasons.length > 0) {
-        createData.aiConflictScore = 0.8;
-        createData.aiAlertReason = reasons.join('. ');
-      }
-
-      const newAppointment = await tx.appointment.create({
+      return tx.appointment.create({
         data: createData,
-        include: {
-          patient: { select: { fullName: true, email: true } },
-        },
+        include: { patient: { select: { fullName: true, email: true } } },
       });
+    }, { isolationLevel: 'Serializable' });
 
-      return newAppointment;
-    });
-
-    if (result.patient?.email) {
+    if (created.patient?.email) {
       let timeZone = 'Europe/Madrid';
       try {
         const tenantSettings = await prisma.tenant.findUnique({
@@ -152,16 +139,23 @@ appointmentRouter.post('/', requireRole(['OWNER', 'ADMIN', 'STAFF']), validate(a
       const appointmentDate = new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeZone }).format(start);
       const appointmentTime = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit', timeZone }).format(start);
       sendEmail({
-        to: result.patient.email,
+        to: created.patient.email,
         subject: 'Cita registrada — Nexora',
-        text: `Hola ${result.patient.fullName},\n\nTu cita ha sido registrada para el ${appointmentDate} a las ${appointmentTime}. Si la clínica necesita confirmar algún detalle, se pondrá en contacto contigo.\n\n— Nexora`,
-        html: `<p>Hola <strong>${escapeHtml(result.patient.fullName)}</strong>,</p><p>Tu cita ha sido registrada para el <strong>${appointmentDate}</strong> a las <strong>${appointmentTime}</strong>. Si la clínica necesita confirmar algún detalle, se pondrá en contacto contigo.</p><p>— Nexora</p>`,
+        text: `Hola ${created.patient.fullName},\\n\\nTu cita ha sido registrada para el ${appointmentDate} a las ${appointmentTime}. Si la clínica necesita confirmar algún detalle, se pondrá en contacto contigo.\\n\\n— Nexora`,
+        html: `<p>Hola <strong>${escapeHtml(created.patient.fullName)}</strong>,</p><p>Tu cita ha sido registrada para el <strong>${appointmentDate}</strong> a las <strong>${appointmentTime}</strong>. Si la clínica necesita confirmar algún detalle, se pondrá en contacto contigo.</p><p>— Nexora</p>`,
       }).catch(err => logger.error({ error: err }, 'Failed to send appointment email'));
     }
 
     clearStatsCache(tenantId);
-    res.status(201).json(result);
+    res.status(201).json(created);
   } catch (error) {
+    if (error instanceof AppointmentConflictError) {
+      return res.status(409).json({ error: error.message, code: 'APPOINTMENT_CONFLICT' });
+    }
+    const prismaError = error as { code?: string };
+    if (prismaError.code === 'P2034') {
+      return res.status(409).json({ error: 'La agenda ha cambiado. Revisa la disponibilidad e inténtalo de nuevo.', code: 'APPOINTMENT_CONFLICT' });
+    }
     logger.error({ error }, 'Failed to create appointment');
     res.status(500).json({ error: 'Error al crear cita' });
   }
@@ -218,45 +212,40 @@ appointmentRouter.put('/:id', validateUuidParam('id'), requireRole(['OWNER', 'AD
     const effectiveDoctorId = doctorId !== undefined ? doctorId : existing.doctorId;
     const effectiveRoomId = roomId !== undefined ? roomId : existing.roomId;
     const effectiveStatus = status || existing.status;
-    let conflictReason: string | null = null;
-    if (effectiveStatus !== 'CANCELLED' && effectiveStatus !== 'NO_SHOW' && (effectiveDoctorId || effectiveRoomId)) {
-      const [doctorConflict, roomConflict] = await Promise.all([
-        effectiveDoctorId ? prisma.appointment.findFirst({
-          where: {
-            tenantId,
-            id: { not: id },
-            doctorId: effectiveDoctorId,
-            startTime: { lt: effectiveEnd },
-            endTime: { gt: effectiveStart },
-            status: { notIn: ['CANCELLED', 'NO_SHOW'] },
-          },
-          select: { id: true },
-        }) : Promise.resolve(null),
-        effectiveRoomId ? prisma.appointment.findFirst({
-          where: {
-            tenantId,
-            id: { not: id },
-            roomId: effectiveRoomId,
-            startTime: { lt: effectiveEnd },
-            endTime: { gt: effectiveStart },
-            status: { notIn: ['CANCELLED', 'NO_SHOW'] },
-          },
-          select: { id: true },
-        }) : Promise.resolve(null),
-      ]);
-      const reasons: string[] = [];
-      if (doctorConflict) reasons.push('El profesional ya tiene una cita en este horario');
-      if (roomConflict) reasons.push('La sala ya está ocupada en este horario');
-      if (reasons.length > 0) conflictReason = reasons.join('. ');
-    }
 
-    dataToUpdate.aiConflictScore = conflictReason ? 0.8 : 0;
-    dataToUpdate.aiAlertReason = conflictReason;
+    const updated = await prisma.$transaction(async (tx) => {
+      if (effectiveStatus !== 'CANCELLED' && effectiveStatus !== 'NO_SHOW' && (effectiveDoctorId || effectiveRoomId)) {
+        const [doctorConflict, roomConflict] = await Promise.all([
+          effectiveDoctorId ? tx.appointment.findFirst({
+            where: {
+              tenantId, id: { not: id }, doctorId: effectiveDoctorId,
+              startTime: { lt: effectiveEnd }, endTime: { gt: effectiveStart },
+              status: { notIn: ['CANCELLED', 'NO_SHOW'] },
+            },
+            select: { id: true },
+          }) : Promise.resolve(null),
+          effectiveRoomId ? tx.appointment.findFirst({
+            where: {
+              tenantId, id: { not: id }, roomId: effectiveRoomId,
+              startTime: { lt: effectiveEnd }, endTime: { gt: effectiveStart },
+              status: { notIn: ['CANCELLED', 'NO_SHOW'] },
+            },
+            select: { id: true },
+          }) : Promise.resolve(null),
+        ]);
+        const reasons: string[] = [];
+        if (doctorConflict) reasons.push('El profesional ya tiene una cita en este horario');
+        if (roomConflict) reasons.push('La sala ya está ocupada en este horario');
+        if (reasons.length > 0) throw new AppointmentConflictError(reasons.join('. '));
+      }
 
-    const updated = await prisma.appointment.update({
-      where: { id_tenantId: { id, tenantId } },
-      data: dataToUpdate,
-    });
+      dataToUpdate.aiConflictScore = 0;
+      dataToUpdate.aiAlertReason = null;
+      return tx.appointment.update({
+        where: { id_tenantId: { id, tenantId } },
+        data: dataToUpdate,
+      });
+    }, { isolationLevel: 'Serializable' });
 
     clearStatsCache(tenantId);
     res.json(updated);
