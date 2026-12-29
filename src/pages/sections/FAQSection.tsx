@@ -193,14 +193,16 @@ export default function FAQSection({ navigate, openModal }: FAQSectionProps) {
               >
                 Reservar demo <ArrowRight className="w-4 h-4" />
               </button>
+              {import.meta.env.VITE_WHATSAPP_NUMBER && (
               <a
-                href={`https://wa.me/${import.meta.env.VITE_WHATSAPP_NUMBER || '34000000000'}?text=Hola%2C%20quiero%20m%C3%A1s%20info%20de%20Nexora`}
+                href={`https://wa.me/${import.meta.env.VITE_WHATSAPP_NUMBER}?text=Hola%2C%20quiero%20m%C3%A1s%20info%20de%20Nexora`}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-white text-slate-700 text-[14px] font-medium ring-1 ring-slate-200 hover:ring-slate-300 transition-colors"
               >
                 <MessageCircle className="w-4 h-4 text-emerald-600" /> WhatsApp
               </a>
+              )}
             </div>
           </div>
         </div>
