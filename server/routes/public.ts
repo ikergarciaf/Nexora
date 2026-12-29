@@ -151,11 +151,6 @@ publicRouter.get('/:slug/slots', async (req, res) => {
       select: { startTime: true, endTime: true },
     });
 
-    const staff = await prisma.user.findMany({
-      where: { memberships: { some: { tenantId: tenant.id } }, isActive: true },
-      select: { id: true, name: true },
-    });
-
     const interval = tenant.appointmentInterval || 30;
 
     res.json({
@@ -167,7 +162,7 @@ publicRouter.get('/:slug/slots', async (req, res) => {
         logoUrl: tenant.logoUrl,
         address: tenant.address,
       },
-      staff,
+      timezone: timeZone,
       slots: getSlotsForDay(dayStart, dayEnd, appointments, interval),
     });
   } catch (error) {
@@ -258,19 +253,19 @@ publicRouter.post('/:slug/book', bookingLimiter, validate(publicBookingSchema), 
     if (!bookingResult) return res.status(409).json({ error: 'Ese horario ya no está disponible' });
     const { appointment, patientId } = bookingResult;
 
+    const appUrl = process.env.APP_URL || 'http://localhost:3000';
+    const portalToken = generatePortalToken(patientId);
+    const portalLink = `${appUrl}/portal/${slug}/${patientId}?token=${portalToken}`;
     if (email) {
-      const appUrl = process.env.APP_URL || 'http://localhost:3000';
-      const portalToken = generatePortalToken(patientId);
-      const portalLink = `${appUrl}/portal/${slug}/${patientId}?token=${portalToken}`;
       sendEmail({
         to: email,
         subject: 'Solicitud de cita recibida — Nexora',
-        text: `Hola ${fullName},\n\nHemos recibido tu solicitud de cita para el ${start.toLocaleDateString('es-ES', { timeZone })} a las ${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone })}. La clínica debe confirmar la reserva.\n\nGestiona tus citas aquí: ${portalLink}\n\n— Nexora`,
-        html: `<p>Hola <strong>${escapeHtml(fullName)}</strong>,</p><p>Hemos recibido tu solicitud de cita para el <strong>${start.toLocaleDateString('es-ES', { timeZone })}</strong> a las <strong>${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone })}</strong>. La clínica debe confirmar la reserva.</p><p>Gestiona tus citas: <a href="${portalLink}">${portalLink}</a></p><p>— Nexora</p>`,
-      }).catch(err => logger.error({ error: err }, 'Failed to send booking confirmation email'));
+        text: `Hola ${fullName},\\n\\nHemos recibido tu solicitud de cita para el ${start.toLocaleDateString('es-ES', { timeZone })} a las ${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone })}. La clínica revisará la solicitud y te confirmará la reserva.\\n\\nPuedes consultar tu solicitud aquí: ${portalLink}\\n\\n— Nexora`,
+        html: `<p>Hola <strong>${escapeHtml(fullName)}</strong>,</p><p>Hemos recibido tu solicitud de cita para el <strong>${start.toLocaleDateString('es-ES', { timeZone })}</strong> a las <strong>${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone })}</strong>. La clínica revisará la solicitud y te confirmará la reserva.</p><p>Puedes consultar tu solicitud: <a href="${portalLink}">Gestionar mi solicitud</a></p><p>— Nexora</p>`,
+      }).catch(err => logger.error({ error: err }, 'Failed to send booking request email'));
     }
 
-    res.status(201).json({ success: true, appointment });
+    res.status(201).json({ success: true, appointment, portalUrl: portalLink });
   } catch (error) {
     logger.error({ error }, 'Public booking error');
     res.status(500).json({ error: 'Error al reservar cita' });
@@ -287,7 +282,7 @@ publicRouter.get('/:slug/portal/:patientId', portalLimiter, async (req, res) => 
 
     const tenant = await prisma.tenant.findUnique({
       where: { slug },
-      select: { id: true, name: true },
+      select: { id: true, name: true, timezone: true },
     });
     if (!tenant) return res.status(404).json({ error: 'Clínica no encontrada' });
 
@@ -311,7 +306,7 @@ publicRouter.get('/:slug/portal/:patientId', portalLimiter, async (req, res) => 
       }),
     ]);
 
-    res.json({ clinicName: tenant.name, patient, upcomingAppointments, pastAppointments });
+    res.json({ clinicName: tenant.name, timezone: tenant.timezone || 'Europe/Madrid', patient, upcomingAppointments, pastAppointments });
   } catch (error) {
     logger.error({ error }, 'Patient portal error');
     res.status(500).json({ error: 'Error al cargar portal' });
@@ -353,15 +348,100 @@ publicRouter.post('/:slug/portal/:patientId/cancel', portalLimiter, async (req, 
     const appointment = await prisma.appointment.findFirst({
       where: { id: appointmentId, patientId, tenantId: tenant.id },
     });
-    if (!appointment) return res.status(404).json({ error: 'Cita no encontrada' });
+    if (!appointment || appointment.startTime < new Date() || ['CANCELLED', 'NO_SHOW', 'COMPLETED'].includes(appointment.status)) return res.status(404).json({ error: 'Cita no encontrada o ya no se puede cancelar' });
 
     await prisma.appointment.update({
-      where: { id: appointmentId },
-      data: { status: 'CANCELLED' },
+      where: { id_tenantId: { id: appointmentId, tenantId: tenant.id } },
+      data: { status: 'CANCELLED', reminderClaimedAt: null },
     });
     res.json({ success: true });
   } catch (error) {
     logger.error({ error }, 'Patient cancel error');
     res.status(500).json({ error: 'Error al cancelar cita' });
+  }
+});
+
+
+publicRouter.post('/:slug/portal/:patientId/reschedule', portalLimiter, async (req, res) => {
+  try {
+    const { slug, patientId } = req.params;
+    const { appointmentId, newStartTime, token } = req.body;
+    if (!verifyPortalToken(patientId, token)) {
+      return res.status(403).json({ error: 'Acceso denegado. Token inválido.' });
+    }
+
+    const tenant = await prisma.tenant.findUnique({
+      where: { slug },
+      select: { id: true, timezone: true, appointmentInterval: true },
+    });
+    if (!tenant) return res.status(404).json({ error: 'Clínica no encontrada' });
+
+    const existing = await prisma.appointment.findFirst({
+      where: {
+        id: appointmentId,
+        patientId,
+        tenantId: tenant.id,
+        status: { in: ['SCHEDULED', 'CONFIRMED'] },
+        startTime: { gte: new Date() },
+      },
+      select: { startTime: true, endTime: true },
+    });
+    if (!existing) return res.status(404).json({ error: 'Cita no encontrada o no disponible para reprogramar' });
+
+    const start = new Date(newStartTime);
+    if (!Number.isFinite(start.getTime()) || start < new Date(Date.now() + 5 * 60 * 1000)) {
+      return res.status(400).json({ error: 'La nueva fecha debe estar al menos 5 minutos en el futuro' });
+    }
+    const durationMinutes = Math.max(5, Math.round((existing.endTime.getTime() - existing.startTime.getTime()) / 60000));
+    const end = new Date(start.getTime() + durationMinutes * 60000);
+    const timeZone = tenant.timezone || 'Europe/Madrid';
+    const localParts = getZonedDateParts(start, timeZone);
+    const localDate = `${localParts.year}-${String(localParts.month).padStart(2, '0')}-${String(localParts.day).padStart(2, '0')}`;
+    const bounds = getZonedDayBounds(localDate, timeZone);
+    if (!bounds || start < bounds.dayStart || end > bounds.dayEnd) {
+      return res.status(400).json({ error: 'La nueva cita debe estar dentro del horario de atención' });
+    }
+    const interval = tenant.appointmentInterval || 30;
+    const localMinute = localParts.hour * 60 + localParts.minute;
+    if ((localMinute - DEFAULT_WORK_START * 60) % interval !== 0 || start.getUTCSeconds() !== 0 || start.getUTCMilliseconds() !== 0) {
+      return res.status(400).json({ error: 'El horario solicitado no coincide con los intervalos disponibles' });
+    }
+
+    let updated = null;
+    try {
+      updated = await prisma.$transaction(async (tx) => {
+        const conflict = await tx.appointment.findFirst({
+          where: {
+            tenantId: tenant.id,
+            id: { not: appointmentId },
+            startTime: { lt: end },
+            endTime: { gt: start },
+            status: { notIn: ['CANCELLED', 'NO_SHOW'] },
+          },
+          select: { id: true },
+        });
+        if (conflict) return null;
+        return tx.appointment.update({
+          where: { id_tenantId: { id: appointmentId, tenantId: tenant.id } },
+          data: {
+            startTime: start,
+            endTime: end,
+            reminderSentAt: null,
+            reminderClaimedAt: null,
+          },
+        });
+      }, { isolationLevel: 'Serializable' });
+    } catch (error) {
+      const prismaError = error as { code?: string };
+      if (prismaError.code === 'P2034') {
+        return res.status(409).json({ error: 'Ese horario acaba de ser ocupado. Elige otro.' });
+      }
+      throw error;
+    }
+    if (!updated) return res.status(409).json({ error: 'Ese horario ya no está disponible' });
+    res.json(updated);
+  } catch (error) {
+    logger.error({ error }, 'Patient reschedule error');
+    res.status(500).json({ error: 'Error al reprogramar cita' });
   }
 });
