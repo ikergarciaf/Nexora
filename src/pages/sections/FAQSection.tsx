@@ -58,7 +58,7 @@ function FooterColumn({
 function FloatingContact({ openModal }: { openModal: (type: 'demo' | 'contract' | 'forgot-password' | null, data?: Record<string, string>) => void }) {
   const [open, setOpen] = useState(false);
 
-  const handleEmailClick = () => openModal('demo');
+  const handleDemoClick = () => openModal('demo');
 
   return (
     <div className="fixed bottom-5 right-5 z-[90]">
@@ -90,7 +90,7 @@ function FloatingContact({ openModal }: { openModal: (type: 'demo' | 'contract' 
               </a>
             )}
             <button
-              onClick={handleEmailClick}
+              onClick={handleDemoClick}
               className="w-full flex items-center justify-between gap-3 p-2.5 rounded-lg bg-slate-900 text-white hover:bg-[#008477] transition-colors text-left"
             >
               <span className="text-[13.5px] font-medium">Reservar demo</span>
