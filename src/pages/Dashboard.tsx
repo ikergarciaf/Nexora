@@ -257,7 +257,7 @@ export default function Dashboard() {
                   >
                     <Settings className="w-[16px] h-[16px]" /> Configuración
                   </button>
-                  <button className={`w-full text-left px-5 py-2.5 flex items-center justify-between text-[13px] font-bold transition-colors ${isDarkMode ? 'text-gray-400 hover:bg-[#334155] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`} onClick={() => { navigate('/pricing'); setIsUserMenuOpen(false); }}>
+                  <button className={`w-full text-left px-5 py-2.5 flex items-center justify-between text-[13px] font-bold transition-colors ${isDarkMode ? 'text-gray-400 hover:bg-[#334155] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`} onClick={() => { navigate('/pricing'); setIsAccountMenuOpen(false); }}>
                     <div className="flex items-center gap-3">
                       <Package className="w-[16px] h-[16px] text-amber-500" /> Cambiar plan
                     </div>
