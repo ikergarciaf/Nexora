@@ -1,32 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { ChevronDown, Quote, ArrowRight, MessageCircle, Zap, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { motion } from 'motion/react';
+import { ChevronDown, ArrowRight, MessageCircle, Zap, X } from 'lucide-react';
 import { NexoraLogo } from '../../components/NexoraLogo';
 import { SPECIALTIES } from './FeaturesSection';
-
-const TESTIMONIALS = [
-  {
-    quote:
-      'Hemos pasado de Excel y agendas en papel a tener todo en Nexora. Las cancelaciones se cubren solas y mi equipo recupera 6 horas a la semana.',
-    name: 'Dra. Marta Rivas',
-    role: 'Directora · Clínica Dental Rivas',
-    specialty: 'Dental',
-  },
-  {
-    quote:
-      'El mapa de dolor es brutal. Mis pacientes ven la evolución sesión a sesión y eso aumenta la adherencia al tratamiento muchísimo.',
-    name: 'Iván López',
-    role: 'Fisioterapeuta · Centro Movimiento',
-    specialty: 'Fisioterapia',
-  },
-  {
-    quote:
-      'Las notas terapéuticas cifradas me dan tranquilidad. Y la teleconsulta no necesita instalar nada, mis pacientes mayores la usan sin problemas.',
-    name: 'Carla Domínguez',
-    role: 'Psicóloga clínica',
-    specialty: 'Psicología',
-  },
-];
 
 const FAQ = [
   {
@@ -35,19 +11,19 @@ const FAQ = [
   },
   {
     q: '¿Mis datos están en Europa?',
-    a: 'Sí. Servidores en la UE, copias de seguridad diarias, cifrado AES-256 y cumplimiento del RGPD.',
+    a: 'La ubicación, las medidas de seguridad y las condiciones de tratamiento dependen del entorno contratado. Antes de introducir datos reales, solicita la documentación técnica y contractual aplicable a tu clínica.',
   },
   {
     q: '¿Hay permanencia?',
-    a: 'No. Puedes cancelar cuando quieras. Si contratas el plan anual ahorras un 20%, pero nunca te obligamos a quedarte.',
+    a: 'Las condiciones de contratación, renovación y cancelación deben quedar reflejadas en la propuesta y el contrato que recibas antes de activar el servicio.',
   },
   {
     q: '¿Puedo migrar mis pacientes desde otro software?',
-    a: 'Sí. Te ayudamos a importar tu base de pacientes y agenda en CSV durante el periodo de prueba.',
+    a: 'La importación debe revisarse según el formato y el volumen de los datos. No des por hecha una migración automática: solicita una valoración antes de contratarla.',
   },
   {
     q: '¿Cuánto tarda el equipo en aprender a usarlo?',
-    a: 'La mayoría de clínicas trabaja con normalidad en 1 o 2 días. Tienes formación incluida y soporte humano.',
+    a: 'Depende del tamaño del equipo y de los procesos que quieras configurar. La puesta en marcha debe incluir una revisión guiada y pruebas con datos ficticios.',
   },
 ];
 
@@ -79,13 +55,10 @@ function FooterColumn({
   );
 }
 
-function FloatingContact() {
+function FloatingContact({ openModal }: { openModal: (type: 'demo' | 'contract' | 'forgot-password' | null, data?: Record<string, string>) => void }) {
   const [open, setOpen] = useState(false);
 
-  const handleEmailClick = (_e: React.MouseEvent, type: string) => {
-    const subject = type === 'demo' ? 'Demo personalizada Nexora' : 'Consulta Nexora';
-    window.location.href = `mailto:hola@nexora.co?subject=${encodeURIComponent(subject)}`;
-  };
+  const handleEmailClick = () => openModal('demo');
 
   return (
     <div className="fixed bottom-5 right-5 z-[90]">
@@ -105,24 +78,26 @@ function FloatingContact() {
             </div>
           </div>
           <div className="space-y-2">
-            <a
-              href={`https://wa.me/${import.meta.env.VITE_WHATSAPP_NUMBER || '34000000000'}?text=Hola%2C%20quiero%20m%C3%A1s%20info%20de%20Nexora`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center justify-between gap-3 p-2.5 rounded-lg ring-1 ring-slate-200 hover:bg-slate-50 transition-colors"
-            >
-              <span className="text-[13.5px] font-medium text-slate-800">WhatsApp</span>
-              <ArrowRight className="w-4 h-4 text-slate-400" />
-            </a>
+            {import.meta.env.VITE_WHATSAPP_NUMBER && (
+              <a
+                href={`https://wa.me/${import.meta.env.VITE_WHATSAPP_NUMBER}?text=Hola%2C%20quiero%20m%C3%A1s%20info%20de%20Nexora`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-between gap-3 p-2.5 rounded-lg ring-1 ring-slate-200 hover:bg-slate-50 transition-colors"
+              >
+                <span className="text-[13.5px] font-medium text-slate-800">WhatsApp</span>
+                <ArrowRight className="w-4 h-4 text-slate-400" />
+              </a>
+            )}
             <button
-              onClick={(e) => handleEmailClick(e, 'consulta')}
+              onClick={handleEmailClick}
               className="w-full flex items-center justify-between gap-3 p-2.5 rounded-lg ring-1 ring-slate-200 hover:bg-slate-50 transition-colors text-left"
             >
               <span className="text-[13.5px] font-medium text-slate-800">Email</span>
               <ArrowRight className="w-4 h-4 text-slate-400" />
             </button>
             <button
-              onClick={(e) => handleEmailClick(e, 'demo')}
+              onClick={handleEmailClick}
               className="w-full flex items-center justify-between gap-3 p-2.5 rounded-lg bg-slate-900 text-white hover:bg-[#008477] transition-colors text-left"
             >
               <span className="text-[13.5px] font-medium">Reservar demo</span>
@@ -149,78 +124,10 @@ type FAQSectionProps = {
 
 export default function FAQSection({ navigate, openModal }: FAQSectionProps) {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [testimonialIndex, setTestimonialIndex] = useState(0);
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setTestimonialIndex((prev) => (prev + 1) % TESTIMONIALS.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, []);
 
   return (
     <>
-      {/* Testimonials */}
-      <section className="py-20 lg:py-28 bg-slate-50/60 border-y border-slate-200/70">
-        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
-          <div className="max-w-2xl mb-12">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#008477] mb-3">
-              Lo que dicen las clínicas
-            </p>
-            <h2 className="text-3xl lg:text-4xl font-semibold tracking-tight text-slate-900">
-              Profesionales que ya trabajan con Nexora
-            </h2>
-          </div>
-
-          <div className="relative max-w-2xl mx-auto">
-            <div className="overflow-hidden">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={testimonialIndex}
-                  initial={{ opacity: 0, x: 40 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -40 }}
-                  transition={{ duration: 0.35, ease: 'easeInOut' }}
-                  className="p-6 rounded-xl bg-white ring-1 ring-slate-200/70"
-                >
-                  <Quote className="w-5 h-5 text-[#008477] mb-4" />
-                  <p className="text-[14.5px] text-slate-700 leading-relaxed">
-                    &ldquo;{TESTIMONIALS[testimonialIndex].quote}&rdquo;
-                  </p>
-                  <div className="mt-6 pt-5 border-t border-slate-100 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-slate-100 text-[12px] font-semibold text-slate-600 flex items-center justify-center">
-                      {TESTIMONIALS[testimonialIndex].name
-                        .split(' ')
-                        .map((p) => p[0])
-                        .slice(0, 2)
-                        .join('')}
-                    </div>
-                    <div className="flex-1">
-                      <div className="text-[13.5px] font-semibold text-slate-900">{TESTIMONIALS[testimonialIndex].name}</div>
-                      <div className="text-[12.5px] text-slate-500">{TESTIMONIALS[testimonialIndex].role}</div>
-                    </div>
-                    <span className="text-[11px] font-semibold text-[#008477] bg-[#008477]/8 px-2 py-0.5 rounded">
-                      {TESTIMONIALS[testimonialIndex].specialty}
-                    </span>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-            <div className="flex justify-center gap-2 mt-6">
-              {TESTIMONIALS.map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => setTestimonialIndex(i)}
-                  className={`w-2 h-2 rounded-full transition-colors ${
-                    i === testimonialIndex ? 'bg-[#008477]' : 'bg-slate-300 hover:bg-slate-400'
-                  }`}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* FAQ */}
       <section id="faq" className="py-20 lg:py-28">
         <div className="max-w-3xl mx-auto px-6">
@@ -282,8 +189,8 @@ export default function FAQSection({ navigate, openModal }: FAQSectionProps) {
                 ¿Prefieres que te lo enseñemos?
               </h3>
               <p className="mt-2 text-[14.5px] text-slate-600 leading-relaxed">
-                Reserva una demo personalizada de 20 minutos. Te mostramos Nexora con un caso de
-                tu especialidad y te ayudamos a migrar tus datos en 48h.
+                Solicita una demostración guiada. Revisaremos los procesos de tu clínica y qué apartados
+                pueden encajar en tu operativa.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-2 lg:shrink-0">
@@ -318,7 +225,7 @@ export default function FAQSection({ navigate, openModal }: FAQSectionProps) {
                 </span>
               </div>
               <p className="text-[13px] text-slate-500 leading-relaxed">
-                Software clínico para profesionales de la salud. Hecho en Europa.
+                Herramientas para organizar la recepción, la agenda y la gestión administrativa de clínicas.
               </p>
             </div>
             <FooterColumn
@@ -351,19 +258,19 @@ export default function FAQSection({ navigate, openModal }: FAQSectionProps) {
                 { label: 'Política de privacidad', onClick: () => navigate('/privacidad') },
                 { label: 'Términos y condiciones', onClick: () => navigate('/terminos') },
                 { label: 'Política de cookies', onClick: () => navigate('/cookies') },
-                { label: 'Contacto', onClick: () => window.location.href = 'mailto:hola@nexora.co' },
+                { label: 'Contacto', onClick: () => openModal('demo') },
               ]}
             />
           </div>
 
           <div className="pt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12.5px] text-slate-400">
             <span>© {new Date().getFullYear()} Nexora. Todos los derechos reservados.</span>
-            <span>Datos alojados en la UE · RGPD</span>
+            <span>Consulta las condiciones de privacidad y tratamiento de datos.</span>
           </div>
         </div>
       </footer>
 
-      <FloatingContact />
+      <FloatingContact openModal={openModal} />
     </>
   );
 }
