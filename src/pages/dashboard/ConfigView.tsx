@@ -38,8 +38,6 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
   const [deletePassword, setDeletePassword] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [showPlanModal, setShowPlanModal] = useState(false);
-  const [planLoading, setPlanLoading] = useState(false);
-  const [billingError, setBillingError] = useState('');
 
   const [planBilling, setPlanBilling] = useState<'monthly' | 'yearly'>('monthly');
 
@@ -49,27 +47,9 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
     { key: 'PREMIUM', name: 'Premium', price: '89€', priceYearly: '75€', features: ['Todo lo incluido en Pro', 'Diseño web para clínica bajo proyecto', 'Soporte según propuesta'], popular: false },
   ];
 
-  const handleUpgradePlan = async (planKey: string) => {
-    setPlanLoading(true);
-    setBillingError('');
-    try {
-      const response = await apiFetch('/api/billing/checkout', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', ...apiHeaders() },
-        body: JSON.stringify({ planKey, interval: planBilling === 'yearly' ? 'year' : 'month' }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'No se pudo iniciar el proceso de pago.');
-      if (typeof data.url !== 'string' || !data.url) {
-        throw new Error('La pasarela no ha devuelto un enlace de pago válido.');
-      }
-      window.location.href = data.url;
-    } catch (error) {
-      setBillingError(error instanceof Error ? error.message : 'No se pudo conectar con la pasarela de pago.');
-    } finally {
-      setPlanLoading(false);
-    }
+  const handleUpgradePlan = (planKey: string) => {
+    const interval = planBilling === 'yearly' ? 'year' : 'month';
+    window.location.href = `/demo?plan=${encodeURIComponent(planKey)}&interval=${interval}`;
   };
 
   const configData = clinicConfig as ExtendedClinicConfig;
@@ -426,10 +406,10 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
               </div>
             </div>
             <button 
-              onClick={() => { setBillingError(''); setShowPlanModal(true); }}
+              onClick={() => setShowPlanModal(true)}
               className="px-4 py-2 bg-[#5469d4] text-white rounded-lg text-[13px] font-bold hover:opacity-90 transition-all"
             >
-              Mejorar Plan
+              Solicitar cambio de plan
             </button>
           </div>
         </div>
@@ -439,18 +419,15 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
           <div
             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm"
             onClick={() => {
-              if (!planLoading) {
-                setShowPlanModal(false);
-                setBillingError('');
-              }
+              setShowPlanModal(false);
             }}
           >
             <div className={`relative w-full max-w-lg rounded-[16px] border shadow-2xl p-8 transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`} onClick={(e) => e.stopPropagation()}>
-              <button onClick={() => { setShowPlanModal(false); setBillingError(''); }} className="absolute top-4 right-4 p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+              <button onClick={() => setShowPlanModal(false)} className="absolute top-4 right-4 p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
                 <X className="w-5 h-5 text-gray-400" />
               </button>
               <h3 className={`text-[20px] font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Cambiar de Plan</h3>
-              <p className="text-[13px] text-gray-400 mb-6">Elige el plan que mejor se adapte a tu clínica.</p>
+              <p className="text-[13px] text-gray-400 mb-6">Selecciona el nivel de servicio que te interesa. Te enviaremos una propuesta con el alcance y las condiciones antes de contratar.</p>
 
               <div className="flex items-center justify-center gap-2 bg-gray-100 rounded-xl p-1 mb-6 w-fit mx-auto">
                 <button
@@ -463,21 +440,15 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                   onClick={() => setPlanBilling('yearly')}
                   className={`px-5 py-2 rounded-lg text-sm font-semibold transition-all ${planBilling === 'yearly' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}
                 >
-                  Anual <span className="text-emerald-600 text-xs ml-1 font-normal">-20%</span>
+                  Anual <span className="text-emerald-600 text-xs ml-1 font-normal">Tarifa de referencia</span>
                 </button>
               </div>
-
-              {billingError && (
-                <div role="alert" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
-                  {billingError}
-                </div>
-              )}
 
               <div className="space-y-3">
                 {PLANS.map((plan) => (
                   <button
                     key={plan.key}
-                    disabled={planLoading || plan.key === configData.plan}
+                    disabled={plan.key === configData.plan}
                     onClick={() => handleUpgradePlan(plan.key)}
                     className={`w-full text-left p-4 rounded-[12px] border transition-all relative ${plan.key === configData.plan ? 'opacity-50 cursor-not-allowed border-gray-200 dark:border-gray-600' : plan.popular ? 'border-[#5469d4] bg-[#5469d4]/5 hover:bg-[#5469d4]/10' : 'border-gray-200 dark:border-gray-600 hover:border-[#5469d4] dark:hover:border-[#5469d4]'}`}
                   >
@@ -500,11 +471,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                   </button>
                 ))}
               </div>
-              {planLoading && (
-                <div className="flex items-center justify-center gap-2 mt-4 text-[13px] text-gray-400">
-                  <Loader2 className="w-4 h-4 animate-spin" /> Redirigiendo a pago seguro...
-                </div>
-              )}
+              <p className="mt-4 text-center text-xs text-gray-400">No se realiza ningún cargo al solicitar una propuesta.</p>
             </div>
           </div>
         )}
