@@ -44,8 +44,8 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
   const [planBilling, setPlanBilling] = useState<'monthly' | 'yearly'>('monthly');
 
   const PLANS = [
-    { key: 'STARTER', name: 'Starter', price: '29€', priceYearly: '24€', features: ['Configuración básica del centro', 'Agenda y gestión de citas', 'Gestión administrativa de pacientes', 'Servicios y configuración básica'], popular: false },
-    { key: 'PRO', name: 'Pro', price: '59€', priceYearly: '49€', features: ['Gestión de equipo y permisos', 'Gestión de equipo y permisos', 'Solicitudes de reserva con revisión manual', 'Acompañamiento de puesta en marcha'], popular: true },
+    { key: 'STARTER', name: 'Starter', price: '29€', priceYearly: '24€', features: ['Agenda y gestión de citas', 'Gestión administrativa de pacientes', 'Configuración de servicios y zona horaria', 'Acceso desde navegador'], popular: false },
+    { key: 'PRO', name: 'Pro', price: '59€', priceYearly: '49€', features: ['Gestión de equipo y permisos', 'Herramientas de seguimiento administrativo', 'Solicitudes de reserva con revisión manual', 'Acompañamiento de puesta en marcha'], popular: true },
     { key: 'PREMIUM', name: 'Premium', price: '89€', priceYearly: '75€', features: ['Todo lo incluido en Pro', 'Diseño web para clínica bajo proyecto', 'Configuración de solicitudes de cita', 'Soporte según propuesta'], popular: false },
   ];
 
