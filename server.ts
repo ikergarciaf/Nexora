@@ -276,8 +276,21 @@ async function startServer() {
   app.use("/api/auth/google", authLimiter);
 
   app.use('/api', (req, res, next) => {
-    const skipPaths = ['/webhooks', '/health', '/auth', '/public'];
-    if (skipPaths.some(p => req.path.startsWith(p))) {
+    // Exempt only unauthenticated auth endpoints. Authenticated mutations such
+    // as POST /auth/tenants must pass CSRF validation like the rest of the API.
+    const csrfExemptPaths = [
+      '/webhooks',
+      '/health',
+      '/public',
+      '/auth/register',
+      '/auth/login',
+      '/auth/forgot-password',
+      '/auth/reset-password',
+      '/auth/google',
+      '/auth/demo-register',
+    ];
+    const isExempt = csrfExemptPaths.some(path => req.path === path || req.path.startsWith(path + '/'));
+    if (isExempt) {
       next();
       return;
     }
