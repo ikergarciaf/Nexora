@@ -167,7 +167,7 @@ publicRouter.post('/demo-request', leadLimiter, validate(demoRequestSchema), asy
         `Email: ${email}`,
         `Teléfono: ${phone}`,
         `Tipo de centro: ${clinicType}`,
-         `Nombre del centro: ${clinicName}`,
+        `Nombre del centro: ${clinicName}`,
         `Plan de interés: ${plan || 'Por definir'}`,
         `Periodicidad: ${interval === 'year' ? 'Anual' : interval === 'month' ? 'Mensual' : 'Por definir'}`,
         '',
