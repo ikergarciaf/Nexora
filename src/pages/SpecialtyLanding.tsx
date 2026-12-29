@@ -106,7 +106,7 @@ export default function SpecialtyLanding() {
         <section className="bg-slate-950 py-16 text-white">
           <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-6 md:flex-row md:items-center lg:px-8">
             <div><h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">¿Lo revisamos con tu clínica?</h2><p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">Cuéntanos cómo trabajáis y te mostraremos qué partes de Nexora encajan con vuestro proceso.</p></div>
-            <button onClick={() => openModal('demo', { specialty })} className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-semibold text-slate-950 transition hover:bg-teal-50">Solicitar demostración <ArrowRight className="h-4 w-4" /></button>
+            <button onClick={() => openModal('demo', { type: 'quote', specialty })} className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-semibold text-slate-950 transition hover:bg-teal-50">Solicitar demostración <ArrowRight className="h-4 w-4" /></button>
           </div>
         </section>
       </main>
