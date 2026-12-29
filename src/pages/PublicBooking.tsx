@@ -15,6 +15,7 @@ export default function PublicBooking() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [portalUrl, setPortalUrl] = useState('');
+  const [emailSent, setEmailSent] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -24,11 +25,15 @@ export default function PublicBooking() {
     const dateValues = Object.fromEntries(dateParts.map(part => [part.type, part.value]));
     const dateStr = `${dateValues.year}-${dateValues.month}-${dateValues.day}`;
     fetch(`/api/public/${slug}/slots?date=${dateStr}`)
-      .then(r => r.json())
-      .then(data => { setClinic({ ...data.clinic, timezone: data.timezone || 'Europe/Madrid' }); setSlots(data.slots); })
-      .catch(() => setErrors({ _form: 'Error al cargar horarios' }))
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Error al cargar horarios');
+        return data;
+      })
+      .then(data => { setClinic({ ...data.clinic, timezone: data.timezone || 'Europe/Madrid' }); setSlots(data.slots); setErrors({}); })
+      .catch(error => setErrors({ _form: error instanceof Error ? error.message : 'Error al cargar horarios' }))
       .finally(() => setLoading(false));
-  }, [slug, selectedDate]);
+  }, [slug, selectedDate, clinic?.timezone]);
 
   const validate = (): boolean => {
     const errs: Record<string, string> = {};
@@ -58,6 +63,7 @@ export default function PublicBooking() {
       if (!res.ok) { const err = await res.json(); setErrors({ _form: err.error || 'Error al reservar' }); setSubmitting(false); return; }
       const data = await res.json();
       setPortalUrl(data.portalUrl || '');
+      setEmailSent(data.emailSent === true);
       setStep('done');
     } catch { setErrors({ _form: 'Error de conexión' }); }
     setSubmitting(false);
@@ -151,7 +157,8 @@ export default function PublicBooking() {
               <CheckCircle2 className="w-16 h-16 text-[#008477] mx-auto mb-4" />
               <h2 className="text-xl font-bold text-gray-700 mb-2">Solicitud recibida</h2>
               <p className="text-gray-500 mb-1">La clínica revisará tu solicitud y te confirmará la cita.</p>
-              {form.email && <p className="text-sm text-gray-400">Te hemos enviado un correo con el enlace para gestionar tu solicitud.</p>}
+              {form.email && emailSent && <p className="text-sm text-gray-400">Te hemos enviado un correo con el enlace para gestionar tu solicitud.</p>}
+              {form.email && !emailSent && <p className="text-sm text-amber-700">No hemos podido enviar el correo. Guarda el enlace de gestión que aparece debajo.</p>}
               {portalUrl && (
                 <a href={portalUrl} className="mt-4 inline-block text-[#008477] font-medium text-sm hover:underline">
                   Gestionar mi solicitud →
