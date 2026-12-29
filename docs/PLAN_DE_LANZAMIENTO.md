@@ -96,11 +96,11 @@ La última pasada de estabilización y diseño ha reducido el mensaje comercial 
 - Los paneles ya no precargan datos personales ficticios como si fueran los datos de una clínica real.
 - Se han desactivado en la navegación del MVP las herramientas clínicas específicas y el historial clínico. La lista de pacientes queda enfocada en datos administrativos.
 
-## Bloqueo de dependencias detectado
+## Dependencias y auditoría
 
-La auditoría de dependencias de producción se ha hecho obligatoria en CI. La primera ejecución ha detectado vulnerabilidades críticas y altas en dependencias directas y transitivas, entre ellas paquetes relacionados con correo, validación y componentes de red. No se ha rebajado el umbral para ocultar el resultado.
+Se han actualizado las dependencias directas afectadas por la auditoría de seguridad y se ha regenerado el lockfile en la rama de estabilización. El salto de versión de Nodemailer y Zod ha requerido adaptar el tipo del transporte de correo; el chequeo TypeScript completo y la auditoría de producción deben volver a ejecutarse sobre el último commit.
 
-**Pendiente:** actualizar las dependencias afectadas de forma compatible, regenerar el lockfile, ejecutar pruebas de regresión y repetir `npm audit --omit=dev --audit-level=high`. No fusionar la rama mientras este control falle.
+No se ha rebajado el umbral de CI: `npm audit --omit=dev --audit-level=high` debe seguir bloqueando vulnerabilidades high/critical. Las vulnerabilidades de severidad baja o moderada deben evaluarse y mantenerse registradas, aunque no bloqueen este umbral.
 
 ## Validación de esta pasada
 
