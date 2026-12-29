@@ -305,6 +305,8 @@ publicRouter.post('/:slug/book', bookingLimiter, validate(publicBookingSchema), 
             startTime: start,
             endTime: end,
             status: 'SCHEDULED',
+            privacyNoticeAcceptedAt: new Date(),
+            privacyNoticeVersion: '2026-12-29-v1',
           },
         });
         return { appointment: createdAppointment, patientId: patient.id };
