@@ -32,8 +32,8 @@ patientRouter.get('/', async (req, res) => {
         orderBy: { fullName: 'asc' },
         select: {
           id: true, fullName: true, email: true, phone: true,
-          dob: true, tags: true, lastVisit: true, createdAt: true, tenantId: true,
-          _count: { select: { appointments: true, invoices: true } },
+          tags: true, lastVisit: true, createdAt: true,
+          _count: { select: { appointments: true } },
         },
       }),
       prisma.patient.count({ where }),
@@ -59,6 +59,7 @@ patientRouter.post('/', validate(patientSchema), async (req, res) => {
         tags: ['new'],
         createdById: req.user!.id,
       },
+      select: { id: true, fullName: true, email: true, phone: true, tags: true, lastVisit: true, createdAt: true },
     });
 
     clearStatsCache(tenantId);
@@ -83,6 +84,7 @@ patientRouter.put('/:id', validateUuidParam('id'), requireRole(['OWNER', 'STAFF'
         ...(email !== undefined && { email }),
         ...(phone !== undefined && { phone }),
       },
+      select: { id: true, fullName: true, email: true, phone: true, tags: true, lastVisit: true, createdAt: true },
     });
     clearStatsCache(tenantId);
     res.json(updated);
@@ -119,12 +121,10 @@ patientRouter.get('/:id', validateUuidParam('id'), async (req, res) => {
       where: { id_tenantId: { id, tenantId } },
       select: {
         id: true,
-        tenantId: true,
         fullName: true,
         email: true,
         phone: true,
         tags: true,
-        dob: true,
         lastVisit: true,
         createdAt: true,
         _count: { select: { appointments: true } },
