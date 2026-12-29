@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import rateLimit from 'express-rate-limit';
 import prisma from '../db.ts';
 import { requireAuth, requireRefreshAuth, generateTokens, generateCsrfToken, setRefreshTokenCookie, clearRefreshTokenCookie, setAccessTokenCookie, clearAccessTokenCookie, csrfProtection } from '../middlewares/auth.ts';
-import { sendEmail, escapeHtml } from '../services/emailService.ts';
+import { sendEmail, escapeHtml, verifySmtpConnection } from '../services/emailService.ts';
 import logger from '../services/logger.ts';
 import { logAudit } from '../services/audit.ts';
 import { OAuth2Client } from 'google-auth-library';
@@ -317,6 +317,7 @@ authRouter.post('/forgot-password', passwordResetLimiter, validate(forgotPasswor
   try {
     const { email } = req.body;
     if (!APP_URL) return res.status(503).json({ error: 'El servicio de recuperación no está configurado correctamente. Inténtalo más tarde.' });
+    if (!await verifySmtpConnection()) return res.status(503).json({ error: 'El servicio de correo no está disponible. Inténtalo más tarde.' });
     const user = await prisma.user.findUnique({ where: { email: sanitize(email).toLowerCase() } });
 
     if (!user) {
@@ -342,7 +343,8 @@ authRouter.post('/forgot-password', passwordResetLimiter, validate(forgotPasswor
     });
     if (!emailSent) {
       await prisma.user.update({ where: { id: user.id }, data: { resetToken: null, resetTokenExpiresAt: null } });
-      return res.status(503).json({ error: 'No se pudo enviar el correo. Inténtalo de nuevo más tarde.' });
+      logger.error({ userId: user.id }, 'Password reset email delivery failed');
+      return res.json({ success: true });
     }
 
     res.json({ success: true });
