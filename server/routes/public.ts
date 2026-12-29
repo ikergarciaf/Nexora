@@ -12,6 +12,10 @@ export const publicRouter = Router();
 const DEFAULT_WORK_START = parseInt(process.env.WORKING_HOURS_START || '9', 10);
 const DEFAULT_WORK_END = parseInt(process.env.WORKING_HOURS_END || '20', 10);
 
+function isUuid(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
 function getPortalSecret(): string {
   if (!process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET environment variable is required for portal token generation');
@@ -354,6 +358,7 @@ publicRouter.post('/:slug/portal/:patientId/cancel', portalLimiter, async (req, 
   try {
     const { slug, patientId } = req.params;
     const { appointmentId, token } = req.body;
+    if (!isUuid(patientId) || !isUuid(appointmentId)) return res.status(400).json({ error: 'Identificador de cita no válido' });
     if (!verifyPortalToken(patientId, token)) {
       return res.status(403).json({ error: 'Acceso denegado. Token inválido.' });
     }
@@ -361,15 +366,17 @@ publicRouter.post('/:slug/portal/:patientId/cancel', portalLimiter, async (req, 
     const tenant = await prisma.tenant.findUnique({ where: { slug }, select: { id: true } });
     if (!tenant) return res.status(404).json({ error: 'Clínica no encontrada' });
 
-    const appointment = await prisma.appointment.findFirst({
-      where: { id: appointmentId, patientId, tenantId: tenant.id },
-    });
-    if (!appointment || appointment.startTime < new Date() || ['CANCELLED', 'NO_SHOW', 'COMPLETED'].includes(appointment.status)) return res.status(404).json({ error: 'Cita no encontrada o ya no se puede cancelar' });
-
-    await prisma.appointment.update({
-      where: { id_tenantId: { id: appointmentId, tenantId: tenant.id } },
+    const result = await prisma.appointment.updateMany({
+      where: {
+        id: appointmentId,
+        patientId,
+        tenantId: tenant.id,
+        status: { in: ['SCHEDULED', 'CONFIRMED'] },
+        startTime: { gte: new Date() },
+      },
       data: { status: 'CANCELLED', reminderClaimedAt: null },
     });
+    if (result.count !== 1) return res.status(404).json({ error: 'Cita no encontrada o ya no se puede cancelar' });
     res.json({ success: true });
   } catch (error) {
     logger.error({ error }, 'Patient cancel error');
@@ -382,6 +389,7 @@ publicRouter.post('/:slug/portal/:patientId/reschedule', portalLimiter, async (r
   try {
     const { slug, patientId } = req.params;
     const { appointmentId, newStartTime, token } = req.body;
+    if (!isUuid(patientId) || !isUuid(appointmentId) || typeof newStartTime !== 'string') return res.status(400).json({ error: 'Datos de reprogramación no válidos' });
     if (!verifyPortalToken(patientId, token)) {
       return res.status(403).json({ error: 'Acceso denegado. Token inválido.' });
     }
@@ -438,7 +446,12 @@ publicRouter.post('/:slug/portal/:patientId/reschedule', portalLimiter, async (r
         });
         if (conflict) return null;
         return tx.appointment.update({
-          where: { id_tenantId: { id: appointmentId, tenantId: tenant.id } },
+          where: {
+            id_tenantId: { id: appointmentId, tenantId: tenant.id },
+            patientId,
+            status: { in: ['SCHEDULED', 'CONFIRMED'] },
+            startTime: { gte: new Date() },
+          },
           data: {
             startTime: start,
             endTime: end,
@@ -452,6 +465,7 @@ publicRouter.post('/:slug/portal/:patientId/reschedule', portalLimiter, async (r
       if (prismaError.code === 'P2034') {
         return res.status(409).json({ error: 'Ese horario acaba de ser ocupado. Elige otro.' });
       }
+      if (prismaError.code === 'P2025') return res.status(404).json({ error: 'La cita ya no está disponible para reprogramar' });
       throw error;
     }
     if (!updated) return res.status(409).json({ error: 'Ese horario ya no está disponible' });
