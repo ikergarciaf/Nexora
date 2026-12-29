@@ -15,7 +15,7 @@ El MVP se centra en los procesos operativos que pueden validarse sin sustituir e
 
 La creación de una clínica requiere verificar el correo de la cuenta. La configuración semanal de apertura aún no está disponible en esta versión.
 
-La demostración conversacional de WhatsApp es interna. **No equivale a una conexión activa con WhatsApp Business ni envía mensajes reales.** La integración, los recordatorios automáticos y el uso de IA en producción requieren configuración, pruebas y monitorización independientes.
+La demostración conversacional de recepción es interna y basada en reglas. **No equivale a una conexión activa con WhatsApp Business ni utiliza IA generativa.** El trabajador de recordatorios por correo está implementado con control de duplicados y programación horaria en Render, pero solo funciona cuando el despliegue incluye la migración y se configuran credenciales SMTP válidas. No se envían recordatorios por WhatsApp.
 
 Los módulos de historia clínica y herramientas clínicas específicas por especialidad no forman parte del alcance comercial actual y están desactivados desde el panel. No introduzcas datos sanitarios reales en la versión de pruebas.
 
@@ -65,6 +65,7 @@ Utiliza una base de datos de desarrollo y datos ficticios. No conectes servicios
 | `npm run lint` | Comprueba los tipos de TypeScript. |
 | `npm run db:migrate` | Ejecuta migraciones en desarrollo. |
 | `npm run db:seed` | Carga datos de prueba. |
+| `npm run reminders` | Ejecuta manualmente el trabajador de recordatorios por correo. |
 | `npm run start` | Inicia el servidor en modo producción. |
 
 ## Documentación
