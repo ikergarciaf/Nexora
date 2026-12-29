@@ -17,7 +17,7 @@ interface ExtendedClinicConfig {
   [key: string]: unknown;
 }
 import { User, Phone, Clock, Brain, Rocket, Package, Upload, Trash2, Download, AlertTriangle, X, Loader2, Check } from 'lucide-react';
-import { apiHeaders } from '../../services/httpClient';
+import { apiHeaders, apiFetch } from '../../services/httpClient';
 import { updateTenantConfigApi } from '../../hooks/useDashboardData';
 import { DashboardViewWithConfigProps } from './types';
 
@@ -46,12 +46,13 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
   const handleUpgradePlan = async (planKey: string) => {
     setPlanLoading(true);
     try {
-      const data = await fetch('/api/billing/checkout', {
+      const response = await apiFetch('/api/billing/checkout', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', ...apiHeaders() },
         body: JSON.stringify({ planKey, interval: planBilling === 'yearly' ? 'year' : 'month' }),
-      }).then(res => res.json());
+      });
+      const data = await response.json();
       if (data.url) {
         window.location.href = data.url;
       } else {
@@ -99,7 +100,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
         reader.readAsDataURL(file);
       });
 
-      const res = await fetch('/api/upload/logo', {
+      const res = await apiFetch('/api/upload/logo', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', ...apiHeaders() },
@@ -119,7 +120,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
   };
 
   const handleLogoDelete = async () => {
-    const res = await fetch('/api/upload/logo', { method: 'DELETE', credentials: 'include', headers: apiHeaders() });
+    const res = await apiFetch('/api/upload/logo', { method: 'DELETE' });
     if (res.ok) updateClinicConfig({ logoUrl: '' });
   };
 
@@ -322,8 +323,8 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
 
           <div className="flex items-center justify-between p-4 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
             <div>
-              <div className={`text-[14px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Reserva Online 24/7</div>
-              <div className="text-[12px] text-gray-400">Pacientes reservan sin cuenta. <span className="text-[#008477] font-medium">/book/{String(configData.slug ?? 'tu-slug')}</span></div>
+              <div className={`text-[14px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Reservas online</div>
+              <div className="text-[12px] text-gray-400">Permite solicitar una cita desde la web. <span className="text-[#008477] font-medium">/book/{String(configData.slug ?? 'tu-slug')}</span></div>
             </div>
             <button 
               onClick={() => updateClinicConfig({ publicBookingEnabled: !configData.publicBookingEnabled })}
@@ -335,41 +336,36 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <a href={window.location.origin + '/whatsapp-demo?slug=' + String(configData.slug || localStorage.getItem('active_tenant_id') || '')} target="_blank" rel="noreferrer" className="p-4 border rounded-xl hover:border-[#25D366] transition-all flex flex-col gap-2 bg-gray-50 dark:bg-gray-800 dark:border-gray-700">
-              <div className="font-bold text-[#25D366] flex items-center gap-2"><Phone className="w-4 h-4"/> Demo WhatsApp Bot</div>
-              <div className={`text-[12px] ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Prueba tu asistente de WhatsApp de Nexora configurado para tu clínica.</div>
+              <div className="font-bold text-[#25D366] flex items-center gap-2"><Phone className="w-4 h-4"/> Demostración de recepción</div>
+              <div className={`text-[12px] ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Demo interna: no conecta con WhatsApp Business, no envía mensajes y no reserva citas.</div>
             </a>
           </div>
         </div>
 
-        {/* AI & Automation */}
+        {/* Integrations status */}
         <div className={`rounded-[12px] border p-8 transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
-          <h3 className={`text-[17px] font-bold mb-6 flex items-center gap-2 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
-            <Brain className="w-5 h-5 text-[#5469d4]" /> Nexora AI & Automatización
+          <h3 className={`text-[17px] font-bold mb-2 flex items-center gap-2 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
+            <Brain className="w-5 h-5 text-[#5469d4]" /> Integraciones y automatizaciones
           </h3>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-4 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
-              <div>
-                <div className={`text-[14px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Asistente IA Nexora</div>
-                <div className="text-[12px] text-gray-400">Activa el motor de IA para generación de notas y resúmenes.</div>
-              </div>
-              <button 
-                onClick={() => updateClinicConfig({ aiEnabled: !configData.aiEnabled })}
-                className={`w-12 h-6 rounded-full transition-colors relative ${configData.aiEnabled ? 'bg-[#5469d4]' : 'bg-gray-300'}`}
-              >
-                <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${configData.aiEnabled ? 'left-7' : 'left-1'}`} />
-              </button>
+          <p className={`text-[13px] mb-5 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+            Consulta qué funciones están disponibles realmente. No actives servicios que todavía no estén conectados.
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className={`rounded-xl border p-4 ${isDarkMode ? 'border-emerald-900 bg-emerald-950/20' : 'border-emerald-200 bg-emerald-50'}`}>
+              <div className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Demo de recepción disponible</div>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Simulación interna basada en reglas. No es un asistente de IA conectado.</p>
             </div>
-            <div className="flex items-center justify-between p-4 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
-              <div>
-                <div className={`text-[14px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Resúmenes Automáticos</div>
-                <div className="text-[12px] text-gray-400">Generar resumen clínico automáticamente al terminar cada cita.</div>
-              </div>
-              <button 
-                onClick={() => updateClinicConfig({ autoSummaries: !configData.autoSummaries })}
-                className={`w-12 h-6 rounded-full transition-colors relative ${configData.autoSummaries ? 'bg-[#5469d4]' : 'bg-gray-300'}`}
-              >
-                <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${configData.autoSummaries ? 'left-7' : 'left-1'}`} />
-              </button>
+            <div className={`rounded-xl border p-4 ${isDarkMode ? 'border-amber-900 bg-amber-950/20' : 'border-amber-200 bg-amber-50'}`}>
+              <div className="text-sm font-semibold text-amber-700 dark:text-amber-300">WhatsApp Business · No conectado</div>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">No se envían ni reciben mensajes reales.</p>
+            </div>
+            <div className={`rounded-xl border p-4 ${isDarkMode ? 'border-amber-900 bg-amber-950/20' : 'border-amber-200 bg-amber-50'}`}>
+              <div className="text-sm font-semibold text-amber-700 dark:text-amber-300">IA generativa · No conectada</div>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">No se generan notas, resúmenes ni recomendaciones clínicas.</p>
+            </div>
+            <div className={`rounded-xl border p-4 ${isDarkMode ? 'border-amber-900 bg-amber-950/20' : 'border-amber-200 bg-amber-50'}`}>
+              <div className="text-sm font-semibold text-amber-700 dark:text-amber-300">Recordatorios automáticos · Pendientes</div>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Requieren configurar y verificar un servicio de envío y su programación.</p>
             </div>
           </div>
         </div>
@@ -504,7 +500,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
               <div className="flex gap-2">
                 <button
                   onClick={async () => {
-                    const res = await fetch('/api/gdpr/delete', {
+                    const res = await apiFetch('/api/gdpr/delete', {
                       method: 'POST',
                       credentials: 'include',
                       headers: { 'Content-Type': 'application/json', ...apiHeaders() },
