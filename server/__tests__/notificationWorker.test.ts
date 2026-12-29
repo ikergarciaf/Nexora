@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { findMany, updateMany, sendEmail, verifySmtpConnection } = vi.hoisted(() => ({
+const { findMany, updateMany, sendEmail, isEmailReady } = vi.hoisted(() => ({
   findMany: vi.fn(),
   updateMany: vi.fn(),
   sendEmail: vi.fn(),
-  verifySmtpConnection: vi.fn(),
+  isEmailReady: vi.fn(),
 }));
 
 vi.mock('../db.ts', () => ({
@@ -19,7 +19,7 @@ vi.mock('../services/logger.ts', () => ({
 
 vi.mock('../services/emailService.ts', () => ({
   sendEmail,
-  verifySmtpConnection,
+  isEmailReady,
   escapeHtml: (value: string) => value,
 }));
 
@@ -34,14 +34,14 @@ describe('appointment reminder worker', () => {
     }]);
     updateMany.mockResolvedValue({ count: 1 });
     sendEmail.mockResolvedValue(true);
-    verifySmtpConnection.mockResolvedValue(true);
+    isEmailReady.mockResolvedValue(true);
   });
 
-  it('does not process appointments when SMTP is unavailable', async () => {
-    verifySmtpConnection.mockResolvedValue(false);
+  it('does not process appointments when email is unavailable', async () => {
+    isEmailReady.mockResolvedValue(false);
     const { sendAppointmentReminders } = await import('../services/notificationWorker.ts');
 
-    await expect(sendAppointmentReminders()).rejects.toThrow('SMTP');
+    await expect(sendAppointmentReminders()).rejects.toThrow('correo');
     expect(findMany).not.toHaveBeenCalled();
     expect(sendEmail).not.toHaveBeenCalled();
   });

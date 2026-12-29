@@ -59,7 +59,8 @@ function validateEnvironment(): void {
 
   if (isProd) {
     const missingStripe = STRIPE_KEYS.filter(k => !process.env[k]);
-    const missingEmail = EMAIL_KEYS.filter(k => !process.env[k]);
+    const resendConfigured = Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM);
+    const missingEmail = resendConfigured ? [] : EMAIL_KEYS.filter(k => !process.env[k]);
     if (missingStripe.length > 0) {
       warnings.push(`Stripe is not fully configured. Missing: ${missingStripe.join(', ')}`);
     }

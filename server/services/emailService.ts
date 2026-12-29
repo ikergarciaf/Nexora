@@ -1,6 +1,8 @@
 import nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
 import logger from './logger.ts';
+import { isResendConfigured, sendWithResend } from './resendEmail.ts';
+import { randomUUID } from 'node:crypto';
 
 export function escapeHtml(str: string): string {
   return str
@@ -37,27 +39,35 @@ async function processQueue(): Promise<void> {
   processingQueue = true;
 
   try {
+    const useResend = isResendConfigured();
     const from = process.env.SMTP_FROM || '';
     let t: Transporter | null = null;
-    try {
-      t = await getTransporter();
-    } catch (error) {
-      logger.error({ error }, 'Unable to initialize SMTP transport');
+    if (!useResend) {
+      try {
+        t = await getTransporter();
+      } catch (error) {
+        logger.error({ error }, 'Unable to initialize SMTP transport');
+      }
     }
 
     while (emailQueue.length > 0) {
       const job = emailQueue.shift()!;
-      if (!t) {
-        logger.warn({ to: job.to, subject: job.subject }, 'Email skipped because SMTP is not configured');
+      if (!useResend && !t) {
+        logger.warn('Email skipped because no email provider is configured');
         job.resolve(false);
         continue;
       }
 
       let sent = false;
       let lastErr: unknown = null;
+      const idempotencyKey = randomUUID();
       for (let attempt = 1; attempt <= SEND_RETRY_ATTEMPTS; attempt++) {
         try {
-          await t.sendMail({ from, to: job.to, subject: job.subject, text: job.text, html: job.html });
+          if (useResend) {
+            await sendWithResend({ to: job.to, subject: job.subject, text: job.text, html: job.html }, idempotencyKey);
+          } else {
+            await t!.sendMail({ from, to: job.to, subject: job.subject, text: job.text, html: job.html });
+          }
           logger.info({ to: job.to, subject: job.subject }, 'Email sent from queue');
           sent = true;
           break;
@@ -118,6 +128,11 @@ async function getTransporter(): Promise<Transporter | null> {
 export async function verifySmtpConnection(): Promise<boolean> {
   const t = await getTransporter();
   return t !== null && smtpVerified;
+}
+
+export async function isEmailReady(): Promise<boolean> {
+  if (isResendConfigured()) return true;
+  return verifySmtpConnection();
 }
 
 export function sendEmail(options: {
