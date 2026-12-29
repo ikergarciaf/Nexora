@@ -4,6 +4,7 @@ import {
   Home, Users, Package, Search, Grid, Settings, Plus, ChevronDown, CheckCircle2, Info, X, User, LogOut, ArrowRight, Menu, Phone, Sun, Moon, Loader2
 } from 'lucide-react';
 import { useDashboardData } from '../hooks/useDashboardData';
+import { api } from '../services/httpClient';
 import { useStaffData } from '../hooks/useStaffData';
 import { NexoraLogo } from '../components/NexoraLogo';
 import OnboardingTour from '../components/OnboardingTour';
@@ -273,9 +274,11 @@ export default function Dashboard() {
                   </div>
                   <button
                     onClick={async () => {
-                      try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }); } catch {}
+                      try { await api.post('/api/auth/logout'); } catch {}
                       localStorage.removeItem('clinic_token');
                       localStorage.removeItem('active_tenant_id');
+                      localStorage.removeItem('tenant_slug');
+                      localStorage.removeItem('clinic-name');
                       localStorage.removeItem('user_info');
                       navigate('/login');
                     }}
