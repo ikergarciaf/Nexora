@@ -107,22 +107,21 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
         </div>
 
         {reactivationCandidates.length > 0 && (
-          <div className={`mb-8 p-4 border rounded-[8px] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm transition-colors ${isDarkMode ? 'bg-blue-900/10 border-blue-800/50' : 'bg-blue-50 border-blue-100'}`}>
+          <div className={`mb-8 p-4 border rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${isDarkMode ? 'bg-slate-800/70 border-slate-700' : 'bg-white border-slate-200 shadow-sm'}`}>
             <div className="flex items-start gap-3">
-              <div className={`w-8 h-8 rounded-full flex shrink-0 items-center justify-center mt-0.5 ${isDarkMode ? 'bg-blue-900 text-blue-400' : 'bg-blue-100 text-[#5469d4]'}`}>
-                <Brain className="w-4 h-4" />
+              <div className={`w-10 h-10 rounded-xl flex shrink-0 items-center justify-center ${isDarkMode ? 'bg-slate-700 text-teal-300' : 'bg-teal-50 text-teal-700'}`}>
+                <Users className="w-5 h-5" />
               </div>
               <div>
-                <h4 className={`text-[15px] font-bold ${isDarkMode ? 'text-blue-100' : 'text-[#1a1f36]'}`}>Sugerencia de Contexto Inteligente</h4>
-                <p className={`text-[13px] mt-0.5 ${isDarkMode ? 'text-blue-200' : 'text-[#4f566b]'}`}>
-                  Hemos detectado que <strong>{reactivationCandidates[0].fullName}</strong> no viene desde hace más de 6 meses. ¿Quieres enviarle un mensaje de reactivación?
+                <h4 className={`text-sm font-semibold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Pacientes sin visita reciente</h4>
+                <p className={`text-sm mt-1 ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+                  Hay {reactivationCandidates.length} pacientes con una última visita registrada hace seis meses o más. Revisa si necesitan seguimiento.
                 </p>
               </div>
             </div>
-            <button onClick={() => onNavigate('nexora_ai')}
-              className={`shrink-0 px-4 py-2 rounded-[6px] text-[13px] font-semibold transition-colors ${isDarkMode ? 'bg-blue-600 text-white hover:bg-blue-500' : 'bg-[#5469d4] text-white hover:bg-[#4c5ed1]'}`}
-            >
-              Cargar en Generador
+            <button onClick={() => onNavigate('pacientes')}
+              className="shrink-0 px-4 py-2 rounded-lg text-sm font-semibold bg-teal-700 text-white hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">
+              Ver pacientes
             </button>
           </div>
         )}
