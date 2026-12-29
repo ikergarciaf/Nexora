@@ -6,7 +6,9 @@ export interface Patient {
   fullName: string;
   email: string;
   phone?: string;
-  tags: string;
+  tags: string[];
+  lastVisit?: string | null;
+  createdAt?: string;
 }
 
 export interface Appointment {
