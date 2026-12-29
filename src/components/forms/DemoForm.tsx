@@ -78,6 +78,8 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
             phone: formData.phone,
             clinicType: formData.clinicType,
             clinicName: formData.clinicName,
+            ...(plan ? { plan } : {}),
+            ...(plan ? { interval: intervalParam } : {}),
             acceptPrivacy: true,
           }),
         });
