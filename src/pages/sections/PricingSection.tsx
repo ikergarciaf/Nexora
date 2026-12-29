@@ -11,7 +11,7 @@ const PLANS = [
     features: [
       'Agenda y gestión de citas',
       'Gestión administrativa de pacientes',
-      'Configuración de servicios y horarios',
+      'Configuración de servicios y zona horaria',
       'Panel de actividad',
       'Acceso desde navegador',
       '1 profesional',
@@ -27,7 +27,7 @@ const PLANS = [
       'Todo lo incluido en Starter',
       'Hasta 5 profesionales',
       'Gestión de equipo y permisos',
-      'Reservas públicas configurables',
+      'Solicitudes de reserva con revisión manual',
       'Herramientas de seguimiento administrativo',
       'Acompañamiento de puesta en marcha',
     ],
