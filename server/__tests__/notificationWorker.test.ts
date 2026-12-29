@@ -48,6 +48,14 @@ describe('appointment reminder worker', () => {
     }));
   });
 
+  it('also includes confirmed appointments in reminder processing', async () => {
+    const { sendAppointmentReminders } = await import('../services/notificationWorker.ts');
+
+    expect(await sendAppointmentReminders()).toBe(1);
+    expect(findMany.mock.calls[0][0].where.status).toEqual({ in: ['SCHEDULED', 'CONFIRMED'] });
+    expect(updateMany.mock.calls[0][0].where.status).toEqual({ in: ['SCHEDULED', 'CONFIRMED'] });
+  });
+
   it('does not send if another worker already claimed the reminder', async () => {
     updateMany.mockResolvedValueOnce({ count: 0 });
     const { sendAppointmentReminders } = await import('../services/notificationWorker.ts');
