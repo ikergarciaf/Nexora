@@ -250,7 +250,13 @@ appointmentRouter.put('/:id', validateUuidParam('id'), requireRole(['OWNER', 'AD
     clearStatsCache(tenantId);
     res.json(updated);
   } catch (error) {
+    if (error instanceof AppointmentConflictError) {
+      return res.status(409).json({ error: error.message, code: 'APPOINTMENT_CONFLICT' });
+    }
     const prismaError = error as { code?: string };
+    if (prismaError.code === 'P2034') {
+      return res.status(409).json({ error: 'La agenda ha cambiado. Revisa la disponibilidad e inténtalo de nuevo.', code: 'APPOINTMENT_CONFLICT' });
+    }
     if (prismaError.code === 'P2025') {
       return res.status(404).json({ error: 'Cita no encontrada' });
     }
