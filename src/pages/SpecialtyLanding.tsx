@@ -1,7 +1,7 @@
 import { useParams } from 'react-router-dom';
 import { useModal } from '../components/ModalContext';
 import { FrontendNavbar } from '../components/FrontendNavbar';
-import { CalendarDays, Users, ClipboardList, Globe, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { CalendarDays, Users, ClipboardList, Globe, ArrowRight, CheckCircle2, Activity } from 'lucide-react';
 
 const SPECIALTY_LABELS: Record<string, string> = {
   dental: 'clínicas dentales',
@@ -16,7 +16,7 @@ const CORE_FEATURES = [
   { icon: CalendarDays, title: 'Agenda y citas', description: 'Consulta la planificación, registra solicitudes y mantén el estado de cada cita actualizado.' },
   { icon: Users, title: 'Gestión administrativa', description: 'Organiza los datos de contacto y la información necesaria para el trabajo diario de recepción.' },
   { icon: ClipboardList, title: 'Servicios y preferencias', description: 'Configura los servicios del centro y sus preferencias básicas.' },
-  { icon: Globe, title: 'Panel de actividad', description: 'Consulta las citas, los pacientes y la actividad reciente del centro.' },
+  { icon: Activity, title: 'Panel de actividad', description: 'Consulta las citas, los pacientes y la actividad reciente del centro.' },
 ];
 
 export default function SpecialtyLanding() {
