@@ -270,7 +270,7 @@ export default function Dashboard() {
                   >
                     <Settings className="w-[16px] h-[16px]" /> Configuración
                   </button>
-                  <button className={`w-full text-left px-5 py-2.5 flex items-center justify-between text-[13px] font-bold transition-colors ${isDarkMode ? 'text-gray-400 hover:bg-[#334155] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`}>
+                  <button className={`w-full text-left px-5 py-2.5 flex items-center justify-between text-[13px] font-bold transition-colors ${isDarkMode ? 'text-gray-400 hover:bg-[#334155] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`} onClick={() => { navigate('/pricing'); setIsUserMenuOpen(false); }}>
                     <div className="flex items-center gap-3">
                       <Package className="w-[16px] h-[16px] text-amber-500" /> Cambiar plan
                     </div>
@@ -371,10 +371,11 @@ export default function Dashboard() {
                 <Menu className={`w-5 h-5 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`} />
               </button>
 
-              <div className={`hidden md:flex items-center gap-3 border rounded-[4px] px-3 py-1.5 w-80 text-[13px] font-medium transition-colors focus-within:ring-1 ${isDarkMode ? 'bg-[#1f2937] border-[#374151] text-white focus-within:border-blue-500 focus-within:ring-blue-500' : 'bg-[#f6f9fc] border-[#e3e8ee] focus-within:border-[#5469d4] focus-within:ring-[#5469d4]'}`}>
-                <Search className={`w-4 h-4 ${isDarkMode ? 'text-gray-500' : 'text-[#8792a2]'}`} />
-                <input type="text" placeholder="Buscar clientes o citas..." onFocus={() => handleMenuClick('pacientes')} className={`bg-transparent border-none outline-none w-full placeholder:text-[#8792a2] ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`} />
-              </div>
+              <button onClick={() => handleMenuClick('pacientes')} className="hidden md:flex w-72 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] font-medium text-slate-500 transition-colors hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-600">
+                <Search className="h-4 w-4" />
+                <span>Buscar pacientes</span>
+                <span className="ml-auto text-[10px] text-slate-400">Abrir</span>
+              </button>
             </div>
 
             <div className={`flex items-center gap-3 md:gap-4 ${isDarkMode ? 'text-[#94a3b8]' : 'text-[#4f566b]'}`}>
