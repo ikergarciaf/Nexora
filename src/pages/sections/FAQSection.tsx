@@ -244,7 +244,7 @@ export default function FAQSection({ navigate, openModal }: FAQSectionProps) {
                     document.getElementById('faq')?.scrollIntoView({ behavior: 'smooth' }),
                 },
                 { label: 'Iniciar sesión', onClick: () => navigate('/login') },
-                { label: 'Empezar gratis', onClick: () => openModal('demo') },
+                { label: 'Solicitar demostración', onClick: () => openModal('demo') },
               ]}
             />
             <FooterColumn
