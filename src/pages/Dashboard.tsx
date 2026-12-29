@@ -63,20 +63,20 @@ export default function Dashboard() {
   ];
 
   const [clinicConfig, setClinicConfig] = useState(() => ({
-    name: 'Tu Clínica',
+    name: 'Tu clínica',
     slug: '',
-    plan: 'Pro',
-    specialty: 'Odontología',
-    owner: 'Iker',
-    email: 'ikergarciafdez1@gmail.com',
-    address: 'Calle Principal 123, Madrid',
-    phone: '+34 600 000 000',
+    plan: '',
+    specialty: 'Medicina General',
+    owner: '',
+    email: '',
+    address: '',
+    phone: '',
     description: '',
     themeColor: '#008477',
     logoUrl: '',
     contactPhone: '',
     contactEmail: '',
-    aiEnabled: true,
+    aiEnabled: false,
     autoSummaries: false,
     publicBookingEnabled: false,
     locale: 'es',
@@ -214,7 +214,7 @@ export default function Dashboard() {
 
   if (isDashboardLoading && !stats) {
     return (
-      <div className={`flex flex-col h-screen w-full font-sans overflow-hidden transition-colors duration-300 ${isDarkMode ? 'bg-[#0f172a] text-[#f8fafc] dark' : 'bg-[#f6f9fc] text-[#425466]'}`}>
+      <div className={`nexora-dashboard flex flex-col h-screen w-full font-sans overflow-hidden transition-colors duration-300 ${isDarkMode ? 'bg-[#0f172a] text-[#f8fafc] dark' : 'bg-[#f6f9fc] text-[#425466]'}`}>
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-3">
             <Loader2 className="w-8 h-8 animate-spin text-[#5469d4]" />
