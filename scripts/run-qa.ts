@@ -178,6 +178,7 @@ async function runTests(): Promise<void> {
     assert('Stats returns 200', res.status === 200, `got ${res.status}`);
     assert('Has appointmentsThisWeek', typeof data.appointmentsThisWeek === 'number');
     assert('Has activePatients', typeof data.activePatients === 'number');
+    assert('Has patientsNeedingFollowUp', typeof data.patientsNeedingFollowUp === 'number');
     assert('Has todayAppointments', typeof data.todayAppointments === 'number');
   } catch (e) {
     assert('Stats request', false, (e as Error).message);
