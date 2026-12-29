@@ -14,8 +14,12 @@ export interface Patient {
 export interface Appointment {
   id: string;
   patientName: string;
+  patientId: string;
   type: string;
   startTime: string;
+  durationMinutes: number;
+  doctorId?: string;
+  roomId?: string;
   room: string;
   status: string;
   aiAlert?: boolean;
