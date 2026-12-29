@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Users, Package, Calendar, ChevronDown, Plus, Settings, Grid, Info, Loader2, Clock, AlertTriangle } from 'lucide-react';
+import { Users, Package, Calendar, Plus, Settings, Grid, Info, Loader2, Clock, AlertTriangle } from 'lucide-react';
 import { useDashboardData } from '../../hooks/useDashboardData';
 import { DashboardViewProps, type ClinicConfig, type SpecialtyConfig, type SpecialtyKpi } from './types';
 import Dropdown, { DropdownItem } from '../../components/Dropdown';
@@ -23,7 +23,6 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
     api.get<{subscriptionStatus: string; trialEndsAt: string | null}>('/api/tenant').then(setTrialInfo).catch(() => {});
   }, []);
 
-  const [activePeriod, setActivePeriod] = useState('Mensual');
 
   const reactivationCandidates = useMemo(() => {
     const now = new Date();
@@ -183,7 +182,7 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
         </div>
 
         <div className={`grid grid-cols-1 md:grid-cols-3 gap-3 ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-[#f6f9fc] border-[#e3e8ee]'}`}>
-          <div className={`p-5 border-r flex flex-col h-[280px] transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
+          <div className={`p-5 border rounded-xl flex flex-col min-h-[150px] transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
             <div className="flex items-center justify-between gap-1 mb-4">
               <div className={`flex items-center gap-1 text-[13px] font-medium ${isDarkMode ? 'text-gray-300' : 'text-[#1a1f36]'}`}>
                 Pacientes activos <Info className="w-3.5 h-3.5 text-[#8792a2]" />
