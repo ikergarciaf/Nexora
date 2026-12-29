@@ -4,7 +4,9 @@ RUN apk add --no-cache openssl
 COPY package*.json ./
 RUN npm ci && npm cache clean --force
 COPY . .
-RUN npm run build
+# Prisma Client generation needs a URL-shaped value but does not connect.
+# These placeholders exist only for this build step.
+RUN DATABASE_URL=postgresql://build:build@localhost:5432/build DATABASE_URL_DIRECT=postgresql://build:build@localhost:5432/build npm run build
 
 FROM node:20-alpine AS runner
 WORKDIR /app
@@ -16,7 +18,7 @@ COPY --from=builder --chown=node:node /app/server ./server
 COPY --from=builder --chown=node:node /app/prisma ./prisma
 COPY --from=builder --chown=node:node /app/server.ts ./server.ts
 COPY --from=builder --chown=node:node /app/package.json ./package.json
-RUN npx prisma generate
+RUN DATABASE_URL=postgresql://build:build@localhost:5432/build DATABASE_URL_DIRECT=postgresql://build:build@localhost:5432/build npx prisma generate
 
 ARG PORT=3000
 EXPOSE ${PORT}
