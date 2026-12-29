@@ -71,7 +71,7 @@ aiReceptionistRouter.post('/interpret', requireAuth, receptionistLimiter, async 
       }
 
       return res.json({
-        response: `Claro, en ${tenant.name} tengo estos horarios disponibles hoy: ${slots.slice(0, 5).map(s => new Date(s).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })).join(', ')}${slots.length > 5 ? ` y ${slots.length - 5} más` : ''}. ¿Qué hora prefieres?`,
+        response: `En esta simulación, estos son algunos huecos calculados con el calendario de prueba de ${tenant.name}: ${slots.slice(0, 5).map(s => new Date(s).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })).join(', ')}${slots.length > 5 ? ` y ${slots.length - 5} más` : ''}. ¿Qué hora prefieres?`,
         action: 'show_slots',
         slots: slots.slice(0, 10),
       });
