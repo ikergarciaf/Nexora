@@ -352,8 +352,11 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
                     className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] text-[13px] text-[#1a1f36] focus:border-[#5469d4] focus:ring-1 focus:ring-[#5469d4] outline-none shadow-sm transition-all"
                   >
                     <option value="SCHEDULED">Programada</option>
+                    <option value="CONFIRMED">Confirmada</option>
+                    <option value="IN_PROGRESS">En curso</option>
                     <option value="COMPLETED">Completada</option>
                     <option value="CANCELLED">Cancelada</option>
+                    <option value="NO_SHOW">No asistió</option>
                   </select>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
