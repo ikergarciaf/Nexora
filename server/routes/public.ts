@@ -214,9 +214,9 @@ publicRouter.post('/:slug/book', bookingLimiter, validate(publicBookingSchema), 
       return res.status(400).json({ error: 'El horario solicitado no coincide con los intervalos disponibles' });
     }
 
-    let appointment;
+    let bookingResult: { appointment: any; patientId: string } | null = null;
     try {
-      appointment = await prisma.$transaction(async (tx) => {
+      bookingResult = await prisma.$transaction(async (tx) => {
         const conflict = await tx.appointment.findFirst({
           where: {
             tenantId: tenant.id,
@@ -237,7 +237,7 @@ publicRouter.post('/:slug/book', bookingLimiter, validate(publicBookingSchema), 
           });
         }
 
-        return tx.appointment.create({
+        const createdAppointment = await tx.appointment.create({
           data: {
             tenantId: tenant.id,
             patientId: patient.id,
@@ -246,6 +246,7 @@ publicRouter.post('/:slug/book', bookingLimiter, validate(publicBookingSchema), 
             status: 'SCHEDULED',
           },
         });
+        return { appointment: createdAppointment, patientId: patient.id };
       }, { isolationLevel: 'Serializable' });
     } catch (error) {
       const prismaError = error as { code?: string };
@@ -254,12 +255,13 @@ publicRouter.post('/:slug/book', bookingLimiter, validate(publicBookingSchema), 
       }
       throw error;
     }
-    if (!appointment) return res.status(409).json({ error: 'Ese horario ya no está disponible' });
+    if (!bookingResult) return res.status(409).json({ error: 'Ese horario ya no está disponible' });
+    const { appointment, patientId } = bookingResult;
 
     if (email) {
       const appUrl = process.env.APP_URL || 'http://localhost:3000';
-      const portalToken = generatePortalToken(patient.id);
-      const portalLink = `${appUrl}/portal/${slug}/${patient.id}?token=${portalToken}`;
+      const portalToken = generatePortalToken(patientId);
+      const portalLink = `${appUrl}/portal/${slug}/${patientId}?token=${portalToken}`;
       sendEmail({
         to: email,
         subject: 'Solicitud de cita recibida — Nexora',
