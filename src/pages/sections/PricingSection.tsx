@@ -36,7 +36,7 @@ const PLANS = [
     highlighted: true,
   },
   {
-    name: 'Web Pro',
+    name: 'Premium',
     description: 'Para centros que también necesitan presencia web.',
     monthly: 89,
     yearly: 75,
@@ -161,7 +161,7 @@ export default function PricingSection({ openModal }: PricingSectionProps) {
                 </div>
                 <div className="mt-6 flex flex-col gap-2">
                   <button
-                    onClick={() => openModal('demo', { plan: plan.name === 'Web Pro' ? 'PREMIUM' : plan.name === 'Pro' ? 'PRO' : 'STARTER' })}
+                    onClick={() => openModal('demo', { plan: plan.name === 'Premium' ? 'PREMIUM' : plan.name === 'Pro' ? 'PRO' : 'STARTER' })}
                     className="w-full h-11 rounded-lg text-[14px] font-medium transition-colors bg-slate-900 text-white hover:bg-[#008477]"
                   >
                     Comprar
