@@ -72,6 +72,22 @@ describe('httpClient', () => {
     });
   });
 
+  describe('api.post logout CSRF', () => {
+    it('fetches and sends a CSRF token for logout', async () => {
+      mockFetch
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ csrfToken: 'csrf-test-token' }) })
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ success: true }) });
+      const { api } = await import('../../services/httpClient');
+      await api.post('/api/auth/logout');
+
+      expect(mockFetch).toHaveBeenNthCalledWith(1, '/api/auth/csrf', expect.objectContaining({ credentials: 'include' }));
+      expect(mockFetch).toHaveBeenNthCalledWith(2, '/api/auth/logout', expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({ 'x-csrf-token': 'csrf-test-token' }),
+      }));
+    });
+  });
+
   describe('api.put', () => {
     it('sends PUT with body', async () => {
       mockFetch.mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ updated: true }) });
