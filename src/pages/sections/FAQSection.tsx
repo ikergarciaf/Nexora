@@ -244,7 +244,7 @@ export default function FAQSection({ navigate, openModal }: FAQSectionProps) {
                     document.getElementById('faq')?.scrollIntoView({ behavior: 'smooth' }),
                 },
                 { label: 'Iniciar sesión', onClick: () => navigate('/login') },
-                { label: 'Solicitar demostración', onClick: () => openModal('demo') },
+                { label: 'Solicitar demostración', onClick: () => openModal('demo', { type: 'quote' }) },
               ]}
             />
             <FooterColumn
@@ -253,7 +253,7 @@ export default function FAQSection({ navigate, openModal }: FAQSectionProps) {
                 { label: 'Política de privacidad', onClick: () => navigate('/privacidad') },
                 { label: 'Términos y condiciones', onClick: () => navigate('/terminos') },
                 { label: 'Política de cookies', onClick: () => navigate('/cookies') },
-                { label: 'Contacto', onClick: () => openModal('demo') },
+                { label: 'Contacto', onClick: () => openModal('demo', { type: 'quote' }) },
               ]}
             />
           </div>
