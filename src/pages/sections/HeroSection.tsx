@@ -46,7 +46,7 @@ function HeroMockup() {
                 <div className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
                   Hoy
                 </div>
-                <div className="text-base font-semibold text-slate-900">Agenda · martes 12</div>
+                <div className="text-base font-semibold text-slate-900">Agenda · datos de demostración</div>
               </div>
               <button className="h-8 px-3 rounded-md bg-slate-900 text-white text-[12px] font-medium">
                 + Nueva cita
@@ -55,10 +55,10 @@ function HeroMockup() {
 
             <div className="grid gap-2">
               {[
-                { time: '09:00', name: 'Lucía Martín', tag: 'Revisión', color: 'bg-emerald-100 text-emerald-700' },
-                { time: '10:30', name: 'Carlos Pérez', tag: 'Limpieza', color: 'bg-sky-100 text-sky-700' },
-                { time: '12:00', name: 'Ana García', tag: 'Primera visita', color: 'bg-amber-100 text-amber-700' },
-                { time: '16:30', name: 'Iván Ruiz', tag: 'Endodoncia', color: 'bg-rose-100 text-rose-700' },
+                { time: '09:00', name: 'Paciente de ejemplo 01', tag: 'Revisión', color: 'bg-emerald-100 text-emerald-700' },
+                { time: '10:30', name: 'Paciente de ejemplo 02', tag: 'Limpieza', color: 'bg-sky-100 text-sky-700' },
+                { time: '12:00', name: 'Paciente de ejemplo 03', tag: 'Primera visita', color: 'bg-amber-100 text-amber-700' },
+                { time: '16:30', name: 'Paciente de ejemplo 04', tag: 'Endodoncia', color: 'bg-rose-100 text-rose-700' },
               ].map((row) => (
                 <div
                   key={row.time}
@@ -79,9 +79,9 @@ function HeroMockup() {
 
             <div className="mt-5 grid grid-cols-3 gap-2">
               {[
-                { label: 'Citas hoy', value: '12' },
-                { label: 'Ocupación', value: '86%' },
-                { label: 'Pendiente cobro', value: '€340' },
+                { label: 'Citas de ejemplo', value: '12' },
+                { label: 'Solicitudes', value: '86%' },
+                { label: 'Pendientes', value: '€340' },
               ].map((kpi) => (
                 <div
                   key={kpi.label}
@@ -115,7 +115,7 @@ export default function HeroSection({ openModal }: HeroSectionProps) {
             className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#008477]/8 text-[#008477] text-[12px] font-medium mb-6"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-[#008477]" />
-            Software clínico hecho por especialidad
+            Gestión sencilla para clínicas
           </motion.div>
           <motion.h1
             initial={{ opacity: 0, y: 12 }}
@@ -123,9 +123,9 @@ export default function HeroSection({ openModal }: HeroSectionProps) {
             transition={{ duration: 0.5, delay: 0.05 }}
             className="text-[40px] sm:text-[52px] lg:text-[64px] leading-[1.05] font-semibold tracking-tight text-slate-900"
           >
-            Gestiona tu clínica
+            Organiza la recepción
             <br />
-            <span className="text-[#008477]">sin papeleo.</span>
+            <span className="text-[#008477]">de tu clínica.</span>
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 12 }}
@@ -133,8 +133,8 @@ export default function HeroSection({ openModal }: HeroSectionProps) {
             transition={{ duration: 0.5, delay: 0.1 }}
             className="mt-6 text-lg text-slate-600 leading-relaxed max-w-2xl"
           >
-            Agenda, historia clínica, facturación e IA en una sola plataforma. Elige tu
-            especialidad y empieza a trabajar en minutos.
+            Centraliza la agenda, las solicitudes de cita y la gestión administrativa de tu centro.
+            Un espacio claro para organizar el trabajo diario y revisar cada solicitud.
           </motion.p>
           <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -167,13 +167,13 @@ export default function HeroSection({ openModal }: HeroSectionProps) {
             className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-slate-500"
           >
             <span className="inline-flex items-center gap-1.5">
-              <Check className="w-4 h-4 text-[#008477]" /> 14 días gratis
+              <Check className="w-4 h-4 text-[#008477]" /> Prueba guiada
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Check className="w-4 h-4 text-[#008477]" /> Sin tarjeta
+              <Check className="w-4 h-4 text-[#008477]" /> Datos de ejemplo
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Check className="w-4 h-4 text-[#008477]" /> Sin permanencia
+              <Check className="w-4 h-4 text-[#008477]" /> Sin automatismos ocultos
             </span>
           </motion.div>
         </div>
