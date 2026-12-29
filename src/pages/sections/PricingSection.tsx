@@ -161,7 +161,7 @@ export default function PricingSection({ openModal }: PricingSectionProps) {
                 <div className="mt-6">
                   <button
                     type="button"
-                    onClick={() => openModal('demo', { plan: plan.name === 'Premium' ? 'PREMIUM' : plan.name === 'Pro' ? 'PRO' : 'STARTER' })}
+                    onClick={() => openModal('demo', { type: 'quote', plan: plan.name === 'Premium' ? 'PREMIUM' : plan.name === 'Pro' ? 'PRO' : 'STARTER' })}
                     className="w-full h-11 rounded-lg text-[14px] font-medium transition-colors bg-slate-900 text-white hover:bg-[#008477] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008477]"
                   >
                     Solicitar propuesta
