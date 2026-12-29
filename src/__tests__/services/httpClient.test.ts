@@ -107,6 +107,25 @@ describe('httpClient', () => {
     });
   });
 
+  describe('token refresh CSRF', () => {
+    it('sends a CSRF token when refreshing an expired access token', async () => {
+      mockFetch
+        .mockResolvedValueOnce({ ok: false, status: 401, json: () => Promise.resolve({ error: 'Token expired', code: 'TOKEN_EXPIRED' }) })
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ csrfToken: 'refresh-csrf-token' }) })
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ accessToken: 'new-access-token' }) })
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ data: 'refreshed' }) });
+      const { api } = await import('../../services/httpClient');
+
+      const result = await api.get('/api/protected');
+
+      expect(result).toEqual({ data: 'refreshed' });
+      expect(mockFetch).toHaveBeenNthCalledWith(3, '/api/auth/refresh', expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({ 'x-csrf-token': 'refresh-csrf-token' }),
+      }));
+    });
+  });
+
   describe('401 handling', () => {
     it('dispatches auth:unauthorized on 401 without TOKEN_EXPIRED', async () => {
       mockFetch.mockResolvedValueOnce({ ok: false, status: 401, json: () => Promise.resolve({ error: 'Unauthorized' }) });
