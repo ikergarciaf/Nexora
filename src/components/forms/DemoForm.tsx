@@ -17,6 +17,15 @@ interface DemoFormProps {
   initialData?: Record<string, string>;
 }
 
+const SPECIALTY_TO_CLINIC_TYPE: Record<string, string> = {
+  dental: 'Odontología',
+  fisioterapia: 'Fisioterapia',
+  nutricion: 'Nutrición',
+  psicologos: 'Psicología',
+  estetica: 'Estética',
+  general: 'Medicina General',
+};
+
 const PLAN_LABELS: Record<string, string> = {
   STARTER: 'Starter',
   PRO: 'Pro',
@@ -46,7 +55,9 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
     name: '',
     email: '',
     phone: '',
-    clinicType: initialData.specialty || 'Fisioterapia',
+    clinicType: CLINIC_TYPES.some(type => type.value === initialData.specialty)
+      ? initialData.specialty!
+      : SPECIALTY_TO_CLINIC_TYPE[initialData.specialty || ''] || 'Fisioterapia',
     clinicName: '',
     password: '',
     acceptTerms: false,
@@ -167,7 +178,7 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         {plan && (
           <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#008477]/10 text-[#008477] text-sm font-medium">
             <CreditCard className="w-4 h-4" />
-            {planLabel} — {price}€/{isAnnual ? 'año' : 'mes'}
+            {planLabel} · Precio de referencia: {price}€/{isAnnual ? 'mes (equivalente anual)' : 'mes'}
             {isAnnual && <span className="text-xs opacity-75">(facturado anualmente)</span>}
           </div>
         )}
