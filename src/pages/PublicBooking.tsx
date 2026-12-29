@@ -25,7 +25,7 @@ export default function PublicBooking() {
     const dateStr = `${dateValues.year}-${dateValues.month}-${dateValues.day}`;
     fetch(`/api/public/${slug}/slots?date=${dateStr}`)
       .then(r => r.json())
-      .then(data => { setClinic(data.clinic); setSlots(data.slots); })
+      .then(data => { setClinic({ ...data.clinic, timezone: data.timezone || 'Europe/Madrid' }); setSlots(data.slots); })
       .catch(() => setErrors({ _form: 'Error al cargar horarios' }))
       .finally(() => setLoading(false));
   }, [slug, selectedDate]);
@@ -53,8 +53,6 @@ export default function PublicBooking() {
           fullName: form.fullName,
           email: form.email,
           phone: form.phone,
-          service: form.service,
-          doctor: form.doctor,
         }),
       });
       if (!res.ok) { const err = await res.json(); setErrors({ _form: err.error || 'Error al reservar' }); setSubmitting(false); return; }
