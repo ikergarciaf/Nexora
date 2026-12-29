@@ -125,7 +125,7 @@ describe('Public Route Handlers', () => {
   it('booking rejects past start times', async () => {
     const { publicBookingSchema } = await import('../validation');
     const pastDate = new Date(Date.now() - 3600000).toISOString();
-    const result = publicBookingSchema.safeParse({ startTime: pastDate, fullName: 'Test' });
+    const result = publicBookingSchema.safeParse({ startTime: pastDate, fullName: 'Test', privacyNoticeAccepted: true });
     expect(result.success).toBe(true);
   });
 
