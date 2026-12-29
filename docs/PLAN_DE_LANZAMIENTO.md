@@ -1,0 +1,84 @@
+# Nexora — plan de estabilización y lanzamiento comercial
+
+## Objetivo del producto
+
+Nexora debe venderse como una herramienta sencilla para mejorar la recepción y la gestión administrativa de pacientes de clínicas. La propuesta de valor debe centrarse en resultados medibles: menos tareas manuales, menos citas olvidadas, mejor seguimiento de solicitudes y una visión clara de la actividad.
+
+No se debe convertir el producto en un sistema de diagnóstico, triaje médico ni recomendación sanitaria.
+
+## Estado observado en la auditoría inicial
+
+- Repositorio público con frontend React/TypeScript, API Express, Prisma y PostgreSQL.
+- Hay módulos de agenda, pacientes, personal, tratamientos, facturación, reservas públicas, campañas y WhatsApp.
+- Existen pruebas automatizadas y un workflow de CI.
+- El último commit de `main` observado es del 27 de mayo de 2026.
+- La última ejecución de CI observada para `main` terminó correctamente, pero no demuestra que la aplicación esté desplegada ni que los servicios externos estén configurados.
+- El apartado de WhatsApp mostraba un estado «ACTIVO» y un formulario que llamaba a una ruta/campo no implementados. Se ha sustituido en esta rama por un estado explícito de «NO CONECTADO» y una descripción honesta de la demo.
+- La ruta de configuración de clínica permitía modificar ajustes a cualquier miembro y devolvía el objeto completo de Tenant. Se ha limitado la escritura a OWNER/ADMIN y la respuesta a campos no sensibles.
+- El esquema de validación no aceptaba `appointmentInterval` ni `timezone`, aunque el backend intentaba procesarlos. Se han añadido validaciones.
+
+## Alcance recomendado del primer producto comercial
+
+### Núcleo prioritario
+
+1. Alta y acceso seguro de usuarios.
+2. Separación estricta de datos por clínica.
+3. Configuración de la clínica y sus horarios.
+4. Agenda y gestión de citas.
+5. Registro administrativo mínimo de pacientes.
+6. Solicitudes de reserva pública.
+7. Panel con métricas fiables y comprensibles.
+8. Soporte, incidencias y guía de uso.
+
+### Automatizaciones que deben completarse antes de venderlas como activas
+
+1. Integración real con WhatsApp Business Platform: recepción de mensajes, verificación de webhooks, envío, plantillas y gestión de errores.
+2. Asistente conversacional conectado a información aprobada por la clínica, con límites explícitos y derivación a una persona.
+3. Recordatorios con consentimiento y preferencias, control de duplicados, registro de entrega y mecanismo de reintento.
+4. Recuperación de solicitudes/citas y seguimiento, respetando la base jurídica, las preferencias y las bajas.
+5. Métricas que permitan demostrar el valor mensual sin inventar resultados.
+
+### Fuera del alcance inicial
+
+- Diagnóstico, triaje, recomendaciones o decisiones clínicas automatizadas.
+- Sustituir el software de historia clínica de la clínica.
+- Almacenar historias clínicas, informes, recetas o documentos sanitarios sin una revisión específica de seguridad, privacidad y obligaciones aplicables.
+- Automatizaciones masivas de marketing sin controles de consentimiento, oposición y baja.
+
+## Bloqueos para producción
+
+- Revisar autorización y aislamiento multi-tenant en todas las rutas, no solo en el middleware.
+- Revisar permisos por rol y propiedad de cada registro.
+- Completar pruebas de integración y de seguridad con dos clínicas y usuarios con roles distintos.
+- Revisar autenticación, cookies, CSRF, CORS, límites de peticiones y sesiones.
+- Revisar subidas de archivos, almacenamiento, acceso y borrado.
+- Revisar copias de seguridad y restauración probada.
+- Verificar migraciones desde una base vacía y desde una versión anterior.
+- Configurar observabilidad, alertas y procedimiento de incidentes.
+- Verificar Stripe en modo test y después en modo live, incluidos webhooks e idempotencia.
+- Verificar correo transaccional y recuperación de contraseña.
+- Confirmar despliegue real, dominio, TLS, variables y health checks.
+- Revisión legal y contractual para RGPD/LOPDGDD, roles de responsable/encargado, contrato de encargo, subencargados, retención, derechos y, si corresponde, evaluación de impacto. No se debe afirmar cumplimiento legal sin esta revisión.
+
+## Criterios de aceptación antes del primer cliente
+
+- El flujo de alta, configuración, creación de paciente administrativo, reserva, cambio y cancelación funciona de extremo a extremo.
+- Una clínica nunca puede leer, modificar ni inferir datos de otra clínica.
+- Los permisos de propietario, administrador y empleado están probados.
+- Ninguna función se presenta como activa si no está conectada y monitorizada.
+- Los recordatorios y mensajes no se duplican ante reintentos.
+- Los fallos de servicios externos se muestran de forma clara y no pierden solicitudes.
+- Las pruebas, el typecheck, el build y la auditoría de dependencias tienen resultados revisados.
+- Hay una copia de seguridad y se ha probado una restauración.
+- El manual de uso y el procedimiento de soporte corresponden a la versión desplegada.
+- Una clínica piloto ha completado un periodo de pruebas con datos ficticios antes de migrar datos reales.
+
+## Modelo comercial inicial
+
+Empezar con una implantación asistida y una cuota mensual sencilla. El precio debe cubrir infraestructura, mensajería, soporte y mantenimiento. No prometer resultados concretos de captación ni reducción de ausencias sin datos reales del piloto.
+
+Cada clínica debe tener un proceso de incorporación: configuración, formación breve, prueba con datos ficticios, validación de los flujos y revisión mensual de indicadores.
+
+## Regla de lanzamiento
+
+No se declara Nexora «listo para clínicas» por tener un build correcto. Solo se considera listo cuando los flujos críticos se han probado en un entorno desplegado, las integraciones anunciadas funcionan, la separación de clínicas está verificada y los requisitos de privacidad y operación están resueltos.
