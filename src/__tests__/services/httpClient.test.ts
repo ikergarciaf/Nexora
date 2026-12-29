@@ -32,7 +32,9 @@ describe('httpClient', () => {
     });
 
     it('returns empty object on 204', async () => {
-      mockFetch.mockResolvedValueOnce({ ok: true, status: 204, json: () => { throw new Error('no body'); } });
+      mockFetch
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ csrfToken: 'delete-csrf-token' }) })
+        .mockResolvedValueOnce({ ok: true, status: 204, json: () => { throw new Error('no body'); } });
       const { api } = await import('../../services/httpClient');
       const result = await api.get('/api/test');
       expect(result).toEqual({});
@@ -64,7 +66,9 @@ describe('httpClient', () => {
 
   describe('api.post', () => {
     it('sends JSON body and returns', async () => {
-      mockFetch.mockResolvedValueOnce({ ok: true, status: 201, json: () => Promise.resolve({ id: '123' }) });
+      mockFetch
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ csrfToken: 'post-csrf-token' }) })
+        .mockResolvedValueOnce({ ok: true, status: 201, json: () => Promise.resolve({ id: '123' }) });
       const { api } = await import('../../services/httpClient');
       const result = await api.post('/api/data', { name: 'test' });
       expect(result).toEqual({ id: '123' });
@@ -90,7 +94,9 @@ describe('httpClient', () => {
 
   describe('api.put', () => {
     it('sends PUT with body', async () => {
-      mockFetch.mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ updated: true }) });
+      mockFetch
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ csrfToken: 'put-csrf-token' }) })
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ updated: true }) });
       const { api } = await import('../../services/httpClient');
       const result = await api.put('/api/data/1', { name: 'updated' });
       expect(result).toEqual({ updated: true });
