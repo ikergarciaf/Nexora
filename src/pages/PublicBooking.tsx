@@ -1,25 +1,28 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { Calendar, Clock, ChevronLeft, ChevronRight, CheckCircle2, Loader2, User, Phone, Mail, Stethoscope, UserPlus } from 'lucide-react';
+import { Calendar, Clock, ChevronLeft, ChevronRight, CheckCircle2, Loader2, User, Phone, Mail } from 'lucide-react';
 
 export default function PublicBooking() {
   const { slug } = useParams<{ slug: string }>();
-  interface ClinicInfo { name: string; specialty?: string; logoUrl?: string; }
+  interface ClinicInfo { name: string; specialty?: string; logoUrl?: string; timezone?: string; }
   const [clinic, setClinic] = useState<ClinicInfo | null>(null);
   const [slots, setSlots] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [selectedSlot, setSelectedSlot] = useState('');
   const [step, setStep] = useState<'slots' | 'form' | 'done'>('slots');
-  const [form, setForm] = useState({ fullName: '', email: '', phone: '', service: '', doctor: '' });
+  const [form, setForm] = useState({ fullName: '', email: '', phone: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [patientId, setPatientId] = useState('');
+  const [portalUrl, setPortalUrl] = useState('');
 
   useEffect(() => {
     if (!slug) return;
     setLoading(true);
-    const dateStr = selectedDate.toISOString().slice(0, 10);
+    const timeZone = clinic?.timezone || 'Europe/Madrid';
+    const dateParts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(selectedDate);
+    const dateValues = Object.fromEntries(dateParts.map(part => [part.type, part.value]));
+    const dateStr = `${dateValues.year}-${dateValues.month}-${dateValues.day}`;
     fetch(`/api/public/${slug}/slots?date=${dateStr}`)
       .then(r => r.json())
       .then(data => { setClinic(data.clinic); setSlots(data.slots); })
@@ -56,7 +59,7 @@ export default function PublicBooking() {
       });
       if (!res.ok) { const err = await res.json(); setErrors({ _form: err.error || 'Error al reservar' }); setSubmitting(false); return; }
       const data = await res.json();
-      setPatientId(data.appointment.patientId);
+      setPortalUrl(data.portalUrl || '');
       setStep('done');
     } catch { setErrors({ _form: 'Error de conexión' }); }
     setSubmitting(false);
@@ -65,8 +68,8 @@ export default function PublicBooking() {
   const prevDay = () => { const d = new Date(selectedDate); d.setDate(d.getDate() - 1); setSelectedDate(d); setSelectedSlot(''); };
   const nextDay = () => { const d = new Date(selectedDate); d.setDate(d.getDate() + 1); setSelectedDate(d); setSelectedSlot(''); };
 
-  const formatDate = (d: Date) => d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-  const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const formatDate = (d: Date) => d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: clinic?.timezone || 'Europe/Madrid' });
+  const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: clinic?.timezone || 'Europe/Madrid' });
 
   if (!slug) return <div className="p-8 text-center text-gray-500">Enlace inválido</div>;
 
@@ -136,18 +139,10 @@ export default function PublicBooking() {
                 <input value={form.phone} onChange={e => { setForm({ ...form, phone: e.target.value }); setErrors({ ...errors, phone: '' }); }} className={`w-full border rounded-lg p-3 text-sm focus:ring-2 focus:ring-[#008477] focus:border-transparent outline-none ${errors.phone ? 'border-red-400' : 'border-gray-300'}`} placeholder="+34 600 000 000" />
                 {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1"><Stethoscope className="w-3.5 h-3.5 inline mr-1" />Servicio / Tratamiento</label>
-                <input value={form.service} onChange={e => setForm({ ...form, service: e.target.value })} className="w-full border border-gray-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-[#008477] focus:border-transparent outline-none" placeholder="Ej: Consulta general, Limpieza dental..." />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1"><UserPlus className="w-3.5 h-3.5 inline mr-1" />Profesional / Doctor</label>
-                <input value={form.doctor} onChange={e => setForm({ ...form, doctor: e.target.value })} className="w-full border border-gray-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-[#008477] focus:border-transparent outline-none" placeholder="Ej: Dr. García (opcional)" />
-              </div>
               <div className="flex gap-3 pt-2">
                 <button onClick={() => setStep('slots')} className="flex-1 py-3 border border-gray-300 rounded-lg text-gray-600 font-medium hover:bg-gray-50">Atrás</button>
                 <button onClick={handleBook} disabled={submitting} className="flex-1 bg-[#008477] text-white py-3 rounded-lg font-semibold hover:bg-[#006b5f] disabled:opacity-50">
-                  {submitting ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Confirmar cita'}
+                  {submitting ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Enviar solicitud'}
                 </button>
               </div>
             </div>
@@ -156,12 +151,12 @@ export default function PublicBooking() {
           {step === 'done' && (
             <div className="text-center py-8">
               <CheckCircle2 className="w-16 h-16 text-[#008477] mx-auto mb-4" />
-              <h2 className="text-xl font-bold text-gray-700 mb-2">Cita confirmada</h2>
-              <p className="text-gray-500 mb-1">Hemos registrado tu cita correctamente.</p>
-              {form.email && <p className="text-sm text-gray-400">Te hemos enviado un email de confirmación.</p>}
-              {patientId && (
-                <a href={`/portal/${slug}/${patientId}`} className="mt-4 inline-block text-[#008477] font-medium text-sm hover:underline">
-                  Gestionar mis citas →
+              <h2 className="text-xl font-bold text-gray-700 mb-2">Solicitud recibida</h2>
+              <p className="text-gray-500 mb-1">La clínica revisará tu solicitud y te confirmará la cita.</p>
+              {form.email && <p className="text-sm text-gray-400">Te hemos enviado un correo con el enlace para gestionar tu solicitud.</p>}
+              {portalUrl && (
+                <a href={portalUrl} className="mt-4 inline-block text-[#008477] font-medium text-sm hover:underline">
+                  Gestionar mi solicitud →
                 </a>
               )}
             </div>
