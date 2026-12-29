@@ -26,7 +26,7 @@ const PLANS = [
     features: [
       'Todo lo incluido en Starter',
       'Gestión de equipo y permisos',
-      'Gestión de equipo y permisos',
+      'Herramientas de seguimiento administrativo',
       'Solicitudes de reserva con revisión manual',
       'Herramientas de seguimiento administrativo',
       'Acompañamiento de puesta en marcha',
