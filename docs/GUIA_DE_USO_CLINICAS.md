@@ -75,7 +75,9 @@ Comprueba las unidades y el importe antes de guardar. Realiza una prueba con dat
 
 ## 7. Reservas públicas
 
-Si la clínica desea permitir solicitudes de cita desde su página pública:
+**Limitación actual:** el motor de disponibilidad utiliza una franja genérica de 09:00 a 20:00 todos los días. Todavía no permite configurar horarios semanales, festivos, cierres ni disponibilidad por profesional para cada clínica. No compartas el enlace con pacientes hasta validar el horario y la disponibilidad de forma manual.
+
+Si la clínica desea probar solicitudes de cita desde su página pública:
 
 1. Revisa los datos de contacto y la configuración de agenda.
 2. Activa la opción de reserva pública únicamente cuando la clínica haya validado el flujo.
