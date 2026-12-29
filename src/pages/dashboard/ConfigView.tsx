@@ -42,9 +42,9 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
   const [planBilling, setPlanBilling] = useState<'monthly' | 'yearly'>('monthly');
 
   const PLANS = [
-    { key: 'STARTER', name: 'Starter', price: '29€', priceYearly: '24€', features: ['Agenda y gestión de citas', 'Gestión administrativa de pacientes', 'Configuración de servicios y zona horaria', 'Acceso desde navegador'], popular: false },
-    { key: 'PRO', name: 'Pro', price: '59€', priceYearly: '49€', features: ['Gestión de equipo y permisos', 'Herramientas de seguimiento administrativo', 'Acompañamiento de puesta en marcha'], popular: true },
-    { key: 'PREMIUM', name: 'Premium', price: '89€', priceYearly: '75€', features: ['Todo lo incluido en Pro', 'Diseño web para clínica bajo proyecto', 'Soporte según propuesta'], popular: false },
+    { key: 'STARTER', name: 'Starter', price: '29€', priceYearly: '24€', features: ['Agenda y gestión de citas', 'Datos administrativos de pacientes', 'Servicios y preferencias del centro', 'Gestión de equipo y permisos', 'Panel de actividad'], popular: false },
+    { key: 'PRO', name: 'Pro', price: '59€', priceYearly: '49€', features: ['Puesta en marcha asistida', 'Revisión del flujo de recepción', 'Sesión de configuración del equipo'], popular: true },
+    { key: 'PREMIUM', name: 'Premium', price: '89€', priceYearly: '75€', features: ['Todo lo incluido en Pro', 'Diseño web para clínica bajo proyecto', 'Preparación de contenidos y publicación', 'Alcance y soporte definidos en propuesta'], popular: false },
   ];
 
   const handleUpgradePlan = (planKey: string) => {
