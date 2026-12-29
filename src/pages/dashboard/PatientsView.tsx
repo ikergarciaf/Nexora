@@ -107,10 +107,6 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
     }
   };
 
-  const handlePatientClick = (patientId: string) => {
-    localStorage.setItem('selected_patient_id', patientId);
-    onNavigate('historial_clinico');
-  };
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12  pb-24 mt-8">
@@ -180,8 +176,7 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
                 patients.map((patient) => (
                   <tr 
                     key={patient.id} 
-                    onClick={() => handlePatientClick(patient.id)}
-                    className={`transition-colors cursor-pointer group ${isDarkMode ? 'hover:bg-[#334155]' : 'hover:bg-[#f6f9fc]'}`}
+                    className={`transition-colors group ${isDarkMode ? 'hover:bg-[#334155]' : 'hover:bg-[#f6f9fc]'}`}
                   >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
