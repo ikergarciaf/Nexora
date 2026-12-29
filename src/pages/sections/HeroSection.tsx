@@ -26,7 +26,7 @@ function HeroMockup() {
               <NexoraLogo size={20} />
               <span className="font-semibold text-slate-900">Nexora</span>
             </div>
-            {['Inicio', 'Agenda', 'Pacientes', 'Facturación', 'Informes'].map((it, i) => (
+            {['Inicio', 'Agenda', 'Pacientes', 'Servicios', 'Equipo'].map((it, i) => (
               <div
                 key={it}
                 className={`flex items-center gap-2 px-2.5 py-2 rounded-md ${
@@ -48,9 +48,7 @@ function HeroMockup() {
                 </div>
                 <div className="text-base font-semibold text-slate-900">Agenda · datos de demostración</div>
               </div>
-              <button className="h-8 px-3 rounded-md bg-slate-900 text-white text-[12px] font-medium">
-                + Nueva cita
-              </button>
+              <span className="inline-flex h-8 items-center rounded-md bg-slate-900 px-3 text-[12px] font-medium text-white">+ Nueva cita</span>
             </div>
 
             <div className="grid gap-2">
