@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState, useRef, useEffect, useMemo, useCallback, ReactNode } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  Home, Users, Package, Search, Grid, Bell, Settings, Plus, ChevronDown, CheckCircle2, Info, X, User, LogOut, ArrowRight, Menu, Phone, Sun, Moon, Loader2
+  Home, Users, Package, Search, Grid, Settings, Plus, ChevronDown, CheckCircle2, Info, X, User, LogOut, ArrowRight, Menu, Phone, Sun, Moon, Loader2
 } from 'lucide-react';
 import { useDashboardData } from '../hooks/useDashboardData';
 import { useStaffData } from '../hooks/useStaffData';
@@ -385,12 +385,12 @@ export default function Dashboard() {
               >
                 {isDarkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
-
-              <Search className={`w-[18px] h-[18px] cursor-pointer md:hidden ${isDarkMode ? 'hover:text-white' : 'hover:text-[#1a1f36]'}`} />
-              <Grid className={`w-[18px] h-[18px] cursor-pointer hidden sm:block ${isDarkMode ? 'hover:text-white' : 'hover:text-[#1a1f36]'}`} />
-              <HelpCircle className={`w-[18px] h-[18px] cursor-pointer ${isDarkMode ? 'hover:text-white' : 'hover:text-[#1a1f36]'}`} />
-              <Bell className={`w-[18px] h-[18px] cursor-pointer ${isDarkMode ? 'hover:text-white' : 'hover:text-[#1a1f36]'}`} />
-              <Settings className={`w-[18px] h-[18px] cursor-pointer hidden sm:block ${isDarkMode ? 'hover:text-white' : 'hover:text-[#1a1f36]'}`} />
+              <button onClick={() => handleMenuClick('pacientes')} className={`md:hidden rounded-lg p-2 ${isDarkMode ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`} aria-label="Buscar pacientes">
+                <Search className="h-[18px] w-[18px]" />
+              </button>
+              <button onClick={() => handleMenuClick('configuracion')} className={`hidden sm:inline-flex rounded-lg p-2 ${isDarkMode ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`} aria-label="Abrir configuración">
+                <Settings className="h-[18px] w-[18px]" />
+              </button>
 
               <div ref={globalAddRef} className="relative">
                 <div
@@ -430,7 +430,7 @@ export default function Dashboard() {
                   <div className={`absolute top-full right-0 mt-2 w-56 rounded-xl shadow-xl border z-50 py-2 transition-all animate-in fade-in zoom-in-95 ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
                     <div className={`px-4 py-3 border-b ${isDarkMode ? 'border-[#334155]' : 'border-[#e3e8ee]'}`}>
                       <div className={`text-[14px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{userInfo?.name || clinicConfig.owner}</div>
-                      <div className={`text-[12px] mt-0.5 ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>{userInfo?.email || clinicConfig.email}</div>
+                      <div className={`text-[12px] mt-0.5 ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>{userInfo?.email || clinicConfig.email || 'Cuenta de usuario'}</div>
                     </div>
                     <div className="py-1">
                       <button onClick={() => { navigate('/tenants'); setIsUserMenuOpen(false); }} className={`w-full text-left px-4 py-2.5 text-[13px] font-medium flex items-center gap-3 transition-colors ${isDarkMode ? 'text-gray-300 hover:bg-[#334155] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`}>
