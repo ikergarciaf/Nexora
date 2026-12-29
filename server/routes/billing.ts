@@ -128,7 +128,8 @@ billingRouter.post('/portal', requireRole(['OWNER', 'ADMIN']), async (req, res) 
       return res.status(400).json({ error: 'No hay un cliente de Stripe activo.' });
     }
 
-    const appUrl = process.env.APP_URL || 'http://localhost:3000';
+    const appUrl = getAppUrl();
+    if (!appUrl) return res.status(503).json({ error: 'La dirección pública de Nexora no está configurada.' });
     const stripe = getStripe();
     const session = await stripe.billingPortal.sessions.create({
       customer: tenant.stripeCustomerId,
