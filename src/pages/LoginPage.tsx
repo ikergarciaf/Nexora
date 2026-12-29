@@ -95,7 +95,7 @@ export default function LoginPage() {
           {isLogin ? 'Inicia sesión' : 'Crea tu cuenta'}
         </h2>
         <p className="mt-2 text-center text-sm text-slate-500">
-          {isLogin ? 'Accede a tu panel de gestión clínica' : '14 días gratis, sin tarjeta'}
+          {isLogin ? 'Accede a tu panel de gestión clínica' : 'Verifica tu correo y crea tu clínica para empezar'}
         </p>
       </div>
 
