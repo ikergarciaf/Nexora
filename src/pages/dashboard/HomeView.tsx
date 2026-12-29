@@ -70,7 +70,7 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
             <div className={`mb-4 p-3 rounded-lg border text-sm flex items-center gap-2 ${isDarkMode ? 'bg-red-900/20 border-red-800 text-red-300' : 'bg-red-50 border-red-200 text-red-700'}`}>
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>Tu período de prueba ha finalizado.</span>
-              <a href="/planes" className="ml-auto underline hover:no-underline font-medium">Ver planes</a>
+              <a href="/pricing" className="ml-auto underline hover:no-underline font-medium">Ver planes</a>
             </div>
           );
         }
