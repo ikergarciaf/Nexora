@@ -31,8 +31,8 @@ export const patientUpdateSchema = patientSchema.partial();
 
 export const appointmentSchema = z.object({
   patientId: z.string().uuid(),
-  doctorId: z.string().optional(),
-  roomId: z.string().optional(),
+  doctorId: z.string().uuid().nullable().optional(),
+  roomId: z.string().uuid().nullable().optional(),
   startTime: z.string().datetime(),
   durationMinutes: z.number().int().min(5).max(480).default(30),
 });
