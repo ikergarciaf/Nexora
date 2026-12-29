@@ -14,7 +14,6 @@ import { SPECIALTY_MAP } from '../constants/specialtyMap';
 const HomeView = lazy(() => import('./dashboard/HomeView'));
 const AgendaView = lazy(() => import('./dashboard/AgendaView'));
 const PatientsView = lazy(() => import('./dashboard/PatientsView'));
-const ClinicalHistoryView = lazy(() => import('./dashboard/ClinicalHistoryView'));
 const TreatmentsView = lazy(() => import('./dashboard/TreatmentsView'));
 const BillingView = lazy(() => import('./dashboard/BillingView'));
 const InsightsView = lazy(() => import('./dashboard/InsightsView'));
@@ -189,7 +188,7 @@ export default function Dashboard() {
       inicio: <HomeView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} currentSpecialtyConfig={currentSpecialtyConfig} />,
       agenda: <AgendaView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
       pacientes: <PatientsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
-      historial_clinico: <ClinicalHistoryView isDarkMode={isDarkMode} clinicConfig={clinicConfig} onNavigate={handleNavigate} onBack={() => setActiveView('pacientes')} />,
+      historial_clinico: <div className="mx-auto max-w-3xl px-6 py-20 text-center"><h1 className="text-xl font-semibold text-slate-900 dark:text-white">Módulo no disponible</h1><p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">El historial clínico no forma parte del alcance actual de Nexora. Para esta versión, utiliza únicamente la información administrativa necesaria para gestionar la recepción y las citas.</p><button onClick={() => setActiveView("pacientes")} className="mt-6 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Volver a pacientes</button></div>,
       tratamientos: <TreatmentsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
       'facturación': <BillingView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
       insights: <InsightsView isDarkMode={isDarkMode} />,
@@ -336,23 +335,7 @@ export default function Dashboard() {
               Inicio
             </button>
 
-            {currentSpecialtyConfig.specializedItems.length > 0 && (
-              <>
-                <div className={`mt-6 mb-2 px-3 text-[11px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-gray-500' : 'text-[#8792a2]'}`}>Herramientas {clinicConfig.specialty}</div>
-                {currentSpecialtyConfig.specializedItems.map((item: any) => (
-                  <button
-                    key={item.id}
-                    onClick={() => handleMenuClick(item.id)}
-                    className={`w-full flex items-center justify-between px-3 py-1.5 rounded-[4px] font-medium text-[13px] transition-colors ${activeView === item.id ? (isDarkMode ? 'bg-[#334155] text-white' : 'bg-[#e3e8ee] text-[#000000]') : (isDarkMode ? 'text-gray-400 hover:text-white hover:bg-[#334155]' : 'text-[#425466] hover:text-[#1a1f36] hover:bg-[#e3e8ee]')}`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`${activeView === item.id ? currentSpecialtyConfig.accentColor : 'text-[#8792a2]'}`}>{item.icon}</div>
-                      {item.label}
-                    </div>
-                  </button>
-                ))}
-              </>
-            )}
+
 
             <div className={`mt-6 mb-2 px-3 text-[11px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-gray-500' : 'text-[#8792a2]'}`}>Gestión Principal</div>
             {[
