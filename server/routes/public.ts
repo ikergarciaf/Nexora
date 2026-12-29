@@ -85,7 +85,7 @@ function getLocalDateString(date: Date, timeZone: string): string {
 }
 
 function getZonedDayBounds(dateString: string, timeZone: string): { dayStart: Date; dayEnd: Date } | null {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(dateString);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);
   if (!match) return null;
   const [, yearText, monthText, dayText] = match;
   const year = Number(yearText), month = Number(monthText), day = Number(dayText);
