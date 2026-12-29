@@ -458,7 +458,15 @@ authRouter.post('/tenants', requireAuth, validate(createTenantSchema), async (re
       },
     });
 
-    res.status(201).json(tenant);
+    res.status(201).json({
+      id: tenant.id,
+      name: tenant.name,
+      slug: tenant.slug,
+      specialty: tenant.specialty,
+      subscriptionPlan: tenant.subscriptionPlan,
+      subscriptionStatus: tenant.subscriptionStatus,
+      trialEndsAt: tenant.trialEndsAt,
+    });
   } catch (error) {
     logger.error({ error }, 'Create tenant error');
     res.status(500).json({ error: 'Error al crear clínica' });
