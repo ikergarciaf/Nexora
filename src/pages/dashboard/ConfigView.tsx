@@ -148,16 +148,16 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
 
   return (
     <div className="px-4 md:px-8 xl:px-12 max-w-4xl mx-auto pb-24 mt-8">
-      <div className="mb-10 flex items-center justify-between">
+      <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className={`text-[28px] font-bold tracking-tight ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Configuración</h1>
+          <h1 className={`text-2xl font-semibold tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Configuración</h1>
           <p className={`text-[14px] ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Gestiona los detalles de tu clínica y las preferencias del sistema.</p>
         </div>
-        <div className="flex flex-col items-end gap-2">
+        <div className="flex flex-col items-start gap-2 sm:items-end">
           <button
             onClick={handleSaveConfig}
             disabled={savingConfig}
-            className="px-6 py-2.5 bg-[#5469d4] text-white rounded-xl font-bold shadow-md hover:bg-[#4c5ed1] transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
+            className="flex min-h-11 items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {savingConfig && <Loader2 className="w-4 h-4 animate-spin" />}
             {savingConfig ? 'Guardando...' : 'Guardar configuración'}

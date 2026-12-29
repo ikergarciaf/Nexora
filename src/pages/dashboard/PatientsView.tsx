@@ -28,8 +28,10 @@ export default function PatientsView({ isDarkMode }: DashboardViewProps) {
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
   const [search, setSearch] = useState('');
+  const [submittedSearch, setSubmittedSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const requestSequence = useRef(0);
 
   const [isAddPatientModalOpen, setIsAddPatientModalOpen] = useState(false);
   const [newPatientForm, setNewPatientForm] = useState({ fullName: '', email: '', phone: '' });
@@ -42,35 +44,48 @@ export default function PatientsView({ isDarkMode }: DashboardViewProps) {
   const totalPages = Math.ceil(total / limit);
 
   const fetchPatients = useCallback(async (p: number, s: string) => {
+    const requestId = ++requestSequence.current;
     setLoading(true);
+    setErrorMessage('');
     try {
       const params = new URLSearchParams({ page: String(p), limit: String(limit) });
       if (s) params.set('search', s);
       const json = await api.get<PaginatedResponse>(`/api/patients?${params}`);
-      if (json) {
+      if (json && requestId === requestSequence.current) {
         setPatients(json.data);
         setTotal(json.total);
         setPage(json.page);
       }
     } catch (err) {
-      setErrorMessage('Error al cargar pacientes');
-      console.error('Error fetching patients:', err);
+      if (requestId === requestSequence.current) {
+        setErrorMessage(err instanceof Error ? err.message : 'Error al cargar pacientes');
+      }
     } finally {
-      setLoading(false);
+      if (requestId === requestSequence.current) setLoading(false);
     }
   }, [limit]);
 
   useEffect(() => {
-    fetchPatients(page, search);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page]);
+    fetchPatients(page, submittedSearch);
+  }, [page, submittedSearch, fetchPatients]);
+
+  useEffect(() => () => {
+    clearTimeout(searchTimeout.current);
+    requestSequence.current++;
+  }, []);
 
   const handleSearch = (val: string) => {
     setSearch(val);
+    requestSequence.current++;
+    setLoading(true);
     clearTimeout(searchTimeout.current);
     searchTimeout.current = setTimeout(() => {
+      if (page === 1 && submittedSearch === val.trim()) {
+        void fetchPatients(1, val.trim());
+        return;
+      }
       setPage(1);
-      fetchPatients(1, val);
+      setSubmittedSearch(val.trim());
     }, 300);
   };
 
@@ -132,8 +147,11 @@ export default function PatientsView({ isDarkMode }: DashboardViewProps) {
           <button onClick={() => setErrorMessage('')} className="ml-2 font-bold">&times;</button>
         </div>
       )}
-      <div className="flex items-center justify-between mb-8">
-        <h1 className={`text-[24px] font-bold tracking-tight ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Pacientes</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className={`text-2xl font-semibold tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Pacientes</h1>
+          <p className={`mt-1 text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>Consulta y gestiona los datos administrativos de contacto.</p>
+        </div>
         <button 
           onClick={() => setIsAddPatientModalOpen(true)}
           className="flex items-center gap-1.5 px-3 py-1.5 bg-[#008477] text-white rounded-xl font-semibold text-[13px] hover:bg-[#006f65] transition-colors shadow-sm"
@@ -147,6 +165,7 @@ export default function PatientsView({ isDarkMode }: DashboardViewProps) {
           <Search className="w-4 h-4 text-[#8792a2]" />
           <input
             type="text"
+            aria-label="Buscar pacientes por nombre, correo o teléfono"
             placeholder="Filtrar pacientes por nombre, email o teléfono..."
             value={search}
             onChange={(e) => handleSearch(e.target.value)}
@@ -177,13 +196,13 @@ export default function PatientsView({ isDarkMode }: DashboardViewProps) {
                   <td colSpan={4} className="px-4 py-16 text-center">
                     <div className="flex flex-col items-center justify-center">
                       <Users className="w-8 h-8 text-[#8792a2] mb-3" />
-                      <h3 className={`text-[14px] font-medium mb-1 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>No hay pacientes todavía</h3>
-                      <p className={`text-[13px] mb-4 ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Empieza añadiendo tu primer paciente.</p>
+                      <h3 className={`text-[14px] font-medium mb-1 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{submittedSearch ? 'No hay resultados' : 'No hay pacientes todavía'}</h3>
+                      <p className={`text-[13px] mb-4 ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>{submittedSearch ? 'Prueba con otro nombre, correo o teléfono.' : 'Empieza añadiendo tu primer paciente.'}</p>
                       <button 
-                        onClick={() => setIsAddPatientModalOpen(true)}
+                        onClick={() => submittedSearch ? handleSearch('') : setIsAddPatientModalOpen(true)}
                         className="text-[#5469d4] font-semibold text-[13px] hover:underline dark:text-[#a5b4fc]"
                       >
-                        Añadir paciente
+                        {submittedSearch ? 'Limpiar búsqueda' : 'Añadir paciente'}
                       </button>
                     </div>
                   </td>
@@ -222,7 +241,7 @@ export default function PatientsView({ isDarkMode }: DashboardViewProps) {
                     </td>
                     <td className="px-4 py-3 text-right relative">
                       <div className="relative action-menu-container flex justify-end">
-                        <button onClick={(e) => { e.stopPropagation(); setActiveDropdown(activeDropdown === `patient-${patient.id}` ? null : `patient-${patient.id}`); }} className={`p-1.5 rounded-[4px] opacity-0 group-hover:opacity-100 transition-all ${isDarkMode ? 'text-[#8792a2] hover:text-white hover:bg-[#334155]' : 'text-[#8792a2] hover:text-[#1a1f36] hover:bg-[#e3e8ee]'}`}>
+                        <button aria-label={`Acciones para ${patient.fullName}`} aria-expanded={activeDropdown === `patient-${patient.id}`} onClick={(e) => { e.stopPropagation(); setActiveDropdown(activeDropdown === `patient-${patient.id}` ? null : `patient-${patient.id}`); }} className={`p-1.5 rounded-[4px] transition-all ${isDarkMode ? 'text-[#8792a2] hover:text-white hover:bg-[#334155]' : 'text-[#8792a2] hover:text-[#1a1f36] hover:bg-[#e3e8ee]'}`}>
                           <MoreHorizontal className="w-4 h-4" />
                         </button>
                         {activeDropdown === `patient-${patient.id}` && (
