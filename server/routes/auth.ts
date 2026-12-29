@@ -431,7 +431,7 @@ authRouter.post('/demo-register', registrationLimiter, validate(demoRegisterSche
     const verificationEmailSent = await sendEmail({
       to: user.email,
       subject: 'Confirma tu email y activa tu clínica — Nexora',
-      text: `Hola ${user.name},\\n\\nTu clínica "${clinicName}" se ha preparado en Nexora. Para activar tu cuenta, confirma tu correo electrónico aquí:\\n\\n${verifyUrl}\\n\\n— Nexora`,
+      text: `Hola ${user.name},\n\nTu clínica "${clinicName}" se ha preparado en Nexora. Para activar tu cuenta, confirma tu correo electrónico aquí:\n\n${verifyUrl}\n\n— Nexora`,
       html: `<p>Hola <strong>${escapeHtml(user.name)}</strong>,</p><p>Tu clínica <strong>${escapeHtml(clinicName)}</strong> se ha preparado en Nexora.</p><p>Para activar tu cuenta, confirma tu correo electrónico:</p><p><a href="${verifyUrl}" style="display:inline-block;padding:12px 24px;background:#008477;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold">Confirmar email</a></p><p>— Nexora</p>`,
     }).catch((error) => {
       logger.error({ error }, 'Failed to send demo verification email');
