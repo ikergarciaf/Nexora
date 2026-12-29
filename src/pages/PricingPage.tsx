@@ -91,7 +91,7 @@ export default function PricingPage() {
                       <span className="text-sm text-slate-500">/mes {billing === 'yearly' ? 'equivalente' : ''}</span>
                     </div>
                     <p className="mt-1 text-xs text-slate-400">{billing === 'yearly' ? 'Modalidad anual · importe total a confirmar' : 'Modalidad mensual · importe de referencia'}</p>
-                    <button onClick={() => openModal('demo', { plan: plan.name, interval: billing === 'yearly' ? 'year' : 'month' })} className={`mt-7 inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${plan.popular ? 'bg-teal-700 text-white hover:bg-teal-800' : 'bg-slate-950 text-white hover:bg-teal-700'}`}>
+                    <button onClick={() => openModal('demo', { type: 'quote', plan: plan.name === 'Premium' ? 'PREMIUM' : plan.name === 'Pro' ? 'PRO' : 'STARTER', interval: billing === 'yearly' ? 'year' : 'month' })} className={`mt-7 inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${plan.popular ? 'bg-teal-700 text-white hover:bg-teal-800' : 'bg-slate-950 text-white hover:bg-teal-700'}`}>
                       Solicitar este plan <ArrowRight className="h-4 w-4" />
                     </button>
                     <ul className="mt-7 space-y-3">
@@ -121,7 +121,7 @@ export default function PricingPage() {
               ))}
             </div>
             <div className="mt-10 text-center">
-              <button onClick={() => openModal('demo')} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-slate-950 px-6 text-sm font-semibold text-white transition hover:bg-teal-700">Solicitar demostración <ArrowRight className="h-4 w-4" /></button>
+              <button onClick={() => openModal('demo', { type: 'quote' })} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-slate-950 px-6 text-sm font-semibold text-white transition hover:bg-teal-700">Solicitar demostración <ArrowRight className="h-4 w-4" /></button>
             </div>
           </div>
         </section>
