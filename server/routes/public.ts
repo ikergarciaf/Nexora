@@ -265,7 +265,9 @@ publicRouter.post('/cron/reminders', async (req, res) => {
     logger.error('CRON_API_KEY is not configured');
     return res.status(503).json({ error: 'Servicio de recordatorios no configurado' });
   }
-  if (typeof apiKey !== 'string' || apiKey.length !== configuredKey.length || !crypto.timingSafeEqual(Buffer.from(apiKey), Buffer.from(configuredKey))) {
+  const suppliedKey = typeof apiKey === 'string' ? Buffer.from(apiKey) : Buffer.alloc(0);
+  const expectedKey = Buffer.from(configuredKey);
+  if (suppliedKey.length !== expectedKey.length || suppliedKey.length === 0 || !crypto.timingSafeEqual(suppliedKey, expectedKey)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
   try {
