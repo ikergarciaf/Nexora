@@ -297,7 +297,7 @@ async function startServer() {
     }
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'public, max-age=86400');
-    return res.sendFile(path.resolve(process.cwd(), 'public', 'uploads', filename));
+    return res.sendFile(path.join(process.env.UPLOAD_DIR || path.resolve(process.cwd(), 'public', 'uploads'), filename));
   });
 
   if (process.env.NODE_ENV !== "production") {
