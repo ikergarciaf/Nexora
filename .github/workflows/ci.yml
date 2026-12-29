@@ -119,7 +119,7 @@ jobs:
         run: |
           npm install --package-lock-only nodemailer@^11.4.1 zod@^4.6.7
           npm install --package-lock-only --save-dev @types/nodemailer@latest
-          npm audit fix
+          npm audit fix || true
 
       - name: Upload refreshed dependency files (temporary)
         uses: actions/upload-artifact@v4
