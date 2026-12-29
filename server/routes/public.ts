@@ -20,16 +20,28 @@ function getPortalSecret(): string {
 }
 
 function generatePortalToken(patientId: string): string {
-  return crypto.createHmac('sha256', getPortalSecret()).update(patientId).digest('hex').slice(0, 16);
+  const expiresAt = Date.now() + 90 * 24 * 60 * 60 * 1000;
+  const payload = Buffer.from(`${patientId}:${expiresAt}`).toString('base64url');
+  const signature = crypto.createHmac('sha256', getPortalSecret()).update(payload).digest('hex');
+  return `${payload}.${signature}`;
 }
 
 function verifyPortalToken(patientId: string, token: string): boolean {
-  if (!token) return false;
+  if (!token || token.length > 512) return false;
   try {
-    const a = Buffer.from(generatePortalToken(patientId), 'utf8');
-    const b = Buffer.from(token, 'utf8');
-    if (a.length !== b.length) return false;
-    return crypto.timingSafeEqual(a, b);
+    const [payload, signature] = token.split('.');
+    if (!payload || !signature) return false;
+    const decoded = Buffer.from(payload, 'base64url').toString('utf8');
+    const separator = decoded.lastIndexOf(':');
+    if (separator < 1) return false;
+    const tokenPatientId = decoded.slice(0, separator);
+    const expiresAt = Number(decoded.slice(separator + 1));
+    if (tokenPatientId !== patientId || !Number.isSafeInteger(expiresAt) || expiresAt <= Date.now()) return false;
+
+    const expected = crypto.createHmac('sha256', getPortalSecret()).update(payload).digest();
+    const supplied = Buffer.from(signature, 'hex');
+    if (supplied.length !== expected.length) return false;
+    return crypto.timingSafeEqual(expected, supplied);
   } catch {
     return false;
   }
