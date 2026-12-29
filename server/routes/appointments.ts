@@ -133,9 +133,9 @@ appointmentRouter.post('/', requireRole(['OWNER', 'ADMIN', 'STAFF']), validate(a
     if (result.patient?.email) {
       sendEmail({
         to: result.patient.email,
-        subject: 'Cita confirmada — Nexora',
-        text: `Hola ${result.patient.fullName},\n\nTu cita ha sido confirmada para el ${start.toLocaleDateString('es-ES')} a las ${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}.\n\n— Nexora`,
-        html: `<p>Hola <strong>${escapeHtml(result.patient.fullName)}</strong>,</p><p>Tu cita ha sido confirmada para el <strong>${start.toLocaleDateString('es-ES')}</strong> a las <strong>${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</strong>.</p><p>— Nexora</p>`,
+        subject: 'Cita registrada — Nexora',
+        text: `Hola ${result.patient.fullName},\n\nTu cita ha sido registrada para el ${start.toLocaleDateString('es-ES')} a las ${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}. Si la clínica necesita confirmar algún detalle, se pondrá en contacto contigo.\n\n— Nexora`,
+        html: `<p>Hola <strong>${escapeHtml(result.patient.fullName)}</strong>,</p><p>Tu cita ha sido registrada para el <strong>${start.toLocaleDateString('es-ES')}</strong> a las <strong>${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</strong>. Si la clínica necesita confirmar algún detalle, se pondrá en contacto contigo.</p><p>— Nexora</p>`,
       }).catch(err => logger.error({ error: err }, 'Failed to send confirmation email'));
     }
 
