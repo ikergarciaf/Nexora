@@ -72,6 +72,19 @@ export const tenantConfigSchema = z.object({
   }, { message: 'Zona horaria no válida' }).optional(),
 });
 
+export const treatmentSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  description: z.string().max(2000).optional().default(''),
+  category: z.string().trim().min(1).max(100).default('General'),
+  duration: z.number().int().min(5).max(480).default(30),
+  price: z.number().finite().min(0).max(100000).default(0),
+}).strict();
+
+export const treatmentUpdateSchema = treatmentSchema.partial().strict().refine(
+  (value) => Object.keys(value).length > 0,
+  { message: 'Debe indicarse al menos un campo para actualizar' },
+);
+
 export const checkoutSchema = z.object({
   planKey: z.enum(['STARTER', 'PRO', 'PREMIUM']),
   interval: z.enum(['month', 'year']).optional().default('month'),
