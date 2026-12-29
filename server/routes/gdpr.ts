@@ -49,7 +49,7 @@ gdprRouter.post('/export', async (req, res) => {
     }),
     prisma.appointment.findMany({
       where: { doctorId: userId, tenantId: { in: tenantIds } },
-      select: { id: true, startTime: true, endTime: true, status: true, type: true, tenantId: true },
+      select: { id: true, startTime: true, endTime: true, status: true, type: true, privacyNoticeAcceptedAt: true, privacyNoticeVersion: true, tenantId: true },
     }),
     prisma.invoice.findMany({
       where: { createdById: userId, tenantId: { in: tenantIds } },
