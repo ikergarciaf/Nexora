@@ -4,13 +4,8 @@ import {
   Globe,
   Smartphone,
   FileText,
-  Sparkles,
   Smile,
   Heart,
-  Brain,
-  Apple,
-  Camera,
-  Stethoscope,
   ArrowRight,
 } from 'lucide-react';
 
@@ -76,28 +71,24 @@ const SPECIALTIES: SpecialtyCard[] = [
 
 const FEATURES = [
   {
+    icon: <FileText className="w-5 h-5" />,
+    title: 'Agenda y citas',
+    description: 'Consulta las citas del centro, registra nuevas solicitudes y mantén la planificación diaria organizada.',
+  },
+  {
+    icon: <Smile className="w-5 h-5" />,
+    title: 'Gestión administrativa de pacientes',
+    description: 'Mantén los datos de contacto y la información administrativa necesaria para el trabajo de recepción.',
+  },
+  {
     icon: <Globe className="w-5 h-5" />,
-    title: 'Web Médica Personalizada',
-    description:
-      'Diseñamos y desarrollamos el sitio web oficial de tu clínica. Totalmente optimizado para buscadores (SEO) y conectado a tu agenda Nexora. Desde 399€ pago único.',
+    title: 'Solicitudes de reserva online',
+    description: 'Habilita un formulario de solicitud de cita cuando el flujo de tu clínica esté configurado y validado.',
   },
   {
     icon: <Smartphone className="w-5 h-5" />,
-    title: 'Secretaria IA en WhatsApp',
-    description:
-      'Tus pacientes agendan, cancelan o mueven citas por WhatsApp 24/7 sin que tú muevas un dedo. Nexora AI entiende el lenguaje natural.',
-  },
-  {
-    icon: <FileText className="w-5 h-5" />,
-    title: 'Historia clínica flexible',
-    description:
-      'Visión 360 del paciente con módulos específicos por especialidad. Firma digital de consentimientos integrada.',
-  },
-  {
-    icon: <Sparkles className="w-5 h-5" />,
-    title: 'Resúmenes Médicos IA',
-    description:
-      'Ahorra horas de documentación. Nuestra IA genera resúmenes clínicos precisos a partir de tus notas de sesión.',
+    title: 'Demostración de recepción por WhatsApp',
+    description: 'Prueba el flujo conversacional en el entorno de demostración. La conexión con WhatsApp Business requiere configuración independiente.',
   },
 ];
 
@@ -123,12 +114,12 @@ const STEPS = [
 ];
 
 const INTEGRATIONS = [
-  { name: 'Agenda', tag: 'Organización de citas' },
-  { name: 'Pacientes', tag: 'Datos administrativos' },
-  { name: 'Personal', tag: 'Usuarios y equipo' },
-  { name: 'Servicios', tag: 'Catálogo de la clínica' },
-  { name: 'Reservas', tag: 'Solicitudes públicas' },
-  { name: 'Informes', tag: 'Resumen de actividad' },
+  { name: 'Agenda', tag: 'Planificación de citas' },
+  { name: 'Pacientes', tag: 'Información administrativa' },
+  { name: 'Personal', tag: 'Equipo y permisos' },
+  { name: 'Servicios', tag: 'Catálogo del centro' },
+  { name: 'Reservas', tag: 'Solicitudes online' },
+  { name: 'Configuración', tag: 'Datos y horarios' },
 ];
 
 type FeaturesSectionProps = {
@@ -234,7 +225,7 @@ export default function FeaturesSection({ navigate }: FeaturesSectionProps) {
               Todo en un sitio
             </p>
             <h2 className="text-3xl lg:text-4xl font-semibold tracking-tight text-slate-900">
-              Las funciones que tu clínica usa cada día
+              Lo esencial para organizar tu clínica
             </h2>
             <p className="mt-4 text-slate-600 leading-relaxed">
               Sin saltar entre cuatro aplicaciones. Agenda, pacientes, personal y solicitudes de reserva en un mismo entorno.
