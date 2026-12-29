@@ -105,6 +105,8 @@ export default function TenantSelector() {
     clearTokens();
     localStorage.removeItem('user_info');
     localStorage.removeItem('active_tenant_id');
+    localStorage.removeItem('tenant_slug');
+    localStorage.removeItem('clinic-name');
     navigate('/login');
   };
 
