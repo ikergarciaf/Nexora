@@ -68,6 +68,17 @@ appointmentRouter.post('/', validate(appointmentSchema), async (req, res) => {
     if (!patient || patient.tenantId !== tenantId) {
       return res.status(400).json({ error: 'El paciente no pertenece a esta clínica' });
     }
+    if (doctorId) {
+      const doctorMembership = await prisma.tenantUser.findUnique({
+        where: { userId_tenantId: { userId: doctorId, tenantId } },
+        select: { id: true },
+      });
+      if (!doctorMembership) return res.status(400).json({ error: 'El profesional no pertenece a esta clínica' });
+    }
+    if (roomId) {
+      const room = await prisma.room.findFirst({ where: { id: roomId, tenantId }, select: { id: true } });
+      if (!room) return res.status(400).json({ error: 'La sala no pertenece a esta clínica' });
+    }
 
     const start = new Date(startTime);
     const end = new Date(start.getTime() + (durationMinutes || 30) * 60000);
@@ -148,8 +159,8 @@ appointmentRouter.put('/:id', validateUuidParam('id'), validate(appointmentUpdat
 
     const dataToUpdate: Prisma.AppointmentUncheckedUpdateInput = {};
     if (patientId) dataToUpdate.patientId = patientId;
-    if (doctorId !== undefined) dataToUpdate.doctorId = doctorId;
-    if (roomId !== undefined) dataToUpdate.roomId = roomId;
+    if (doctorId !== undefined) dataToUpdate.doctorId = doctorId || null;
+    if (roomId !== undefined) dataToUpdate.roomId = roomId || null;
     if (status) dataToUpdate.status = status;
     if (startTime) {
       const start = new Date(startTime);
@@ -162,6 +173,17 @@ appointmentRouter.put('/:id', validateUuidParam('id'), validate(appointmentUpdat
       if (!patient || patient.tenantId !== tenantId) {
         return res.status(400).json({ error: 'El paciente no pertenece a esta clínica' });
       }
+    }
+    if (doctorId) {
+      const doctorMembership = await prisma.tenantUser.findUnique({
+        where: { userId_tenantId: { userId: doctorId, tenantId } },
+        select: { id: true },
+      });
+      if (!doctorMembership) return res.status(400).json({ error: 'El profesional no pertenece a esta clínica' });
+    }
+    if (roomId) {
+      const room = await prisma.room.findFirst({ where: { id: roomId, tenantId }, select: { id: true } });
+      if (!room) return res.status(400).json({ error: 'La sala no pertenece a esta clínica' });
     }
 
     const updated = await prisma.appointment.update({
