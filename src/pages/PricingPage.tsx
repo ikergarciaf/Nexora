@@ -19,7 +19,7 @@ const PLANS = [
     description: 'Para centros que trabajan con varios miembros del equipo.',
     monthly: 59,
     yearly: 49,
-    features: ['Todo lo incluido en Starter', 'Gestión de equipo y permisos', 'Gestión de equipo y permisos', 'Solicitudes de reserva con revisión manual', 'Herramientas de seguimiento administrativo', 'Acompañamiento de puesta en marcha'],
+    features: ['Todo lo incluido en Starter', 'Gestión de equipo y permisos', 'Herramientas de seguimiento administrativo', 'Solicitudes de reserva con revisión manual', 'Herramientas de seguimiento administrativo', 'Acompañamiento de puesta en marcha'],
     popular: true,
     icon: Users,
   },
