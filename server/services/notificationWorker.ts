@@ -1,8 +1,11 @@
 import prisma from '../db.ts';
 import logger from './logger.ts';
-import { sendEmail, escapeHtml } from './emailService.ts';
+import { sendEmail, escapeHtml, verifySmtpConnection } from './emailService.ts';
 
 export async function sendAppointmentReminders(): Promise<number> {
+  const smtpReady = await verifySmtpConnection();
+  if (!smtpReady) throw new Error('El servicio SMTP no está disponible o no está configurado.');
+
   const now = new Date();
   const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
   const staleClaimBefore = new Date(now.getTime() - 15 * 60 * 1000);
