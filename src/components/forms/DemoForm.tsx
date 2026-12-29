@@ -40,7 +40,7 @@ const PLAN_PRICES: Record<string, { monthly: number; yearly: number }> = {
 
 export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps) {
   const navigate = useNavigate();
-  const isQuote = initialData.type === 'quote' || Boolean(initialData.plan);
+  const isQuote = initialData.type === 'quote' || (initialData.type !== 'trial' && Boolean(initialData.plan));
   const plan = (initialData.plan || '').toUpperCase();
   const intervalParam = initialData.interval || 'month';
   const isAnnual = intervalParam === 'year';
@@ -172,7 +172,7 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
           {isQuote
             ? 'Te contactaremos para revisar las necesidades de tu centro.'
             : plan
-              ? `Crea tu cuenta y paga. Sin permanencia.`
+              ? 'Empieza con la prueba de 14 días. Podrás contratar el plan desde tu cuenta.'
               : 'Sin compromiso. Sin tarjeta.'}
         </p>
         {plan && (
@@ -185,18 +185,18 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
       </div>
 
       {error && (
-        <div className="mb-4 bg-red-50 text-red-600 p-3 rounded-lg text-sm font-medium border border-red-100">
+        <div role="alert" className="mb-4 bg-red-50 text-red-600 p-3 rounded-lg text-sm font-medium border border-red-100">
           {error}
         </div>
       )}
 
       <form className="space-y-4" onSubmit={handleSubmit}>
         <div>
-          <label className="block text-sm font-bold text-gray-700">
+          <label htmlFor="demo-name" className="block text-sm font-bold text-gray-700">
             Nombre completo <span className="text-red-500">*</span>
           </label>
           <input
-            type="text" required value={formData.name}
+            id="demo-name" autoComplete="name" type="text" required value={formData.name}
             onChange={(e) => handleChange('name', e.target.value)}
             className="mt-1 block w-full px-3 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-[#008477] focus:border-[#008477] sm:text-sm font-medium"
             placeholder="Dr. García" minLength={2} maxLength={100}
@@ -204,11 +204,11 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-gray-700">
+          <label htmlFor="demo-email" className="block text-sm font-bold text-gray-700">
             Correo electrónico <span className="text-red-500">*</span>
           </label>
           <input
-            type="email" required value={formData.email}
+            id="demo-email" autoComplete="email" type="email" required value={formData.email}
             onChange={(e) => handleChange('email', e.target.value)}
             className="mt-1 block w-full px-3 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-[#008477] focus:border-[#008477] sm:text-sm font-medium"
             placeholder="tu@email.com"
@@ -216,11 +216,11 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-gray-700">
+          <label htmlFor="demo-phone" className="block text-sm font-bold text-gray-700">
             Teléfono <span className="text-red-500">*</span>
           </label>
           <input
-            type="tel" required value={formData.phone}
+            id="demo-phone" autoComplete="tel" type="tel" required value={formData.phone}
             onChange={(e) => handleChange('phone', e.target.value)}
             className="mt-1 block w-full px-3 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-[#008477] focus:border-[#008477] sm:text-sm font-medium"
             placeholder="+34 600 000 000"
@@ -228,11 +228,11 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-gray-700">
+          <label htmlFor="demo-type" className="block text-sm font-bold text-gray-700">
             Tipo de clínica <span className="text-red-500">*</span>
           </label>
           <select
-            required value={formData.clinicType}
+            id="demo-type" required value={formData.clinicType}
             onChange={(e) => handleChange('clinicType', e.target.value)}
             className="mt-1 block w-full px-3 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-[#008477] focus:border-[#008477] sm:text-sm font-medium bg-white"
           >
@@ -243,11 +243,11 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-gray-700">
+          <label htmlFor="demo-clinic" className="block text-sm font-bold text-gray-700">
             Nombre de tu clínica <span className="text-red-500">*</span>
           </label>
           <input
-            type="text" required value={formData.clinicName}
+            id="demo-clinic" autoComplete="organization" type="text" required value={formData.clinicName}
             onChange={(e) => handleChange('clinicName', e.target.value)}
             className="mt-1 block w-full px-3 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-[#008477] focus:border-[#008477] sm:text-sm font-medium"
             placeholder="Ej. Clínica Fisioterapia Salud" minLength={2} maxLength={200}
@@ -256,11 +256,11 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
 
         {!isQuote && (
           <div>
-            <label className="block text-sm font-bold text-gray-700">
+            <label htmlFor="demo-password" className="block text-sm font-bold text-gray-700">
               Contraseña <span className="text-red-500">*</span>
             </label>
             <input
-              type="password" required minLength={8} value={formData.password}
+              id="demo-password" type="password" required minLength={8} value={formData.password}
               onChange={(e) => handleChange('password', e.target.value)}
               className="mt-1 block w-full px-3 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-[#008477] focus:border-[#008477] sm:text-sm font-medium"
               placeholder="Mínimo 8 caracteres"
