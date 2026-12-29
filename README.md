@@ -8,10 +8,12 @@ El MVP se centra en los procesos operativos que pueden validarse sin sustituir e
 
 - Agenda y gestión de citas.
 - Registro administrativo y datos de contacto de pacientes.
-- Configuración de servicios y horarios.
+- Configuración básica del centro, servicios, duración predeterminada de las citas y zona horaria.
 - Gestión de usuarios y equipo.
 - Solicitudes de reserva pública, sujetas a configuración y validación.
 - Panel de actividad para consultar la operativa del centro.
+
+La creación de una clínica requiere verificar el correo de la cuenta. La configuración semanal de apertura aún no está disponible en esta versión.
 
 La demostración conversacional de WhatsApp es interna. **No equivale a una conexión activa con WhatsApp Business ni envía mensajes reales.** La integración, los recordatorios automáticos y el uso de IA en producción requieren configuración, pruebas y monitorización independientes.
 
