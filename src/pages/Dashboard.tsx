@@ -385,7 +385,7 @@ export default function Dashboard() {
               <div ref={globalAddRef} className="relative">
                 <button
                   type="button"
-                  aria-label="Crear nuevo registro"
+                  aria-label="Abrir accesos rápidos"
                   aria-haspopup="menu"
                   aria-expanded={isGlobalAddOpen}
                   onClick={() => setIsGlobalAddOpen(!isGlobalAddOpen)}
@@ -396,14 +396,14 @@ export default function Dashboard() {
                 {isGlobalAddOpen && (
                   <div className={`absolute top-full right-0 mt-3 w-48 rounded-lg shadow-xl border z-50 py-1 transition-all animate-in fade-in zoom-in-95 ${isDarkMode ? 'bg-[#1f2937] border-[#374151]' : 'bg-white border-[#e3e8ee]'}`}>
                     <button onClick={() => { setIsGlobalAddOpen(false); setActiveView('pacientes'); }} className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 ${isDarkMode ? 'text-white hover:bg-[#374151]' : 'text-gray-700 hover:bg-gray-50'}`}>
-                      <Users className="w-4 h-4" /> Nuevo Paciente
+                      <Users className="w-4 h-4" /> Pacientes
                     </button>
                     <button onClick={() => { setIsGlobalAddOpen(false); setActiveView('agenda'); }} className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 ${isDarkMode ? 'text-white hover:bg-[#374151]' : 'text-gray-700 hover:bg-gray-50'}`}>
-                      <Grid className="w-4 h-4" /> Nueva Cita
+                      <Grid className="w-4 h-4" /> Agenda
                     </button>
                     <div className={`my-1 border-t ${isDarkMode ? 'border-[#374151]' : 'border-gray-100'}`}></div>
                     <button onClick={() => { setIsGlobalAddOpen(false); setActiveView('tratamientos'); }} className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 ${isDarkMode ? 'text-white hover:bg-[#374151]' : 'text-gray-700 hover:bg-gray-50'}`}>
-                      <Package className="w-4 h-4" /> Nuevo Servicio
+                      <Package className="w-4 h-4" /> Servicios
                     </button>
                   </div>
                 )}
