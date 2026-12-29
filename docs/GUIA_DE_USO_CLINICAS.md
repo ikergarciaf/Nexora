@@ -117,7 +117,7 @@ La conexión real requiere configurar WhatsApp Business Platform, verificar las 
 - Comunica de inmediato cualquier acceso extraño, error de permisos o posible exposición de información.
 - No exportes ni descargues información de pacientes salvo que exista una necesidad autorizada.
 - En **Configuración → Privacidad y tus datos** puedes exportar los datos personales asociados a tu cuenta.
-- La eliminación de una cuenta con contraseña requiere confirmación. Si eres el único propietario de una clínica, primero debes transferir la propiedad a otro administrador; Nexora no borrará automáticamente los datos del centro.
+- La eliminación de una cuenta con contraseña requiere confirmación. Si eres el único propietario de una clínica, solicita a Nexora la transferencia de propiedad antes de eliminar tu cuenta; no se borrarán automáticamente los datos del centro.
 - Las cuentas que utilizan únicamente Google deben tramitar la eliminación mediante el canal de privacidad indicado en la política de Nexora.
 - Las solicitudes relativas a datos de pacientes corresponden a la clínica responsable del tratamiento, no a la exportación de la cuenta del usuario.
 
