@@ -60,7 +60,7 @@ const SPECIALTIES: SpecialtyCard[] = [
   {
     slug: 'general',
     name: 'Policlínica general',
-    description: 'Configura los servicios y horarios de tu centro.',
+    description: 'Configura los servicios y los datos de tu centro.',
     icon: <Stethoscope className="w-5 h-5" />,
     image: '/images/specialties/general.jpg',
   },
