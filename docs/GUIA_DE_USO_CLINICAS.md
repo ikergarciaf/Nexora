@@ -85,7 +85,15 @@ Si la clínica desea permitir solicitudes de cita desde su página pública:
 
 Una solicitud pública no debe darse por confirmada hasta que el sistema y el procedimiento de la clínica lo indiquen expresamente.
 
-## 8. Demostración de WhatsApp
+## 8. Recordatorios por correo
+
+Nexora incluye un trabajador programado que revisa las citas próximas y puede enviar un recordatorio por correo una sola vez por cita. La programación se incluye en el blueprint de Render y se ejecuta cada hora.
+
+Para que funcione en el entorno desplegado deben estar configuradas y verificadas las variables SMTP (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS y SMTP_FROM), y la migración de seguimiento de entregas debe estar aplicada. Si el proveedor de correo no está configurado o rechaza el mensaje, el trabajador no marca el recordatorio como enviado y puede volver a intentarlo en una ejecución posterior.
+
+El recordatorio se envía por correo a pacientes con una dirección registrada y citas en estado programado dentro de las próximas 24 horas. Si una cita se cancela o se cambia de hora, se actualiza el estado de su recordatorio. **Esta función no envía mensajes por WhatsApp ni SMS.** Antes de activarla para pacientes reales, la clínica debe validar su política de comunicaciones y la información de privacidad.
+
+## 9. Demostración de WhatsApp
 
 El apartado **Recepción por WhatsApp** permite abrir una simulación para revisar la experiencia conversacional.
 
@@ -98,7 +106,7 @@ El apartado **Recepción por WhatsApp** permite abrir una simulación para revis
 
 La conexión real requiere configurar WhatsApp Business Platform, verificar las credenciales, registrar y validar el webhook y probar el flujo de recepción y envío. También requiere definir los textos, horarios, límites y procedimiento de derivación a una persona.
 
-## 9. Usuarios y seguridad
+## 10. Usuarios y seguridad
 
 - Utiliza una cuenta individual.
 - Cierra sesión al terminar en equipos compartidos.
@@ -107,7 +115,7 @@ La conexión real requiere configurar WhatsApp Business Platform, verificar las 
 - Comunica de inmediato cualquier acceso extraño, error de permisos o posible exposición de información.
 - No exportes ni descargues información de pacientes salvo que exista una necesidad autorizada.
 
-## 10. Problemas habituales
+## 11. Problemas habituales
 
 | Problema | Qué hacer |
 |---|---|
@@ -119,7 +127,7 @@ La conexión real requiere configurar WhatsApp Business Platform, verificar las 
 
 Al comunicar una incidencia, incluye el apartado, los pasos para reproducirla, la hora aproximada y una captura sin datos personales ni sanitarios.
 
-## 11. Buenas prácticas para la clínica
+## 12. Buenas prácticas para la clínica
 
 Al inicio de cada jornada:
 
