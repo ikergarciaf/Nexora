@@ -57,8 +57,6 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -111,11 +109,6 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
       localStorage.setItem('user_info', JSON.stringify(data.user));
       localStorage.setItem('active_tenant_id', tenantId);
       localStorage.setItem('clinic-name', data.tenant.name);
-
-      if (plan) {
-        await goToCheckout(accessToken, tenantId);
-        return;
-      }
 
       setStep('success');
     } catch (err: any) {
