@@ -15,7 +15,7 @@ import { requireAuth } from '../middlewares/auth.ts';
 
 export const apiRouter = Router();
 
-// Clinical records, billing documents, inventory, campaigns and third-party integrations are intentionally not exposed in this MVP. Subscription billing and the clearly labelled internal receptionist demo remain available.
+// Clinical records, billing documents, inventory, campaigns and third-party integrations are intentionally not exposed in this MVP. Existing subscription status and the Stripe customer portal remain available; automatic checkout is disabled until commercial terms and plan entitlements are validated. The receptionist is an internal demo only.
 
 apiRouter.use('/auth', authRouter);
 apiRouter.use('/billing', billingRouter);
