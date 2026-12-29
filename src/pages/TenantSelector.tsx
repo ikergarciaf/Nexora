@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, LogOut, ShieldCheck, ChevronDown, Trash2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -58,7 +58,7 @@ export default function TenantSelector() {
     navigate('/dashboard');
   };
 
-  const handleCreateClinic = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleCreateClinic = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const name = newClinicName.trim();
     if (name.length < 2) {
