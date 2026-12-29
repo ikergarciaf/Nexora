@@ -47,7 +47,7 @@ billingRouter.post('/checkout', requireRole(['OWNER', 'ADMIN']), validate(checko
           line1: tenant.address,
           country: 'ES',
         } : undefined,
-      });
+      }, { idempotencyKey: `customer_${tenantId}` });
       tenant = await prisma.tenant.update({
         where: { id: tenantId },
         data: { stripeCustomerId: customer.id },
