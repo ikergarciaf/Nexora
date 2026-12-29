@@ -126,7 +126,7 @@ gdprRouter.post('/delete', async (req, res) => {
     await tx.auditLog.updateMany({ where: { userId }, data: { userId: null } });
 
     return { deleted: true as const };
-  });
+  }, { isolationLevel: 'Serializable' });
 
   if (!result.deleted) {
     return res.status(409).json({
