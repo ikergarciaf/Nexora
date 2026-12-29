@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CreditCard, Lock, Loader2, Check, ChevronRight } from 'lucide-react';
-import { apiFetch, apiHeaders } from '../services/httpClient';
+import { Lock, Check, ChevronRight } from 'lucide-react';
 
 const PLANS = [
   {
@@ -32,7 +31,6 @@ export default function SubscribeModal({ open, onClose, message }: SubscribeModa
   const [billing, setBilling] = useState<'monthly' | 'yearly'>('yearly');
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [step, setStep] = useState<'plans' | 'payment'>('plans');
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   if (!open) return null;
@@ -48,41 +46,13 @@ export default function SubscribeModal({ open, onClose, message }: SubscribeModa
     setStep('payment');
   };
 
-  const handlePay = async () => {
+  const handlePay = () => {
     if (!selectedPlan) return;
-    const tenantId = localStorage.getItem('active_tenant_id');
-    if (!tenantId) {
-      navigate(`/demo?plan=${selectedPlan}&interval=${billing === 'yearly' ? 'year' : 'month'}`);
-      onClose();
-      return;
-    }
-
-    setLoading(true);
-    setError('');
-    try {
-      const response = await apiFetch('/api/billing/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...apiHeaders() },
-        body: JSON.stringify({
-          planKey: selectedPlan,
-          interval: billing === 'yearly' ? 'year' : 'month',
-        }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'No se pudo iniciar el proceso de pago.');
-      if (typeof data.url !== 'string' || !data.url) {
-        throw new Error('La pasarela no ha devuelto un enlace de pago válido.');
-      }
-      window.location.href = data.url;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error de conexión al procesar el pago.');
-    } finally {
-      setLoading(false);
-    }
+    navigate(`/demo?plan=${selectedPlan}&interval=${billing === 'yearly' ? 'year' : 'month'}`);
+    close();
   };
 
   const close = () => {
-    if (loading) return;
     setError('');
     setSelectedPlan(null);
     setStep('plans');
@@ -178,8 +148,8 @@ export default function SubscribeModal({ open, onClose, message }: SubscribeModa
             </button>
 
             <div className="text-center mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">Continuar con Stripe</h2>
-              <p className="text-gray-500 mt-1">Revisa la selección. No se realizará ningún cargo hasta que confirmes en la pasarela.</p>
+              <h2 className="text-2xl font-bold text-gray-900">Solicitar propuesta</h2>
+              <p className="text-gray-500 mt-1">Revisa tu selección. Enviaremos una solicitud para preparar una propuesta; no se realizará ningún cargo.</p>
             </div>
 
             <div className="bg-gray-50 rounded-xl p-4 mb-6 flex items-center justify-between">
@@ -203,13 +173,13 @@ export default function SubscribeModal({ open, onClose, message }: SubscribeModa
             <button
               type="button"
               onClick={handlePay}
-              disabled={loading || !selectedPlan}
+              disabled={!selectedPlan}
               className="w-full py-3.5 rounded-xl bg-[#008477] text-white font-bold text-base hover:bg-[#007066] transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
             >
               {loading ? (
                 <><Loader2 className="w-5 h-5 animate-spin" /> Preparando pago...</>
               ) : (
-                <><CreditCard className="w-4 h-4" /> Continuar al pago seguro</>
+                <><CreditCard className="w-4 h-4" /> Enviar solicitud de propuesta</>
               )}
             </button>
           </div>
