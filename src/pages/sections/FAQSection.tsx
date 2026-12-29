@@ -137,33 +137,33 @@ export default function FAQSection({ navigate, openModal }: FAQSectionProps) {
             {FAQ.map((item, i) => {
               const open = openFaq === i;
               return (
-                <button
-                  key={item.q}
-                  onClick={() => setOpenFaq(open ? null : i)}
-                  className="w-full text-left py-5 flex items-start gap-4"
-                  aria-expanded={open}
-                  aria-controls={`faq-answer-${i}`}
-                >
-                  <div className="flex-1">
-                    <div className="font-medium text-slate-900 text-[15.5px]">{item.q}</div>
-                    {open && (
-                      <motion.p
-                        id={`faq-answer-${i}`}
-                        initial={{ opacity: 0, y: -4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="mt-2 text-[14px] text-slate-600 leading-relaxed"
-                        role="region"
-                      >
-                        {item.a}
-                      </motion.p>
-                    )}
-                  </div>
-                  <ChevronDown
-                    className={`w-4 h-4 mt-1 text-slate-400 transition-transform ${
-                      open ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
+                <div key={item.q} className="py-5">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(open ? null : i)}
+                    className="w-full text-left flex items-center gap-4"
+                    aria-expanded={open}
+                    aria-controls={`faq-answer-${i}`}
+                  >
+                    <span className="flex-1 font-medium text-slate-900 text-[15.5px]">{item.q}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-slate-400 transition-transform ${
+                        open ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  {open && (
+                    <motion.p
+                      id={`faq-answer-${i}`}
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="mt-2 pr-8 text-[14px] text-slate-600 leading-relaxed"
+                      role="region"
+                    >
+                      {item.a}
+                    </motion.p>
+                  )}
+                </div>
               );
             })}
           </div>
