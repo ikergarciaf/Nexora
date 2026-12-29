@@ -26,12 +26,6 @@ Los datos de cada clínica deben mantenerse separados. Si detectas información 
 
 ## 3. Configurar la clínica
 
-Si tu usuario tiene acceso a más de una clínica, selecciona el entorno con el que vas a trabajar. Comprueba el nombre de la clínica antes de crear o modificar información.
-
-Los datos de cada clínica deben mantenerse separados. Si detectas información que pertenece a otro centro, deja de utilizar el sistema y comunícalo al responsable.
-
-## 3. Configurar la clínica
-
 En el apartado **Configuración** revisa, como mínimo:
 
 - Nombre comercial y especialidad.
@@ -45,7 +39,7 @@ Guarda los cambios y vuelve a abrir la configuración para comprobar que se han 
 
 Solo los responsables autorizados de la clínica deberían modificar estos datos.
 
-## 5. Registrar pacientes
+## 4. Registrar pacientes
 
 Desde **Pacientes** puedes consultar y gestionar los registros administrativos disponibles para la clínica.
 
@@ -58,7 +52,7 @@ Antes de crear un registro:
 
 No utilices campos de notas para almacenar datos sanitarios reales durante la fase de pruebas. La clínica debe definir previamente qué información está autorizada para tratar en Nexora y bajo qué base jurídica.
 
-## 6. Gestionar la agenda
+## 5. Gestionar la agenda
 
 En **Agenda** puedes consultar las citas y trabajar con la planificación del centro.
 
@@ -73,13 +67,13 @@ Flujo recomendado:
 
 Si una cita no aparece, no la vuelvas a crear inmediatamente: actualiza la vista y comprueba primero si se guardó para evitar duplicados.
 
-## 7. Servicios y tratamientos
+## 6. Servicios y tratamientos
 
 En **Tratamientos** configura los servicios que ofrece la clínica, con sus nombres, descripciones y precios cuando proceda.
 
 Comprueba las unidades y el importe antes de guardar. Realiza una prueba con datos ficticios antes de utilizar esta información en procesos administrativos reales.
 
-## 8. Reservas públicas
+## 7. Reservas públicas
 
 Si la clínica desea permitir solicitudes de cita desde su página pública:
 
@@ -91,7 +85,7 @@ Si la clínica desea permitir solicitudes de cita desde su página pública:
 
 Una solicitud pública no debe darse por confirmada hasta que el sistema y el procedimiento de la clínica lo indiquen expresamente.
 
-## 9. Demostración de WhatsApp
+## 8. Demostración de WhatsApp
 
 El apartado **Recepción por WhatsApp** permite abrir una simulación para revisar la experiencia conversacional.
 
@@ -104,7 +98,7 @@ El apartado **Recepción por WhatsApp** permite abrir una simulación para revis
 
 La conexión real requiere configurar WhatsApp Business Platform, verificar las credenciales, registrar y validar el webhook y probar el flujo de recepción y envío. También requiere definir los textos, horarios, límites y procedimiento de derivación a una persona.
 
-## 10. Usuarios y seguridad
+## 9. Usuarios y seguridad
 
 - Utiliza una cuenta individual.
 - Cierra sesión al terminar en equipos compartidos.
@@ -113,7 +107,7 @@ La conexión real requiere configurar WhatsApp Business Platform, verificar las 
 - Comunica de inmediato cualquier acceso extraño, error de permisos o posible exposición de información.
 - No exportes ni descargues información de pacientes salvo que exista una necesidad autorizada.
 
-## 11. Problemas habituales
+## 10. Problemas habituales
 
 | Problema | Qué hacer |
 |---|---|
@@ -125,7 +119,7 @@ La conexión real requiere configurar WhatsApp Business Platform, verificar las 
 
 Al comunicar una incidencia, incluye el apartado, los pasos para reproducirla, la hora aproximada y una captura sin datos personales ni sanitarios.
 
-## 12. Buenas prácticas para la clínica
+## 11. Buenas prácticas para la clínica
 
 Al inicio de cada jornada:
 
