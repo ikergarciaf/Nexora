@@ -62,7 +62,14 @@ export const tenantConfigSchema = z.object({
   publicBookingEnabled: z.boolean().optional(),
   appointmentInterval: z.number().int().min(5).max(240).optional(),
   locale: z.string().max(10).optional(),
-  timezone: z.string().min(1).max(100).optional(),
+  timezone: z.string().min(1).max(100).refine((value) => {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: value });
+      return true;
+    } catch {
+      return false;
+    }
+  }, { message: 'Zona horaria no válida' }).optional(),
 });
 
 export const checkoutSchema = z.object({
