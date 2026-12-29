@@ -128,7 +128,7 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const doFetch = async (attempt: number): Promise<T> => {
     try {
       const method = (options.method || 'GET').toUpperCase();
-      const csrfToken = ['GET', 'HEAD', 'OPTIONS'].includes(method) ? '' : await ensureCsrfToken();
+      const csrfToken = url === '/api/auth/logout' && !['GET', 'HEAD', 'OPTIONS'].includes(method) ? await ensureCsrfToken() : '';
       const res = await fetch(url, {
         credentials: 'include',
         ...options,
