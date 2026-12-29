@@ -37,7 +37,7 @@ aiReceptionistRouter.post('/interpret', requireAuth, receptionistLimiter, async 
 
       if (now >= dayEnd) {
         return res.json({
-          response: `Hoy ya hemos cerrado en ${tenant.name}. Nuestro horario es de 9:00 a 20:00. ¿Quieres que busque disponibilidad para mañana?`,
+          response: `Hoy ya hemos cerrado en ${tenant.name}. Esta demostración utiliza un horario orientativo de 9:00 a 20:00, no el horario real de la clínica. ¿Quieres que continúe con la simulación?`,
           action: 'ask_date',
           slots: [],
         });
@@ -46,7 +46,7 @@ aiReceptionistRouter.post('/interpret', requireAuth, receptionistLimiter, async 
       if (dayStart < now) dayStart.setTime(now.getTime() + 3600000);
       if (dayStart >= dayEnd) {
         return res.json({
-          response: `Lo siento, no hay horarios disponibles hoy en ${tenant.name}. Estamos abiertos de 9:00 a 20:00. ¿Quieres que busque para otro día?`,
+          response: `Lo siento, no hay horarios disponibles hoy en ${tenant.name}. El horario real debe confirmarse con la clínica. ¿Quieres que continúe con la simulación para otro día?`,
           action: 'ask_date',
           slots: [],
         });
@@ -67,7 +67,7 @@ aiReceptionistRouter.post('/interpret', requireAuth, receptionistLimiter, async 
       }
 
       if (slots.length === 0) {
-        return res.json({ response: `Lo siento, no tengo horarios disponibles hoy en ${tenant.name}. ¿Quieres que busque para otro día?`, action: 'ask_date', slots: [] });
+        return res.json({ response: `Lo siento, no tengo horarios disponibles hoy en ${tenant.name}. ¿Quieres que continúe con la simulación para otro día?`, action: 'ask_date', slots: [] });
       }
 
       return res.json({
@@ -78,7 +78,7 @@ aiReceptionistRouter.post('/interpret', requireAuth, receptionistLimiter, async 
     }
 
     if (lower.includes('horario') || lower.includes('abierto') || lower.includes('atención')) {
-      return res.json({ response: `${tenant.name} atiende de Lunes a Viernes de 9:00 a 20:00, y Sábados de 10:00 a 14:00. ¿Te gustaría agendar una cita?`, action: 'info' });
+      return res.json({ response: `Esta demostración no conoce el horario real de ${tenant.name}. Contacta con la clínica para confirmar sus horas de atención. ¿Quieres probar otra función de la demo?`, action: 'info' });
     }
 
     if (lower.includes('precio') || lower.includes('costo') || lower.includes('cuánto') || lower.includes('tarifa')) {
