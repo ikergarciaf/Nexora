@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { findMany, updateMany, sendEmail } = vi.hoisted(() => ({
+const { findMany, updateMany, sendEmail, verifySmtpConnection } = vi.hoisted(() => ({
   findMany: vi.fn(),
   updateMany: vi.fn(),
   sendEmail: vi.fn(),
+  verifySmtpConnection: vi.fn(),
 }));
 
 vi.mock('../db.ts', () => ({
@@ -18,6 +19,7 @@ vi.mock('../services/logger.ts', () => ({
 
 vi.mock('../services/emailService.ts', () => ({
   sendEmail,
+  verifySmtpConnection,
   escapeHtml: (value: string) => value,
 }));
 
@@ -32,6 +34,16 @@ describe('appointment reminder worker', () => {
     }]);
     updateMany.mockResolvedValue({ count: 1 });
     sendEmail.mockResolvedValue(true);
+    verifySmtpConnection.mockResolvedValue(true);
+  });
+
+  it('does not process appointments when SMTP is unavailable', async () => {
+    verifySmtpConnection.mockResolvedValue(false);
+    const { sendAppointmentReminders } = await import('../services/notificationWorker.ts');
+
+    await expect(sendAppointmentReminders()).rejects.toThrow('SMTP');
+    expect(findMany).not.toHaveBeenCalled();
+    expect(sendEmail).not.toHaveBeenCalled();
   });
 
   it('claims and marks an appointment reminder as sent', async () => {
