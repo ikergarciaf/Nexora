@@ -189,6 +189,11 @@ appointmentRouter.put('/:id', validateUuidParam('id'), requireRole(['OWNER', 'AD
     if (startTime || durationMinutes !== undefined) {
       dataToUpdate.startTime = effectiveStart;
       dataToUpdate.endTime = effectiveEnd;
+      dataToUpdate.reminderSentAt = null;
+      dataToUpdate.reminderClaimedAt = null;
+    }
+    if (status === 'CANCELLED' || status === 'NO_SHOW') {
+      dataToUpdate.reminderClaimedAt = null;
     }
 
     if (patientId) {
