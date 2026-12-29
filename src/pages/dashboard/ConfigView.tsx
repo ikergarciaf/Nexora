@@ -548,7 +548,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
           {showDeleteConfirm && (
             <div className={`mt-5 p-4 rounded-xl border ${isDarkMode ? 'bg-red-950/30 border-red-900' : 'bg-red-50 border-red-200'}`}>
               <p className={`text-[13px] font-semibold mb-2 ${isDarkMode ? 'text-red-200' : 'text-red-800'}`}>
-                Esta acción es irreversible. Si eres el único propietario de una clínica, primero transfiere su propiedad a otro administrador. La eliminación de tu cuenta no debe borrar los datos de una clínica compartida.
+                Esta acción es irreversible. Si eres el único propietario de una clínica, solicita a Nexora la transferencia de propiedad antes de eliminar tu cuenta. La eliminación de tu cuenta no debe borrar los datos de una clínica compartida.
               </p>
               <p className={`text-[12px] mb-3 ${isDarkMode ? 'text-red-300/80' : 'text-red-700'}`}>
                 Confirma con tu contraseña. Las cuentas que utilizan únicamente Google deben solicitar la eliminación mediante el canal de privacidad de Nexora.
