@@ -5,53 +5,53 @@ import { Check, ArrowRight } from 'lucide-react';
 const PLANS = [
   {
     name: 'Starter',
-    description: 'Para profesionales independientes que empiezan.',
+    description: 'Para profesionales que quieren organizar su agenda y recepción.',
     monthly: 29,
     yearly: 24,
     features: [
-      'Gestión de pacientes ilimitada',
-      'Agenda inteligente con IA',
-      'Historial clínico digital',
-      'Recordatorios automáticos',
-      'Facturación básica',
+      'Gestión administrativa de pacientes',
+      'Agenda y gestión de citas',
+      'Configuración de servicios y horarios',
+      'Panel de actividad',
+      'Acceso desde navegador',
       '1 profesional',
     ],
-    cta: 'Comprar',
+    cta: 'Solicitar este plan',
     highlighted: false,
   },
   {
     name: 'Pro',
-    description: 'Para clínicas en crecimiento con varios profesionales.',
+    description: 'Para centros que trabajan con varios miembros del equipo.',
     monthly: 59,
     yearly: 49,
     features: [
       'Todo lo de Starter',
       'Hasta 5 profesionales',
-      'IA generativa (resúmenes clínicos)',
-      'Asistente IA en WhatsApp',
-      'Firma digital de consentimientos',
-      'Facturación avanzada + Stripe',
-      'Campañas de email marketing',
-      'Gestión de inventario',
-      'Soporte prioritario',
+      'Gestión de equipo y permisos',
+      'Reservas públicas configurables',
+      'Configuración guiada del centro',
+      'Herramientas de seguimiento administrativo',
+      'Todo lo incluido en Starter',
+      'Hasta 5 profesionales',
+      'Acompañamiento de puesta en marcha',
     ],
     cta: 'Comprar',
     highlighted: true,
   },
   {
     name: 'Web Pro',
-    description: 'Software Pro + Web Médica Premium y SEO local.',
+    description: 'Para centros que también necesitan presencia web.',
     monthly: 89,
     yearly: 75,
     features: [
       'Todo el plan Pro',
-      'Profesionales ilimitados',
-      'Web médica personalizada',
-      'Reserva online pública',
-      'SEO local premium',
-      'Portal del paciente',
-      'Panel de análisis e insights',
-      'Soporte dedicado 24/7',
+      'Servicios adicionales bajo propuesta',
+      'Diseño web para clínica bajo proyecto',
+      'Configuración de solicitudes de cita',
+      'Revisión inicial de presencia local',
+      'Todo lo incluido en Pro',
+      'Acompañamiento de configuración',
+      'Alcance y soporte definidos en propuesta',
     ],
     cta: 'Comprar',
     highlighted: false,
@@ -103,7 +103,7 @@ export default function PricingSection({ openModal }: PricingSectionProps) {
               Tarifas simples, sin sorpresas
             </h2>
             <p className="mt-4 text-slate-600 leading-relaxed">
-              Sin permanencia, cancelas cuando quieras. Paga en euros con factura a tu nombre.
+              Precios de referencia. La propuesta final, los servicios incluidos y las condiciones se confirman antes de contratar.
             </p>
           </div>
 
@@ -175,7 +175,7 @@ export default function PricingSection({ openModal }: PricingSectionProps) {
                     onClick={() => openModal('demo')}
                     className="w-full h-11 rounded-lg text-[13px] font-medium transition-colors ring-1 ring-slate-300 text-slate-500 hover:text-slate-700 hover:bg-slate-50"
                   >
-                    Probar 14 días gratis
+                    Solicitar demostración
                   </button>
                 </div>
                 <ul className="mt-7 space-y-3 border-t border-slate-100 pt-6">
@@ -197,18 +197,17 @@ export default function PricingSection({ openModal }: PricingSectionProps) {
         <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
           <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 px-8 py-14 lg:px-14 lg:py-20 text-center">
             <h2 className="text-3xl lg:text-4xl font-semibold tracking-tight text-white">
-              Empieza hoy. Sin tarjeta.
+              Encuentra el plan adecuado para tu clínica.
             </h2>
             <p className="mt-3 text-slate-300 max-w-xl mx-auto">
-              Crea tu cuenta y prueba Nexora 14 días gratis. Si no encaja, te ayudamos a exportar
-              tus datos.
+              Cuéntanos cómo trabaja tu clínica y revisaremos contigo qué funciones encajan y qué configuración necesitas.
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
               <button
                 onClick={() => openModal('demo')}
                 className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-lg bg-white text-slate-900 text-[15px] font-medium hover:bg-slate-100 hover:scale-[1.02] transition-all"
               >
-                Empezar gratis <ArrowRight className="w-4 h-4" />
+                Solicitar demo <ArrowRight className="w-4 h-4" />
               </button>
               <button
                 onClick={() =>
