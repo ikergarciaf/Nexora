@@ -16,7 +16,6 @@ const PLANS = [
       'Acceso desde navegador',
       '1 profesional',
     ],
-    cta: 'Solicitar este plan',
     highlighted: false,
   },
   {
@@ -65,6 +64,8 @@ function BillingToggle({
       {(['monthly', 'yearly'] as const).map((b) => (
         <button
           key={b}
+          type="button"
+          aria-pressed={billing === b}
           onClick={() => onChange(b)}
           className={`relative h-8 px-4 rounded-md text-[13px] font-medium transition-colors ${
             billing === b ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
@@ -159,18 +160,14 @@ export default function PricingSection({ openModal }: PricingSectionProps) {
                     </div>
                   )}
                 </div>
-                <div className="mt-6 flex flex-col gap-2">
+                <div className="mt-6">
                   <button
+                    type="button"
                     onClick={() => openModal('demo', { plan: plan.name === 'Premium' ? 'PREMIUM' : plan.name === 'Pro' ? 'PRO' : 'STARTER' })}
-                    className="w-full h-11 rounded-lg text-[14px] font-medium transition-colors bg-slate-900 text-white hover:bg-[#008477]"
+                    className="w-full h-11 rounded-lg text-[14px] font-medium transition-colors bg-slate-900 text-white hover:bg-[#008477] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008477]"
                   >
-                    Comprar
-                  </button>
-                  <button
-                    onClick={() => openModal('demo')}
-                    className="w-full h-11 rounded-lg text-[13px] font-medium transition-colors ring-1 ring-slate-300 text-slate-500 hover:text-slate-700 hover:bg-slate-50"
-                  >
-                    Solicitar demostración
+                    Solicitar propuesta
+                    <ArrowRight className="inline-block w-4 h-4 ml-2" />
                   </button>
                 </div>
                 <ul className="mt-7 space-y-3 border-t border-slate-100 pt-6">
