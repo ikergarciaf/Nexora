@@ -131,8 +131,8 @@ export default function HeroSection({ openModal }: HeroSectionProps) {
             transition={{ duration: 0.5, delay: 0.1 }}
             className="mt-6 text-lg text-slate-600 leading-relaxed max-w-2xl"
           >
-            Centraliza la agenda, las solicitudes de cita y la gestión administrativa de tu centro.
-            Un espacio claro para organizar el trabajo diario y revisar cada solicitud.
+            Centraliza la agenda, los datos administrativos de pacientes y los servicios de tu centro.
+            Un espacio claro para organizar el trabajo diario y consultar la actividad de la clínica.
           </motion.p>
           <motion.div
             initial={{ opacity: 0, y: 12 }}
