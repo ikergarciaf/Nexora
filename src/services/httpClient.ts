@@ -214,6 +214,26 @@ export const api = {
   delete: <T = unknown>(url: string) => request<T>(url, { method: 'DELETE' }),
 };
 
+
+export async function apiFetch(url: string, options: RequestInit = {}): Promise<Response> {
+  const method = (options.method || 'GET').toUpperCase();
+  const unsafe = !['GET', 'HEAD', 'OPTIONS'].includes(method);
+  const csrfToken = unsafe ? await ensureCsrfToken() : '';
+  const headers = {
+    ...buildHeaders(),
+    ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+    ...(options.headers as Record<string, string> || {}),
+  };
+  if (typeof FormData !== 'undefined' && options.body instanceof FormData) {
+    delete headers['Content-Type'];
+  }
+  return fetch(url, {
+    credentials: 'include',
+    ...options,
+    headers,
+  });
+}
+
 export function apiHeaders() {
   return buildHeaders();
 }
