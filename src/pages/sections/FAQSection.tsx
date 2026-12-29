@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'motion/react';
 import { ChevronDown, ArrowRight, MessageCircle, Zap, X } from 'lucide-react';
 import { NexoraLogo } from '../../components/NexoraLogo';
@@ -74,7 +74,7 @@ function FloatingContact({ openModal }: { openModal: (type: 'demo' | 'contract' 
             </div>
             <div>
               <div className="text-[14px] font-semibold text-slate-900">¿Hablamos?</div>
-              <div className="text-[12px] text-slate-500">Respondemos en minutos</div>
+              <div className="text-[12px] text-slate-500">Cuéntanos qué necesita tu clínica</div>
             </div>
           </div>
           <div className="space-y-2">
@@ -89,13 +89,6 @@ function FloatingContact({ openModal }: { openModal: (type: 'demo' | 'contract' 
                 <ArrowRight className="w-4 h-4 text-slate-400" />
               </a>
             )}
-            <button
-              onClick={handleEmailClick}
-              className="w-full flex items-center justify-between gap-3 p-2.5 rounded-lg ring-1 ring-slate-200 hover:bg-slate-50 transition-colors text-left"
-            >
-              <span className="text-[13.5px] font-medium text-slate-800">Email</span>
-              <ArrowRight className="w-4 h-4 text-slate-400" />
-            </button>
             <button
               onClick={handleEmailClick}
               className="w-full flex items-center justify-between gap-3 p-2.5 rounded-lg bg-slate-900 text-white hover:bg-[#008477] transition-colors text-left"
