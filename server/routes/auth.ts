@@ -413,6 +413,7 @@ authRouter.get('/tenants', requireAuth, async (req, res) => {
 authRouter.post('/demo-register', registrationLimiter, validate(demoRegisterSchema), async (req, res) => {
   try {
     const { name, email, phone, clinicType, clinicName, password } = req.body;
+    if (!APP_URL) return res.status(503).json({ error: 'El servicio de correo no está configurado correctamente. Inténtalo más tarde.' });
     const cleanEmail = sanitize(email).toLowerCase();
 
     const existingUser = await prisma.user.findUnique({ where: { email: cleanEmail } });
@@ -427,13 +428,19 @@ authRouter.post('/demo-register', registrationLimiter, validate(demoRegisterSche
     });
 
     const verifyUrl = `${APP_URL}/verify-email?token=${verificationToken}`;
-
-    sendEmail({
+    const verificationEmailSent = await sendEmail({
       to: user.email,
-      subject: 'Confirma tu email — Nexora',
-      text: `Hola ${user.name},\n\nConfirma tu email para activar tu clínica:\n\n${verifyUrl}\n\n— Nexora`,
-      html: `<p>Hola <strong>${escapeHtml(user.name)}</strong>,</p><p>Confirma tu email para activar tu clínica:</p><p><a href="${verifyUrl}" style="display:inline-block;padding:12px 24px;background:#008477;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold">Confirmar email</a></p><p>— Nexora</p>`,
-    }).catch(err => logger.error({ error: err }, 'Failed to send verification email'));
+      subject: 'Confirma tu email y activa tu clínica — Nexora',
+      text: `Hola ${user.name},\\n\\nTu clínica "${clinicName}" se ha preparado en Nexora. Para activar tu cuenta, confirma tu correo electrónico aquí:\\n\\n${verifyUrl}\\n\\n— Nexora`,
+      html: `<p>Hola <strong>${escapeHtml(user.name)}</strong>,</p><p>Tu clínica <strong>${escapeHtml(clinicName)}</strong> se ha preparado en Nexora.</p><p>Para activar tu cuenta, confirma tu correo electrónico:</p><p><a href="${verifyUrl}" style="display:inline-block;padding:12px 24px;background:#008477;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold">Confirmar email</a></p><p>— Nexora</p>`,
+    }).catch((error) => {
+      logger.error({ error }, 'Failed to send demo verification email');
+      return false;
+    });
+    if (!verificationEmailSent) {
+      await prisma.user.delete({ where: { id: user.id } });
+      return res.status(503).json({ error: 'No se pudo enviar el correo de verificación. Comprueba el servicio de correo e inténtalo de nuevo.' });
+    }
 
     const slug = clinicName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + crypto.randomUUID();
 
@@ -453,13 +460,6 @@ authRouter.post('/demo-register', registrationLimiter, validate(demoRegisterSche
       data: { userId: user.id, tenantId: tenant.id, role: 'OWNER' },
     });
 
-    sendEmail({
-      to: user.email,
-      subject: 'Bienvenido a Nexora — Tu clínica está lista',
-      text: `Hola ${user.name},\n\nTu clínica "${clinicName}" ha sido creada en Nexora.\n\nYa puedes gestionar tus pacientes, citas y facturación.\n\n— Nexora`,
-      html: `<p>Hola <strong>${escapeHtml(user.name)}</strong>,</p><p>Tu clínica <strong>${escapeHtml(clinicName)}</strong> ha sido creada en Nexora.</p><p>Ya puedes gestionar tus pacientes, citas y facturación.</p><p>— Nexora</p>`,
-    }).catch(err => logger.error({ error: err }, 'Failed to send demo welcome email'));
-
     const tokens = await generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
     setRefreshTokenCookie(res, tokens.refreshToken);
     setAccessTokenCookie(res, tokens.accessToken);
@@ -467,6 +467,7 @@ authRouter.post('/demo-register', registrationLimiter, validate(demoRegisterSche
     res.status(201).json({
       accessToken: tokens.accessToken,
       user: safeUser(user),
+      emailVerificationSent: verificationEmailSent,
       tenant: { id: tenant.id, name: tenant.name, slug: tenant.slug, specialty: tenant.specialty },
     });
   } catch (error) {
