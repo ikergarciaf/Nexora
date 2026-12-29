@@ -136,7 +136,8 @@ La vista previa automática de Vercel compila el frontend estático de Vite. El 
 
 Antes de habilitar una clínica real, configurar y probar:
 - `APP_URL`: URL pública HTTPS del servicio web de Render. Es necesaria para verificación de correo, recuperación de contraseña, enlaces del portal y retorno de Stripe.
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` y `SMTP_FROM`: el remitente debe estar verificado por el proveedor. Sin esta configuración no se aceptan registros por contraseña y no se entregan recordatorios.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` y `SMTP_FROM`: el remitente debe estar verificado por el proveedor. Sin esta configuración no se aceptan registros por contraseña, no se recuperan contraseñas y no se entregan recordatorios.
+- `SALES_EMAIL`: buzón real que recibirá las solicitudes de demostración y propuestas enviadas desde la web.
 - `CORS_ORIGIN`: únicamente los orígenes frontend que realmente vayan a utilizarse.
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` y los seis identificadores de precio mensuales/anuales si se van a aceptar suscripciones. Registrar el webhook en `/api/webhooks/stripe` y probar primero en modo test.
 - Confirmar que el servicio Cron tiene las mismas credenciales SMTP y acceso a la base de datos.
