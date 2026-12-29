@@ -68,12 +68,6 @@ services:
       mountPath: /app/logs
       sizeGB: 1
 
-databases:
-  - name: nexora-db
-    plan: professional
-    region: frankfurt
-    postgresMajorVersion: 16
-
   - type: cron
     name: nexora-reminders
     env: node
@@ -101,3 +95,10 @@ databases:
         value: noreply@nexora.co
       - key: LOG_LEVEL
         value: info
+
+
+databases:
+  - name: nexora-db
+    plan: professional
+    region: frankfurt
+    postgresMajorVersion: 16
