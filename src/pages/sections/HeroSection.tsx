@@ -15,7 +15,7 @@ function HeroMockup() {
             <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
           </div>
           <div className="mx-auto h-5 px-3 flex items-center text-[11px] text-slate-500 bg-white rounded ring-1 ring-slate-200/80">
-            app.nexora.co
+            Panel de clínica
           </div>
         </div>
 
@@ -80,8 +80,8 @@ function HeroMockup() {
             <div className="mt-5 grid grid-cols-3 gap-2">
               {[
                 { label: 'Citas de ejemplo', value: '12' },
-                { label: 'Solicitudes', value: '86%' },
-                { label: 'Pendientes', value: '€340' },
+                { label: 'Solicitudes', value: '4' },
+                { label: 'Pendientes', value: '3' },
               ].map((kpi) => (
                 <div
                   key={kpi.label}
@@ -146,7 +146,7 @@ export default function HeroSection({ openModal }: HeroSectionProps) {
               onClick={() => openModal('demo')}
               className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-lg bg-slate-900 text-white text-[15px] font-medium hover:bg-[#008477] transition-colors"
             >
-              Empezar gratis
+              Solicitar una demo
               <ArrowRight className="w-4 h-4" />
             </button>
             <button
@@ -173,7 +173,7 @@ export default function HeroSection({ openModal }: HeroSectionProps) {
               <Check className="w-4 h-4 text-[#008477]" /> Datos de ejemplo
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Check className="w-4 h-4 text-[#008477]" /> Sin automatismos ocultos
+              <Check className="w-4 h-4 text-[#008477]" /> Puesta en marcha guiada
             </span>
           </motion.div>
         </div>
