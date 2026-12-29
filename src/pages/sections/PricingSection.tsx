@@ -26,8 +26,7 @@ const PLANS = [
     features: [
       'Todo lo incluido en Starter',
       'Gestión de equipo y permisos',
-      'Solicitudes de reserva con revisión manual',
-      'Herramientas de seguimiento administrativo',
+            'Herramientas de seguimiento administrativo',
       'Acompañamiento de puesta en marcha',
     ],
     highlighted: true,
@@ -40,8 +39,7 @@ const PLANS = [
     features: [
       'Todo lo incluido en Pro',
       'Diseño web para clínica bajo proyecto',
-      'Configuración de solicitudes de cita',
-      'Revisión inicial de presencia local',
+            'Revisión inicial de presencia local',
       'Acompañamiento de configuración',
       'Alcance y soporte definidos en propuesta',
     ],
