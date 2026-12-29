@@ -2,6 +2,7 @@ import { Router } from 'express';
 import prisma from '../db.ts';
 import { requireAuth, getTenantId, requireRole, validateUuidParam } from '../middlewares/auth.ts';
 import logger from '../services/logger.ts';
+import { validate, roomSchema, shiftSchema, shiftUpdateSchema } from '../validation.ts';
 
 export const staffRouter = Router();
 
@@ -65,7 +66,7 @@ staffRouter.get('/rooms', async (req, res) => {
   }
 });
 
-staffRouter.post('/rooms', requireRole(['OWNER', 'ADMIN']), async (req, res) => {
+staffRouter.post('/rooms', requireRole(['OWNER', 'ADMIN']), validate(roomSchema), async (req, res) => {
   try {
     const { name } = req.body;
     if (!name) return res.status(400).json({ error: 'Name is required' });
@@ -80,7 +81,7 @@ staffRouter.post('/rooms', requireRole(['OWNER', 'ADMIN']), async (req, res) => 
   }
 });
 
-staffRouter.put('/rooms/:id', validateUuidParam('id'), requireRole(['OWNER', 'ADMIN']), async (req, res) => {
+staffRouter.put('/rooms/:id', validateUuidParam('id'), requireRole(['OWNER', 'ADMIN']), validate(roomSchema), async (req, res) => {
   try {
     const { name } = req.body;
     const updatedRoom = await prisma.room.update({
@@ -120,7 +121,7 @@ staffRouter.get('/shifts', async (req, res) => {
   }
 });
 
-staffRouter.post('/shifts', requireRole(['OWNER', 'ADMIN']), async (req, res) => {
+staffRouter.post('/shifts', requireRole(['OWNER', 'ADMIN']), validate(shiftSchema), async (req, res) => {
   try {
     const { userId, roomId, startTime, endTime, type, notes } = req.body;
     if (typeof userId !== 'string' || typeof startTime !== 'string' || typeof endTime !== 'string') {
@@ -150,7 +151,7 @@ staffRouter.post('/shifts', requireRole(['OWNER', 'ADMIN']), async (req, res) =>
   }
 });
 
-staffRouter.put('/shifts/:id', validateUuidParam('id'), requireRole(['OWNER', 'ADMIN']), async (req, res) => {
+staffRouter.put('/shifts/:id', validateUuidParam('id'), requireRole(['OWNER', 'ADMIN']), validate(shiftUpdateSchema), async (req, res) => {
   try {
     const { userId, roomId, startTime, endTime, type, notes } = req.body;
     const tenantId = getTenantId(req);
