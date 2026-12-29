@@ -88,10 +88,10 @@ aiReceptionistRouter.post('/interpret', requireAuth, receptionistLimiter, async 
     }
 
     if (lower.includes('gracias') || lower.includes('ayuda') || lower.includes('info')) {
-      return res.json({ response: `¡De nada! Soy el asistente AI de ${tenant.name}. Puedo ayudarte a agendar citas, consultar horarios o precios. ¿En qué más puedo ayudarte?`, action: 'info' });
+      return res.json({ response: `¡De nada! Soy el asistente virtual de demostración de ${tenant.name}. Puedo ayudarte a agendar citas, consultar horarios o precios. ¿En qué más puedo ayudarte?`, action: 'info' });
     }
 
-    return res.json({ response: `Hola, soy el asistente AI de ${tenant.name}. Puedo ayudarte a agendar citas, consultar horarios o precios. ¿Qué te gustaría hacer?`, action: 'greeting' });
+    return res.json({ response: `Hola, soy el asistente virtual de demostración de ${tenant.name}. Puedo ayudarte a agendar citas, consultar horarios o precios. ¿Qué te gustaría hacer?`, action: 'greeting' });
   } catch (error) {
     logger.error({ error }, 'AI Receptionist error');
     res.status(500).json({ error: 'Error del asistente' });
