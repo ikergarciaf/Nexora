@@ -3,7 +3,7 @@ import {
   registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema,
   patientSchema, patientUpdateSchema, appointmentSchema, appointmentUpdateSchema,
   tenantConfigSchema, checkoutSchema, demoRegisterSchema, createTenantSchema,
-  publicBookingSchema, validate,
+  publicBookingSchema, treatmentSchema, treatmentUpdateSchema, validate,
 } from '../validation';
 
 describe('registerSchema', () => {
@@ -157,6 +157,28 @@ describe('tenantConfigSchema', () => {
     expect(tenantConfigSchema.safeParse({ timezone: 'Not/A_Timezone' }).success).toBe(false);
   });
 
+});
+
+describe('treatmentSchema', () => {
+  it('accepts a valid treatment with defaults', () => {
+    const result = treatmentSchema.safeParse({ name: 'Fisioterapia' });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.duration).toBe(30);
+      expect(result.data.price).toBe(0);
+    }
+  });
+
+  it('rejects invalid prices, durations and unexpected fields', () => {
+    expect(treatmentSchema.safeParse({ name: 'Consulta', price: -1 }).success).toBe(false);
+    expect(treatmentSchema.safeParse({ name: 'Consulta', duration: 0 }).success).toBe(false);
+    expect(treatmentSchema.safeParse({ name: 'Consulta', internalNotes: 'not allowed' }).success).toBe(false);
+  });
+
+  it('requires at least one valid field on updates', () => {
+    expect(treatmentUpdateSchema.safeParse({}).success).toBe(false);
+    expect(treatmentUpdateSchema.safeParse({ price: 35 }).success).toBe(true);
+  });
 });
 
 describe('checkoutSchema', () => {
