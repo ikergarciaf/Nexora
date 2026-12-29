@@ -353,7 +353,11 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
               <div className={`text-[14px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Reservas online</div>
               <div className="text-[12px] text-gray-400">Permite solicitar una cita desde la web. <span className="text-[#008477] font-medium">/book/{String(configData.slug ?? 'tu-slug')}</span></div>
             </div>
-            <button 
+            <button
+              type="button"
+              role="switch"
+              aria-checked={Boolean(configData.publicBookingEnabled)}
+              aria-label="Activar o desactivar las solicitudes de reserva online"
               onClick={() => updateClinicConfig({ publicBookingEnabled: !configData.publicBookingEnabled })}
               className={`w-12 h-6 rounded-full transition-colors relative ${configData.publicBookingEnabled ? 'bg-[#008477]' : 'bg-gray-300'}`}
             >
