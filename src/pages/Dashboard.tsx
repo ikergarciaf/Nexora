@@ -166,7 +166,7 @@ export default function Dashboard() {
   const renderView = useMemo(() => {
     const views: Record<string, ReactNode> = {
       inicio: <HomeView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} currentSpecialtyConfig={currentSpecialtyConfig} stats={stats} appointments={appointments} tenantConfig={tenantConfig} />,
-      agenda: <AgendaView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
+      agenda: <AgendaView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} />,
       pacientes: <PatientsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
       historial_clinico: <div className="mx-auto max-w-3xl px-6 py-20 text-center"><h1 className="text-xl font-semibold text-slate-900 dark:text-white">Módulo no disponible</h1><p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">El historial clínico no forma parte del alcance actual de Nexora. Para esta versión, utiliza únicamente la información administrativa necesaria para gestionar la recepción y las citas.</p><button onClick={() => setActiveView("pacientes")} className="mt-6 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Volver a pacientes</button></div>,
       tratamientos: <TreatmentsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
