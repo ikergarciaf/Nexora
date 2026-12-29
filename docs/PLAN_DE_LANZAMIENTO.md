@@ -139,6 +139,7 @@ Antes de habilitar una clínica real, configurar y probar:
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` y `SMTP_FROM`: el remitente debe estar verificado por el proveedor. Sin esta configuración no se aceptan registros por contraseña, no se recuperan contraseñas y no se entregan recordatorios.
 - `SALES_EMAIL`: buzón real que recibirá las solicitudes de demostración y propuestas enviadas desde la web.
 - `DEMO_REQUESTS_ENABLED=true`: activar únicamente después de completar los datos del titular, la política de privacidad y el canal de contacto legal. El valor inicial en Render es `false`.
+- `REGISTRATION_ENABLED=true`: activar solo después de completar y revisar los términos, la política de privacidad y el consentimiento de registro. Mientras esté en `false`, se bloquean las altas de cuentas nuevas y clínicas nuevas; el inicio de sesión de usuarios existentes sigue disponible.
 - `CORS_ORIGIN`: únicamente los orígenes frontend que realmente vayan a utilizarse.
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` y los seis identificadores de precio mensuales/anuales si se van a aceptar suscripciones. Registrar el webhook en `/api/webhooks/stripe` y probar primero en modo test.
 - Confirmar que el servicio Cron tiene las mismas credenciales SMTP y acceso a la base de datos.
