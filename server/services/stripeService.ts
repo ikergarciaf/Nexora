@@ -50,10 +50,10 @@ export const PRICING_PLANS: Record<string, PlanConfig> = {
     },
     features: [
       'Agenda y gestión de citas',
-      'Gestión administrativa de pacientes',
-      'Configuración de servicios y clínica',
+      'Datos administrativos de pacientes',
+      'Servicios y preferencias del centro',
+      'Gestión de equipo y permisos',
       'Panel de actividad',
-      'Acceso al panel del centro',
     ],
   },
   PRO: {
