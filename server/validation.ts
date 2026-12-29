@@ -31,8 +31,8 @@ export const patientUpdateSchema = patientSchema.partial();
 
 export const appointmentSchema = z.object({
   patientId: z.string().uuid(),
-  doctorId: z.string().uuid().nullable().optional(),
-  roomId: z.string().uuid().nullable().optional(),
+  doctorId: z.string().uuid().optional(),
+  roomId: z.string().uuid().optional(),
   startTime: z.string().datetime(),
   durationMinutes: z.number().int().min(5).max(480).default(30),
 });
@@ -41,8 +41,8 @@ const appointmentStatuses = ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED
 
 export const appointmentUpdateSchema = z.object({
   patientId: z.string().uuid().optional(),
-  doctorId: z.string().uuid().optional(),
-  roomId: z.string().uuid().optional(),
+  doctorId: z.string().uuid().nullable().optional(),
+  roomId: z.string().uuid().nullable().optional(),
   startTime: z.string().datetime().optional(),
   durationMinutes: z.number().int().min(5).max(480).optional(),
   status: z.enum(appointmentStatuses).optional(),
