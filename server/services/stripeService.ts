@@ -53,7 +53,7 @@ export const PRICING_PLANS: Record<string, PlanConfig> = {
       'Gestión administrativa de pacientes',
       'Configuración de servicios y clínica',
       'Panel de actividad',
-      'Acceso para un profesional',
+      'Acceso al panel del centro',
     ],
   },
   PRO: {
@@ -64,7 +64,7 @@ export const PRICING_PLANS: Record<string, PlanConfig> = {
     },
     features: [
       'Todo lo incluido en Starter',
-      'Hasta cinco profesionales',
+      'Gestión de equipo y permisos',
       'Gestión de equipo y permisos',
       'Reservas públicas configurables',
       'Acompañamiento de puesta en marcha',
