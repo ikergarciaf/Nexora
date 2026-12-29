@@ -140,8 +140,9 @@ describe('tenantConfigSchema', () => {
   it('rejects invalid themeColor', () => {
     expect(tenantConfigSchema.safeParse({ themeColor: 'red' }).success).toBe(false);
   });
-  it('accepts boolean publicBookingEnabled', () => {
-    expect(tenantConfigSchema.safeParse({ publicBookingEnabled: true }).success).toBe(true);
+  it('keeps public booking disabled until clinic-specific availability is implemented', () => {
+    expect(tenantConfigSchema.safeParse({ publicBookingEnabled: false }).success).toBe(true);
+    expect(tenantConfigSchema.safeParse({ publicBookingEnabled: true }).success).toBe(false);
   });
   it('accepts a supported appointment interval', () => {
     expect(tenantConfigSchema.safeParse({ appointmentInterval: 30 }).success).toBe(true);
