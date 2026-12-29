@@ -25,6 +25,7 @@ export default function TenantSelector() {
   const [filterSpecialty, setFilterSpecialty] = useState<string | null>(null);
   const [tenantToDelete, setTenantToDelete] = useState<TenantInfo | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   useEffect(() => {
     const token = getToken();
@@ -55,12 +56,12 @@ export default function TenantSelector() {
     if (!tenantToDelete) return;
     try {
       setDeleting(true);
+      setDeleteError('');
       await api.delete(`/api/tenant/${tenantToDelete.id}`);
       setTenants(prev => prev.filter(t => t.id !== tenantToDelete.id));
       setTenantToDelete(null);
     } catch {
-      // stay on the same page, just close modal
-      setTenantToDelete(null);
+      setDeleteError('No se pudo eliminar la clínica. Comprueba tus permisos e inténtalo de nuevo.');
     } finally {
       setDeleting(false);
     }
@@ -107,12 +108,14 @@ export default function TenantSelector() {
       <main className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-12">
         <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Selecciona un SaaS</h1>
-            <p className="text-gray-500 mt-1">Elige el entorno que quieres gestionar</p>
+            <h1 className="text-2xl font-bold tracking-tight text-gray-900">Selecciona tu clínica</h1>
+            <p className="text-gray-500 mt-1">Elige el centro que quieres gestionar</p>
           </div>
 
           <div className="relative shrink-0">
             <button
+              type="button"
+              aria-expanded={filterOpen}
               onClick={() => setFilterOpen(!filterOpen)}
               className="flex items-center gap-2 px-4 h-10 rounded-lg bg-white border border-gray-200 text-sm font-medium text-gray-700 hover:border-gray-300 transition-colors"
             >
@@ -198,11 +201,12 @@ export default function TenantSelector() {
                           </div>
                         </div>
                       </button>
-                      {!tenant.name.includes('Nexora') && (
+                      {user?.isSuperAdmin && (
                         <button
                           onClick={() => setTenantToDelete(tenant)}
                           className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md text-gray-300 hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all"
-                          title="Eliminar este SaaS"
+                          title="Eliminar esta clínica"
+                          aria-label={`Eliminar ${tenant.name}`}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -226,10 +230,13 @@ export default function TenantSelector() {
       {tenantToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => !deleting && setTenantToDelete(null)}>
           <div className="bg-white rounded-xl shadow-xl max-w-sm w-full mx-4 p-6" onClick={e => e.stopPropagation()}>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Eliminar SaaS</h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Eliminar clínica</h3>
             <p className="text-sm text-gray-500 mb-6">
               ¿Estás seguro de que quieres eliminar <strong>{tenantToDelete.name}</strong>? Esta acción no se puede deshacer y eliminará todos los datos asociados.
             </p>
+            {deleteError && (
+              <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{deleteError}</p>
+            )}
             <div className="flex gap-3 justify-end">
               <button
                 onClick={() => setTenantToDelete(null)}
