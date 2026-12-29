@@ -86,8 +86,8 @@ const FEATURES = [
   },
   {
     icon: <Globe className="w-5 h-5" />,
-    title: 'Solicitudes de reserva online',
-    description: 'Habilita un formulario de solicitud de cita cuando el flujo de tu clínica esté configurado y validado.',
+    title: 'Configuración del centro',
+    description: 'Define la información básica, los servicios y la zona horaria de tu clínica.',
   },
   {
     icon: <Smartphone className="w-5 h-5" />,
@@ -111,7 +111,7 @@ const STEPS = [
   },
   {
     number: '03',
-    title: 'Contrata cuando lo veas',
+    title: 'Solicita una propuesta',
     description:
       'Revisa la propuesta y las condiciones del servicio antes de ponerlo en marcha.',
   },
