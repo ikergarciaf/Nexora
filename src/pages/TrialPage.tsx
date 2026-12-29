@@ -6,14 +6,26 @@ import DemoForm from '../components/forms/DemoForm';
 
 export default function TrialPage() {
   const [state, setState] = useState<'loading' | 'available' | 'unavailable'>('loading');
+  const [proposals, setProposals] = useState(false);
+  const [connectionError, setConnectionError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
+    setState('loading');
+    setConnectionError(false);
+    setProposals(false);
     fetch('/api/public/commercial-availability')
       .then(response => { if (!response.ok) throw new Error(); return response.json(); })
-      .then(data => { if (active) setState(data.trial ? 'available' : 'unavailable'); })
-      .catch(() => { if (active) setState('unavailable'); });
+      .then(data => {
+        if (!active) return;
+        setState(data.trial === true ? 'available' : 'unavailable');
+        setProposals(data.proposals === true);
+      })
+      .catch(() => {
+        if (active) { setConnectionError(true); setState('unavailable'); }
+      });
     return () => { active = false; };
-  }, []);
+  }, [attempt]);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -34,8 +46,10 @@ export default function TrialPage() {
           {state === 'loading' ? <p role="status" className="p-8">Consultando disponibilidad…</p>
             : state === 'available' ? <DemoForm initialData={{ type: 'trial' }} onSuccess={() => {}} />
             : <div className="p-8">
-                <h2 className="text-xl font-semibold">El registro de prueba aún no está disponible</h2>
-                <p className="mt-3 text-sm text-slate-600">El alta autónoma necesita que el servicio esté configurado. Puedes volver a consultar más adelante.</p>
+                <h2 className="text-xl font-semibold">{connectionError ? 'No se pudo consultar la disponibilidad' : 'El registro de prueba aún no está disponible'}</h2>
+                <p className="mt-3 text-sm text-slate-600">{connectionError ? 'Comprueba tu conexión e inténtalo de nuevo.' : proposals ? 'Puedes solicitar una demostración guiada para conocer el producto.' : 'El alta autónoma todavía no está habilitada en este entorno.'}</p>
+                {proposals && <Link to="/demo?type=quote" className="mt-5 block rounded-xl bg-teal-700 px-4 py-3 text-center font-semibold text-white">Solicitar demostración</Link>}
+                {connectionError && <button type="button" onClick={() => setAttempt(value => value + 1)} className="mt-5 rounded-xl bg-teal-700 px-4 py-3 font-semibold text-white">Reintentar</button>}
                 <Link to="/" className="mt-5 inline-block font-semibold text-teal-700 underline">Volver a Nexora</Link>
               </div>}
         </section>

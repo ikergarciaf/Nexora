@@ -27,6 +27,21 @@ describe('Recorrido comercial', () => {
     expect(screen.queryByText('Formulario de prueba')).not.toBeInTheDocument();
   });
 
+  it('ofrece una demostración cuando el alta está desactivada y hay propuestas', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ trial: false, proposals: true }) }));
+    render(<MemoryRouter><TrialPage /></MemoryRouter>);
+    expect(await screen.findByRole('link', { name: 'Solicitar demostración' })).toHaveAttribute('href', '/demo?type=quote');
+  });
+
+  it('permite reintentar si falla la consulta de disponibilidad', async () => {
+    const fetchMock = vi.fn().mockRejectedValueOnce(new Error('Sin conexión'))
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ trial: true, proposals: false }) });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<MemoryRouter><TrialPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('Formulario de prueba')).toBeInTheDocument();
+  });
+
   it('selecciona clínica y envía el plan y periodo elegidos', async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
       if (url === '/api/auth/tenants') return [{ id: 'one', name: 'Clínica Uno' }, { id: 'two', name: 'Clínica Dos' }];
