@@ -3,7 +3,7 @@ import {
   registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema,
   patientSchema, patientUpdateSchema, appointmentSchema, appointmentUpdateSchema,
   tenantConfigSchema, checkoutSchema, demoRegisterSchema, createTenantSchema,
-  publicBookingSchema, demoRequestSchema, treatmentSchema, treatmentUpdateSchema, validate,
+  publicBookingSchema, demoRequestSchema, treatmentSchema, treatmentUpdateSchema, roomSchema, shiftSchema, shiftUpdateSchema, validate,
 } from '../validation';
 
 describe('registerSchema', () => {
@@ -158,6 +158,36 @@ describe('tenantConfigSchema', () => {
     expect(tenantConfigSchema.safeParse({ timezone: 'Not/A_Timezone' }).success).toBe(false);
   });
 
+});
+
+describe('roomSchema', () => {
+  it('accepts a trimmed room name', () => {
+    expect(roomSchema.safeParse({ name: ' Sala 1 ' }).success).toBe(true);
+  });
+  it('rejects empty or oversized room names', () => {
+    expect(roomSchema.safeParse({ name: '   ' }).success).toBe(false);
+    expect(roomSchema.safeParse({ name: 'R'.repeat(101) }).success).toBe(false);
+  });
+});
+
+describe('shiftSchema', () => {
+  const validShift = {
+    userId: '550e8400-e29b-41d4-a716-446655440000',
+    startTime: '2026-05-14T10:00:00.000Z',
+    endTime: '2026-05-14T11:00:00.000Z',
+  };
+  it('accepts a valid shift', () => {
+    expect(shiftSchema.safeParse(validShift).success).toBe(true);
+  });
+  it('rejects invalid user IDs, timestamps and oversized notes', () => {
+    expect(shiftSchema.safeParse({ ...validShift, userId: 'not-a-uuid' }).success).toBe(false);
+    expect(shiftSchema.safeParse({ ...validShift, startTime: 'invalid' }).success).toBe(false);
+    expect(shiftSchema.safeParse({ ...validShift, notes: 'N'.repeat(1001) }).success).toBe(false);
+  });
+  it('requires at least one field for updates', () => {
+    expect(shiftUpdateSchema.safeParse({}).success).toBe(false);
+    expect(shiftUpdateSchema.safeParse({ notes: 'Turno de mañana' }).success).toBe(true);
+  });
 });
 
 describe('treatmentSchema', () => {
