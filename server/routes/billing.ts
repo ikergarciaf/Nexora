@@ -5,6 +5,7 @@ import { getStripe, PRICING_PLANS, BillingInterval } from '../services/stripeSer
 import prisma from '../db.ts';
 import logger from '../services/logger.ts';
 import { validate, checkoutSchema } from '../validation.ts';
+import { getAppUrl } from '../utils/appUrl.ts';
 
 export const billingRouter = Router();
 
