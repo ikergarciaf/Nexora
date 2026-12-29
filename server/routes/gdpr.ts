@@ -130,7 +130,7 @@ gdprRouter.post('/delete', async (req, res) => {
 
   if (!result.deleted) {
     return res.status(409).json({
-      error: 'Eres el único propietario de una o varias clínicas. Transfiere primero la propiedad a otro administrador para conservar los datos y poder eliminar tu cuenta.',
+      error: 'Eres el único propietario de una o varias clínicas. Solicita a Nexora la transferencia de propiedad antes de eliminar tu cuenta; así se conservarán los datos del centro.',
     });
   }
 
