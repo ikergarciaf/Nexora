@@ -83,6 +83,28 @@ export const tenantConfigSchema = z.object({
   }, { message: 'Zona horaria no válida' }).optional(),
 });
 
+export const roomSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+});
+
+export const shiftSchema = z.object({
+  userId: z.string().uuid(),
+  roomId: z.string().uuid().nullable().optional(),
+  startTime: z.string().datetime(),
+  endTime: z.string().datetime(),
+  type: z.string().trim().min(1).max(50).optional(),
+  notes: z.string().max(1000).optional(),
+});
+
+export const shiftUpdateSchema = z.object({
+  userId: z.string().uuid().optional(),
+  roomId: z.string().uuid().nullable().optional(),
+  startTime: z.string().datetime().optional(),
+  endTime: z.string().datetime().optional(),
+  type: z.string().trim().min(1).max(50).optional(),
+  notes: z.string().max(1000).optional(),
+}).refine(data => Object.keys(data).length > 0, { message: 'Debes proporcionar al menos un campo para actualizar' });
+
 export const treatmentSchema = z.object({
   name: z.string().trim().min(1).max(200),
   description: z.string().max(2000).optional().default(''),
