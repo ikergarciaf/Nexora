@@ -309,7 +309,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
             <Clock className="w-5 h-5 text-[#5469d4]" /> Disponibilidad de la agenda
           </h3>
           <p className={`text-sm leading-relaxed ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-            Puedes definir la duración predeterminada de las citas y la zona horaria del centro. La configuración semanal de apertura todavía no está disponible en esta versión; revisa manualmente la agenda antes de compartir el enlace de reservas.
+            Puedes definir la duración predeterminada de las citas y la zona horaria del centro. La disponibilidad pública todavía utiliza una franja genérica de 09:00 a 20:00 todos los días. No tiene horarios semanales por clínica, festivos ni bloqueos por profesional. Mantén las reservas online desactivadas hasta validar cada solicitud manualmente.
           </p>
         </div>
 
