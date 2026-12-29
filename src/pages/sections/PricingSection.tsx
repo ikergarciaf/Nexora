@@ -14,7 +14,7 @@ const PLANS = [
       'Configuración de servicios y zona horaria',
       'Panel de actividad',
       'Acceso desde navegador',
-      '1 profesional',
+      'Configuración básica del centro',
     ],
     highlighted: false,
   },
@@ -25,7 +25,7 @@ const PLANS = [
     yearly: 49,
     features: [
       'Todo lo incluido en Starter',
-      'Hasta 5 profesionales',
+      'Gestión de equipo y permisos',
       'Gestión de equipo y permisos',
       'Solicitudes de reserva con revisión manual',
       'Herramientas de seguimiento administrativo',
