@@ -148,8 +148,11 @@ function getSlotsForDay(
 
 publicRouter.post('/demo-request', leadLimiter, validate(demoRequestSchema), async (req, res) => {
   try {
-    const salesEmail = process.env.SALES_EMAIL;
-    if (!salesEmail) {
+    if (process.env.DEMO_REQUESTS_ENABLED !== 'true') {
+      return res.status(503).json({ error: 'El formulario de solicitudes está desactivado hasta completar la configuración de privacidad.' });
+    }
+    const salesEmail = process.env.SALES_EMAIL?.trim();
+    if (!salesEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(salesEmail)) {
       return res.status(503).json({ error: 'El canal de solicitudes comerciales no está configurado. Inténtalo más tarde.' });
     }
 
