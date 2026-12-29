@@ -194,7 +194,7 @@ export default function PricingSection({ openModal }: PricingSectionProps) {
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
               <button
-                onClick={() => openModal('demo')}
+                onClick={() => openModal('demo', { type: 'quote' })}
                 className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-lg bg-white text-slate-900 text-[15px] font-medium hover:bg-slate-100 hover:scale-[1.02] transition-all"
               >
                 Solicitar demo <ArrowRight className="w-4 h-4" />
