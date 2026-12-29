@@ -141,7 +141,7 @@ appointmentRouter.post('/', requireRole(['OWNER', 'ADMIN', 'STAFF']), validate(a
       sendEmail({
         to: created.patient.email,
         subject: 'Cita registrada — Nexora',
-        text: `Hola ${created.patient.fullName},\\n\\nTu cita ha sido registrada para el ${appointmentDate} a las ${appointmentTime}. Si la clínica necesita confirmar algún detalle, se pondrá en contacto contigo.\\n\\n— Nexora`,
+        text: `Hola ${created.patient.fullName},\n\nTu cita ha sido registrada para el ${appointmentDate} a las ${appointmentTime}. Si la clínica necesita confirmar algún detalle, se pondrá en contacto contigo.\n\n— Nexora`,
         html: `<p>Hola <strong>${escapeHtml(created.patient.fullName)}</strong>,</p><p>Tu cita ha sido registrada para el <strong>${appointmentDate}</strong> a las <strong>${appointmentTime}</strong>. Si la clínica necesita confirmar algún detalle, se pondrá en contacto contigo.</p><p>— Nexora</p>`,
       }).catch(err => logger.error({ error: err }, 'Failed to send appointment email'));
     }
