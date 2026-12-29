@@ -42,6 +42,7 @@ router.get('/config', async (req, res) => {
     if (!tenant) return res.status(404).json({ error: 'Tenant not found' });
 
     res.json({
+      id: tenant.id,
       name: tenant.name,
       slug: tenant.slug || tenant.id,
       address: tenant.address || '',
