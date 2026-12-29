@@ -136,6 +136,7 @@ La vista previa automática de Vercel compila el frontend estático de Vite. El 
 
 Antes de habilitar una clínica real, configurar y probar:
 - `APP_URL`: URL pública HTTPS del servicio web de Render. Es necesaria para verificación de correo, recuperación de contraseña, enlaces del portal y retorno de Stripe.
+- `index.html` mantiene `noindex, nofollow` y no declara dominio canónico, imágenes sociales ni valoraciones mientras el dominio definitivo y la documentación legal no estén validados. Antes de lanzar públicamente, configura el dominio real, canonical y metadatos sociales verificados; elimina `noindex` solo cuando el sitio esté listo.
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` y `SMTP_FROM`: el remitente debe estar verificado por el proveedor. Sin esta configuración no se aceptan registros por contraseña, no se recuperan contraseñas y no se entregan recordatorios.
 - `SALES_EMAIL`: buzón real que recibirá las solicitudes de demostración y propuestas enviadas desde la web.
 - `DEMO_REQUESTS_ENABLED=true`: activar únicamente después de completar los datos del titular, la política de privacidad y el canal de contacto legal. El valor inicial en Render es `false`.
