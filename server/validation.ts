@@ -151,9 +151,9 @@ export const consentSchema = z.object({
 
 export const publicBookingSchema = z.object({
   startTime: z.string().datetime(),
-  fullName: z.string().min(1).max(200),
-  email: z.string().email().optional().or(z.literal('')),
-  phone: z.string().max(50).optional().or(z.literal('')),
+  fullName: z.string().trim().min(1).max(200),
+  email: z.string().trim().email().optional().or(z.literal('')),
+  phone: z.string().trim().max(50).optional().or(z.literal('')),
   privacyNoticeAccepted: z.literal(true),
 });
 
