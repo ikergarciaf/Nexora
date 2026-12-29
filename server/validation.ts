@@ -25,7 +25,7 @@ export const patientSchema = z.object({
   fullName: z.string().min(1).max(200),
   email: z.string().email().optional().or(z.literal('')),
   phone: z.string().max(50).optional().or(z.literal('')),
-});
+}).strict();
 
 export const patientUpdateSchema = patientSchema.partial();
 
