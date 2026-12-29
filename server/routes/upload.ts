@@ -79,9 +79,9 @@ uploadRouter.delete('/logo', requireRole(['OWNER', 'ADMIN']), async (req, res) =
     const tenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
     if (tenant?.logoUrl?.startsWith('/uploads/')) {
       const filename = path.basename(tenant.logoUrl);
-      const uploadDir = path.resolve(__dirname, '..', '..', 'public', 'uploads');
+      const uploadDir = path.resolve(process.env.UPLOAD_DIR || path.resolve(process.cwd(), 'public', 'uploads'));
       const filePath = path.join(uploadDir, filename);
-      if (filePath.startsWith(uploadDir)) {
+      if (path.dirname(filePath) === uploadDir) {
         await unlink(filePath).catch(() => {});
       } else {
         logger.warn({ tenantId, logoUrl: tenant.logoUrl }, 'Attempt to delete file outside uploads dir');
