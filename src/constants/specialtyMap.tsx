@@ -17,7 +17,7 @@ export const SPECIALTY_MAP: Record<string, SpecialtyConfig> = {
     primaryColor: '#0f766e',
     secondaryColor: 'bg-teal-700',
     accentColor: 'text-teal-700',
-    icon: <CheckCircle2 className="w-5 h-5" />,
+    icon: <Building2 className="w-5 h-5" />,
     specializedItems: [],
     kpis: [],
     patientModule: 'Administrative'
