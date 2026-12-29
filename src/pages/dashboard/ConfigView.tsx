@@ -148,7 +148,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
 
   return (
     <div className="px-4 md:px-8 xl:px-12 max-w-4xl mx-auto pb-24 mt-8">
-      <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
+      <div className="nx-workspace-heading mb-8 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className={`text-2xl font-semibold tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Configuración</h1>
           <p className={`text-[14px] ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Gestiona los detalles de tu clínica y las preferencias del sistema.</p>

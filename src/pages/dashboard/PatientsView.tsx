@@ -178,14 +178,14 @@ export default function PatientsView({ isDarkMode, startCreating = false }: Dash
           <button onClick={() => setErrorMessage('')} className="ml-2 font-bold">&times;</button>
         </div>
       )}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="nx-workspace-heading mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className={`text-2xl font-semibold tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Pacientes</h1>
           <p className={`mt-1 text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>Consulta y gestiona los datos administrativos de contacto.</p>
         </div>
         <button 
           onClick={() => { setErrorMessage(''); setIsAddPatientModalOpen(true); }}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#008477] text-white rounded-xl font-semibold text-[13px] hover:bg-[#006f65] transition-colors shadow-sm"
+          className="flex min-h-11 items-center gap-1.5 px-4 py-2 bg-[#008477] text-white rounded-xl font-semibold text-sm hover:bg-[#006f65] transition-colors shadow-sm"
         >
           <Plus className="w-4 h-4" /> Añadir paciente
         </button>

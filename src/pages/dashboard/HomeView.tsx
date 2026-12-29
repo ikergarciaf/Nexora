@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Users, Package, Calendar } from 'lucide-react';
+import { Users, Package, Calendar, ArrowRight, CalendarDays } from 'lucide-react';
 import type { Appointment, DashboardStats } from '../../hooks/useDashboardData';
 import { DashboardViewProps, type ClinicConfig, type SpecialtyConfig } from './types';
 import { api } from '../../services/httpClient';
@@ -19,9 +19,9 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
   const [agendaState, setAgendaState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [reload, setReload] = useState(0);
   const quickActions = [
-    { id: 'pacientes', label: 'Pacientes', icon: Users, color: 'bg-blue-500', desc: 'Consultar y gestionar los registros administrativos' },
-    { id: 'agenda', label: 'Agenda', icon: Calendar, color: 'bg-emerald-500', desc: 'Consultar y organizar las citas del centro' },
-    { id: 'tratamientos', label: 'Servicios', icon: Package, color: 'bg-amber-500', desc: 'Consultar y configurar los servicios disponibles' },
+    { id: 'pacientes', label: 'Pacientes', icon: Users, desc: 'Consultar los registros administrativos' },
+    { id: 'agenda', label: 'Agenda', icon: Calendar, desc: 'Organizar las citas del centro' },
+    { id: 'tratamientos', label: 'Servicios', icon: Package, desc: 'Consultar el catálogo del centro' },
   ];
   const configuredTimezone = typeof clinicConfig.timezone === 'string' ? clinicConfig.timezone : 'Europe/Madrid';
   const timezone = (() => {
@@ -103,10 +103,16 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
       {(trialStatus === 'trialing' || trialStatus === 'trial') && <TrialProgress endsAt={trialEndsAt} />}
       {/* HOY Section */}
       <div className="mt-4 mb-10">
-        <div className="mb-6">
-          <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-teal-700 dark:text-teal-300">Panel de clínica</p>
-          <h1 className={`text-3xl font-semibold tracking-tight transition-colors ${isDarkMode ? 'text-white' : 'text-slate-950'}`}>Hoy</h1>
-          <p className={`mt-1 text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>Resumen de la actividad administrativa del centro.</p>
+        <div className="nx-workspace-heading mb-6">
+          <div>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-teal-700 dark:text-teal-300">Panel de clínica</p>
+            <h1 className={`text-3xl font-semibold tracking-tight transition-colors ${isDarkMode ? 'text-white' : 'text-slate-950'}`}>Hoy</h1>
+            <p className={`mt-1 text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>Resumen de la actividad administrativa del centro.</p>
+          </div>
+          <div className="nx-date-label">
+            <CalendarDays size={16} aria-hidden="true" />
+            <span>{new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: timezone }).format(new Date())}</span>
+          </div>
         </div>
 
         <ClinicSetupChecklist clinicConfig={clinicConfig} onNavigate={onNavigate} />
@@ -123,13 +129,14 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
                   : 'bg-white border-[#e3e8ee] hover:border-blue-300'
               }`}
             >
-              <div className={`w-10 h-10 rounded-lg ${action.color} flex items-center justify-center shrink-0 text-white shadow-sm`}>
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-800 dark:bg-teal-900/35 dark:text-teal-300">
                 <action.icon className="w-5 h-5" />
               </div>
               <div className="text-left min-w-0">
                 <div className={`text-[14px] font-semibold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{action.label}</div>
                 <div className={`text-[12px] mt-0.5 leading-tight ${isDarkMode ? 'text-gray-500' : 'text-[#8792a2]'}`}>{action.desc}</div>
               </div>
+              <ArrowRight size={16} className="ml-auto shrink-0 self-center text-slate-400" aria-hidden="true" />
             </button>
           ))}
         </div>
@@ -172,10 +179,15 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
 
       {/* TODAY'S APPOINTMENTS */}
       <div className="mt-12">
-        <h2 className={`text-[16px] font-bold tracking-tight mb-4 transition-colors ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Agenda de hoy</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className={`text-lg font-semibold tracking-tight transition-colors ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Agenda de hoy</h2>
+          <button type="button" onClick={() => onNavigate('agenda')} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-teal-700 hover:bg-teal-50 dark:text-teal-300 dark:hover:bg-slate-700">
+            Ver agenda completa <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        </div>
         <div className={`border rounded-[8px] overflow-hidden transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="nx-agenda-summary w-full text-left border-collapse">
               <thead>
                 <tr className={`border-b transition-colors ${isDarkMode ? 'border-gray-800 bg-[#0f172a]' : 'border-[#e3e8ee] bg-[#f6f9fc]'}`}>
                   <th scope="col" className="px-4 py-2 text-[12px] font-medium text-[#4f566b] uppercase tracking-wider w-[100px] dark:text-gray-500">Hora</th>
@@ -213,9 +225,9 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
                     };
                     return (
                       <tr key={apt.id} className={`transition-colors ${isDarkMode ? 'hover:bg-[#334155]' : 'hover:bg-[#f6f9fc]'}`}>
-                        <td className={`px-4 py-3 text-[13px] font-medium ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{formatAppointmentTime(apt.startTime)}</td>
-                        <td className={`px-4 py-3 text-[13px] ${isDarkMode ? 'text-gray-300' : 'text-[#4f566b]'}`}>{apt.patientName}</td>
-                        <td className={`px-4 py-3 text-[13px] ${isDarkMode ? 'text-gray-300' : 'text-[#4f566b]'}`}>{apt.type || '—'}</td>
+                        <td data-label="Hora" className={`px-4 py-3 text-[13px] font-medium ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{formatAppointmentTime(apt.startTime)}</td>
+                        <td data-label="Paciente" className={`px-4 py-3 text-[13px] ${isDarkMode ? 'text-gray-300' : 'text-[#4f566b]'}`}>{apt.patientName}</td>
+                        <td data-label="Servicio" className={`px-4 py-3 text-[13px] ${isDarkMode ? 'text-gray-300' : 'text-[#4f566b]'}`}>{apt.type || '—'}</td>
                         <td className="px-4 py-3 text-right">
                           <div className="inline-flex items-center justify-end gap-2">
                             <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusStyles[apt.status] || statusStyles.SCHEDULED}`}>

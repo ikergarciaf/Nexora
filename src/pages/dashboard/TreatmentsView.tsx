@@ -105,7 +105,7 @@ export default function TreatmentsView({ isDarkMode, startCreating = false }: Da
           <button onClick={() => setErrorMessage('')} className="ml-2 font-bold">&times;</button>
         </div>
       )}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="nx-workspace-heading mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className={`text-2xl font-semibold tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Servicios</h1>
           <p className={`mt-1 text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>Gestiona el catálogo y la duración de los servicios del centro.</p>

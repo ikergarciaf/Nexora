@@ -226,3 +226,110 @@ body {
 .nexora-dashboard.dark aside nav a:hover {
   background: rgba(148, 163, 184, .10) !important;
 }
+
+/* Shared workspace hierarchy and responsive controls */
+.nexora-dashboard .nx-workspace-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.nexora-dashboard main h1 {
+  font-size: clamp(1.7rem, 2.4vw, 2.15rem);
+  font-weight: 650;
+  line-height: 1.16;
+  letter-spacing: -.045em;
+}
+
+.nexora-dashboard .nx-workspace-heading > div:first-child {
+  min-width: 0;
+}
+
+.nexora-dashboard .nx-date-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border: 1px solid #dce5eb;
+  border-radius: 12px;
+  background: #fff;
+  color: #435568;
+  font-size: 13px;
+  font-weight: 550;
+  text-transform: capitalize;
+}
+
+.nexora-dashboard .nx-date-label svg {
+  color: #087f75;
+}
+
+.nexora-dashboard.dark .nx-date-label {
+  border-color: #334155;
+  background: #1e293b;
+  color: #cbd5e1;
+}
+
+.nexora-dashboard .nx-workspace-tabs {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.nexora-dashboard .nx-workspace-tabs button {
+  flex-shrink: 0;
+  min-height: 44px;
+}
+
+.nexora-dashboard main input:focus-visible,
+.nexora-dashboard main select:focus-visible,
+.nexora-dashboard main textarea:focus-visible {
+  outline: 2px solid #087f75;
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .nexora-dashboard .nx-workspace-heading > button,
+  .nexora-dashboard .nx-workspace-heading > div:has(> button) {
+    width: 100%;
+  }
+
+  .nexora-dashboard .nx-workspace-heading > div:has(> button) > button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .nexora-dashboard .nx-agenda-summary,
+  .nexora-dashboard .nx-agenda-summary tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .nexora-dashboard .nx-agenda-summary thead {
+    display: none;
+  }
+
+  .nexora-dashboard .nx-agenda-summary tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 12px;
+    padding: 14px 16px;
+  }
+
+  .nexora-dashboard .nx-agenda-summary tbody td {
+    display: block;
+    padding: 0;
+    text-align: left;
+  }
+
+  .nexora-dashboard .nx-agenda-summary td[data-label="Servicio"],
+  .nexora-dashboard .nx-agenda-summary td:last-child {
+    grid-column: 2;
+  }
+
+  .nexora-dashboard .nx-agenda-summary td[colspan] {
+    grid-column: 1 / -1;
+    padding: 14px 0;
+    text-align: center;
+  }
+}

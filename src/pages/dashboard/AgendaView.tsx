@@ -286,7 +286,7 @@ export default function AgendaView({ isDarkMode, clinicConfig, onDataChanged, st
           <button onClick={() => setErrorMessage('')} className="ml-2 font-bold">&times;</button>
         </div>
       )}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+      <div className="nx-workspace-heading flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
           <h1 className={`text-2xl font-semibold tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Agenda</h1>
           <p className={`mt-1 text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>Consulta y organiza las citas internas del centro.</p>

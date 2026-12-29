@@ -160,7 +160,7 @@ export default function StaffView({ isDarkMode }: DashboardViewProps) {
         </div>
       )}
 
-      <div className="flex items-center justify-between mb-8">
+      <div className="nx-workspace-heading flex items-center justify-between mb-8">
         <div>
           <h1 className={`text-2xl font-semibold tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Equipo</h1>
           <p className={`mt-1 text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>Consulta los turnos, las salas y los miembros del centro.</p>
@@ -168,7 +168,7 @@ export default function StaffView({ isDarkMode }: DashboardViewProps) {
       </div>
 
       {/* Tab Selection */}
-      <div className={`flex items-center border-b mb-6 transition-colors ${isDarkMode ? 'border-[#334155]' : 'border-[#e3e8ee]'}`}>
+      <div className={`nx-workspace-tabs flex items-center border-b mb-6 transition-colors ${isDarkMode ? 'border-[#334155]' : 'border-[#e3e8ee]'}`}>
         <button
           onClick={() => setActiveStaffTab('cuadrante')}
           className={`px-4 py-2 text-[14px] font-semibold border-b-2 transition-colors ${activeStaffTab === 'cuadrante' ? (isDarkMode ? 'border-blue-400 text-white' : 'border-[#5469d4] text-[#5469d4]') : (isDarkMode ? 'border-transparent text-gray-500 hover:text-gray-300' : 'border-transparent text-[#8792a2] hover:text-[#4f566b]')}`}
