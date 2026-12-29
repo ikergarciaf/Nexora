@@ -22,6 +22,8 @@ billingRouter.post('/checkout', requireRole(['OWNER', 'ADMIN']), validate(checko
     if (!stripeKey) {
       return res.status(503).json({ error: 'Pasarela de pago no disponible. Inténtalo más tarde.' });
     }
+    const appUrl = getAppUrl();
+    if (!appUrl) return res.status(503).json({ error: 'La dirección pública de Nexora no está configurada.' });
 
     const stripe = getStripe();
     const plan = PRICING_PLANS[planKey as keyof typeof PRICING_PLANS];
@@ -58,7 +60,6 @@ billingRouter.post('/checkout', requireRole(['OWNER', 'ADMIN']), validate(checko
       }).catch(() => {});
     }
 
-    const appUrl = process.env.APP_URL || 'http://localhost:3000';
     const trialDays = !tenant.stripeSubscriptionId && (!tenant.trialEndsAt || new Date() < new Date(tenant.trialEndsAt)) ? 14 : 0;
 
     const paymentMethods = process.env.STRIPE_PAYMENT_METHODS
