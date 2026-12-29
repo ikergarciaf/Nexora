@@ -10,17 +10,16 @@ Esta guía explica el flujo básico de trabajo de una clínica en Nexora. La dis
 
 1. Abre la dirección web que te haya facilitado el administrador de Nexora.
 2. Inicia sesión con el correo y la contraseña de tu usuario.
-3. Si todavía no tienes una cuenta, solicita una invitación o utiliza el proceso de alta habilitado por el administrador.
-4. Si no recuerdas la contraseña, utiliza «He olvidado mi contraseña».
-5. Si acabas de registrarte, confirma primero tu dirección de correo desde el enlace que recibirás.
+3. Si no recuerdas la contraseña, utiliza «He olvidado mi contraseña».
+4. Cada usuario debe utilizar su propia cuenta. No compartas credenciales entre trabajadores.
 
-Cada usuario debe utilizar su propia cuenta. No compartas credenciales entre trabajadores.
+**Altas nuevas:** el registro de cuentas y la creación autónoma de clínicas están desactivados en la configuración inicial. Hasta que el administrador complete los requisitos legales y active el proceso, no intentes crear una cuenta desde la web. Para un piloto, solicita acceso al responsable de Nexora. Las cuentas antiguas que todavía no hayan verificado su correo deberán completar la verificación.
 
 ## 2. Crear o seleccionar la clínica
 
-Si todavía no tienes ningún centro asociado a tu cuenta, utiliza **Crear clínica** en el selector. Introduce el nombre y la especialidad principal. La creación requiere que la dirección de correo esté verificada.
+La creación autónoma de nuevas clínicas está desactivada en la configuración inicial. Si necesitas un entorno para un piloto, solicita que el administrador prepare y asigne la clínica después de completar la configuración legal y de privacidad.
 
-Si ya tienes acceso a una o varias clínicas, selecciona el centro con el que vas a trabajar. Comprueba el nombre de la clínica antes de crear o modificar información. Puedes crear más de un entorno desde el mismo selector si tu cuenta tiene esa necesidad.
+Si ya tienes acceso a una o varias clínicas, selecciona el centro con el que vas a trabajar. Comprueba el nombre de la clínica antes de crear o modificar información.
 
 Los datos de cada clínica deben mantenerse separados. Si detectas información que pertenece a otro centro, deja de utilizar el sistema y comunícalo al responsable.
 
@@ -33,7 +32,7 @@ En el apartado **Configuración** revisa, como mínimo:
 - Teléfono y correo de recepción.
 - Logotipo y color corporativo, si se utilizan.
 - Zona horaria y duración habitual de las citas.
-- Disponibilidad de la reserva pública, si la clínica decide habilitarla.
+- La reserva pública permanece desactivada; no se puede activar desde el panel en esta versión.
 
 Guarda los cambios y vuelve a abrir la configuración para comprobar que se han conservado.
 
