@@ -20,20 +20,34 @@ export default function PublicBooking() {
 
   useEffect(() => {
     if (!slug) return;
+    const controller = new AbortController();
     setLoading(true);
+    setErrors(current => ({ ...current, _form: '' }));
     const timeZone = clinic?.timezone || 'Europe/Madrid';
     const dateParts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(selectedDate);
     const dateValues = Object.fromEntries(dateParts.map(part => [part.type, part.value]));
     const dateStr = `${dateValues.year}-${dateValues.month}-${dateValues.day}`;
-    fetch(`/api/public/${slug}/slots?date=${dateStr}`)
+    fetch(`/api/public/${slug}/slots?date=${dateStr}`, { signal: controller.signal })
       .then(async response => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Error al cargar horarios');
         return data;
       })
-      .then(data => { setClinic({ ...data.clinic, timezone: data.timezone || 'Europe/Madrid' }); setSlots(data.slots); setErrors({}); })
-      .catch(error => setErrors({ _form: error instanceof Error ? error.message : 'Error al cargar horarios' }))
-      .finally(() => setLoading(false));
+      .then(data => {
+        setClinic({ ...data.clinic, timezone: data.timezone || 'Europe/Madrid' });
+        setSlots(Array.isArray(data.slots) ? data.slots : []);
+        setSelectedSlot('');
+      })
+      .catch(error => {
+        if (error instanceof Error && error.name !== 'AbortError') {
+          setSlots([]);
+          setErrors(current => ({ ...current, _form: error.message || 'Error al cargar horarios' }));
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [slug, selectedDate, clinic?.timezone]);
 
   const validate = (): boolean => {
