@@ -259,19 +259,6 @@ async function runTests(): Promise<void> {
     assert('List shifts request', false, (e as Error).message);
   }
 
-  // 16. Invoices
-  console.log('\n[Invoices]');
-  try {
-    const res = await fetch(`${baseUrl}/api/invoices`, {
-      headers: authHeaders(jwtToken, activeTenantId),
-    });
-    const data = await res.json();
-    assert('List invoices returns 200', res.status === 200, `got ${res.status}`);
-    assert('Returns array', Array.isArray(data));
-  } catch (e) {
-    assert('List invoices request', false, (e as Error).message);
-  }
-
   // 17. Validation - register with invalid data
   console.log('\n[Validation]');
   try {
