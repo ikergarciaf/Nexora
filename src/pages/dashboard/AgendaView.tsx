@@ -23,6 +23,15 @@ interface AppointmentData {
   aiScore?: number;
 }
 
+const APPOINTMENT_STATUS_LABELS: Record<string, string> = {
+  SCHEDULED: 'Programada',
+  CONFIRMED: 'Confirmada',
+  IN_PROGRESS: 'En curso',
+  COMPLETED: 'Completada',
+  CANCELLED: 'Cancelada',
+  NO_SHOW: 'No asistió',
+};
+
 interface PatientBasic {
   id: string;
   fullName: string;
@@ -236,12 +245,15 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
                       {apt.type}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-[4px] text-[11px] font-medium ${
-                        apt.status === 'SCHEDULED' ? (isDarkMode ? 'bg-blue-900/30 text-blue-400' : 'bg-[#e3f2fd] text-[#0d47a1]') :
-                        apt.status === 'COMPLETED' ? (isDarkMode ? 'bg-green-900/40 text-green-400' : 'bg-[#e8f5e9] text-[#1b5e20]') :
-                        (isDarkMode ? 'bg-orange-900/30 text-orange-400' : 'bg-[#fff3e0] text-[#e65100]')
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                        apt.status === 'SCHEDULED' ? (isDarkMode ? 'bg-amber-900/30 text-amber-300' : 'bg-amber-50 text-amber-800') :
+                        apt.status === 'CONFIRMED' ? (isDarkMode ? 'bg-blue-900/30 text-blue-300' : 'bg-blue-50 text-blue-800') :
+                        apt.status === 'IN_PROGRESS' ? (isDarkMode ? 'bg-green-900/30 text-green-300' : 'bg-green-50 text-green-800') :
+                        apt.status === 'COMPLETED' ? (isDarkMode ? 'bg-slate-700 text-slate-200' : 'bg-slate-100 text-slate-700') :
+                        apt.status === 'CANCELLED' ? (isDarkMode ? 'bg-red-900/30 text-red-300' : 'bg-red-50 text-red-700') :
+                        (isDarkMode ? 'bg-orange-900/30 text-orange-300' : 'bg-orange-50 text-orange-800')
                       }`}>
-                        {apt.status === 'SCHEDULED' ? 'Programada' : apt.status === 'COMPLETED' ? 'Completada' : apt.status}
+                        {APPOINTMENT_STATUS_LABELS[apt.status] || 'Programada'}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right relative">
