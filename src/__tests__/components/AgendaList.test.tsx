@@ -27,7 +27,7 @@ describe('Agenda paginada', () => {
       data: [{ id: 'a', patientId: 'p', patient: { id: 'p', fullName: 'Ana Ejemplo' }, startTime: '2026-06-01T10:00:00Z', endTime: '2026-06-01T10:30:00Z', status: 'SCHEDULED' }],
       total: 26,
     });
-    render(<AgendaView isDarkMode={false} onNavigate={vi.fn()} clinicConfig={{ specialty: 'Odontología', timezone: 'Europe/Madrid' }} />);
+    render(<AgendaView isDarkMode={false} onNavigate={vi.fn()} onDataChanged={async () => {}} clinicConfig={{ specialty: 'Odontología', timezone: 'Europe/Madrid' }} />);
     await screen.findByText('Ana Ejemplo');
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
     await waitFor(() => expect(api.get).toHaveBeenCalledWith(expect.stringContaining('page=2')));
@@ -38,7 +38,7 @@ describe('Agenda paginada', () => {
 
   it('permite cambiar el día y consultar todas las fechas', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: [], total: 0 });
-    render(<AgendaView isDarkMode={false} onNavigate={vi.fn()} clinicConfig={{ specialty: 'Odontología', timezone: 'Europe/Madrid' }} />);
+    render(<AgendaView isDarkMode={false} onNavigate={vi.fn()} onDataChanged={async () => {}} clinicConfig={{ specialty: 'Odontología', timezone: 'Europe/Madrid' }} />);
     await screen.findByText('No hay citas para este día');
     fireEvent.change(screen.getByLabelText('Día de la clínica'), { target: { value: '2026-03-29' } });
     await waitFor(() => expect(api.get).toHaveBeenCalledWith(expect.stringContaining('2026-03-28T23')));

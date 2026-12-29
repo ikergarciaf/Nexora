@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Grid, Plus, Search, MoreHorizontal, Pencil, Trash2, X } from 'lucide-react';
-import { useDashboardData, createAppointmentApi, updateAppointmentApi, deleteAppointmentApi, Appointment } from '../../hooks/useDashboardData';
+import { createAppointmentApi, updateAppointmentApi, deleteAppointmentApi, Appointment } from '../../hooks/useDashboardData';
 import { DashboardViewProps, type ClinicConfig } from './types';
 import { useStaffData } from '../../hooks/useStaffData';
 import { api } from '../../services/httpClient';
@@ -88,6 +88,7 @@ function formatClinicDateTime(value: string, timeZone: string): string {
 
 interface AgendaViewProps extends DashboardViewProps {
   clinicConfig: ClinicConfig;
+  onDataChanged: () => Promise<void>;
 }
 
 const APPOINTMENT_STATUS_LABELS: Record<string, string> = {
@@ -116,9 +117,8 @@ interface EditAppointmentForm {
   roomId: string;
 }
 
-export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps) {
+export default function AgendaView({ isDarkMode, clinicConfig, onDataChanged }: AgendaViewProps) {
   const timeZone = getSafeTimeZone(clinicConfig.timezone);
-  const { refreshData: refreshDashboard } = useDashboardData();
   const [appointments, setAppointments] = useState<AppointmentData[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -185,7 +185,7 @@ export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps
 
   const refreshData = async () => {
     setRevision(value => value + 1);
-    await refreshDashboard();
+    await onDataChanged();
   };
 
   const handleAddAppointmentSubmit = async (e: React.FormEvent) => {

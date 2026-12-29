@@ -176,15 +176,15 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Pacientes activos</p>
-            <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">{stats?.activePatients ?? 0}</p>
+            <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">{stats?.activePatients ?? '—'}</p>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Citas esta semana</p>
-            <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">{stats?.appointmentsThisWeek ?? 0}</p>
+            <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">{stats?.appointmentsThisWeek ?? '—'}</p>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Tasa de inasistencia</p>
-            <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">{stats?.noShowRate ?? 0}%</p>
+            <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">{stats ? `${stats.noShowRate}%` : '—'}</p>
           </div>
         </div>
       </div>

@@ -32,7 +32,10 @@ export default function Dashboard() {
   const { stats, tenantConfig, isLoading: isDashboardLoading, error: dashboardError, refreshData } = useDashboardData();
   const { refreshStaffData } = useStaffData();
 
-  const [activeView, setActiveView] = useState('inicio');
+  const requestedView = new URLSearchParams(location.search).get('view');
+  const dashboardViews = ['inicio', 'agenda', 'pacientes', 'tratamientos', 'staff', 'configuracion', 'whatsapp_bot', 'historial_clinico'];
+  const activeView = requestedView && dashboardViews.includes(requestedView) ? requestedView : 'inicio';
+  const mainRef = useRef<HTMLElement>(null);
   const [toast, setToast] = useState<{ message: string, type: 'success' | 'error' } | null>(null);
 
   const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
@@ -153,22 +156,31 @@ export default function Dashboard() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleMenuClick = useCallback((view: string) => {
-    setActiveView(view);
+  const handleNavigate = useCallback((view: string) => {
+    const params = new URLSearchParams(location.search);
+    if (view === 'inicio') params.delete('view');
+    else params.set('view', view);
+    navigate({ pathname: '/dashboard', search: params.toString() });
     setIsSidebarOpen(false);
     setIsGlobalAddOpen(false);
-  }, []);
+  }, [location.search, navigate]);
 
-  const handleNavigate = useCallback((view: string) => {
-    setActiveView(view);
-  }, []);
+  const handleMenuClick = useCallback((view: string) => {
+    handleNavigate(view);
+    setIsSidebarOpen(false);
+    setIsGlobalAddOpen(false);
+  }, [handleNavigate]);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo?.({ top: 0 });
+  }, [activeView]);
 
   const renderView = useMemo(() => {
     const views: Record<string, ReactNode> = {
       inicio: <HomeView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} currentSpecialtyConfig={currentSpecialtyConfig} stats={stats} tenantConfig={tenantConfig} />,
-      agenda: <AgendaView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} />,
+      agenda: <AgendaView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} onDataChanged={refreshData} />,
       pacientes: <PatientsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
-      historial_clinico: <div className="mx-auto max-w-3xl px-6 py-20 text-center"><h1 className="text-xl font-semibold text-slate-900 dark:text-white">Módulo no disponible</h1><p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">El historial clínico no forma parte del alcance actual de Nexora. Para esta versión, utiliza únicamente la información administrativa necesaria para gestionar la recepción y las citas.</p><button onClick={() => setActiveView("pacientes")} className="mt-6 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Volver a pacientes</button></div>,
+      historial_clinico: <div className="mx-auto max-w-3xl px-6 py-20 text-center"><h1 className="text-xl font-semibold text-slate-900 dark:text-white">Módulo no disponible</h1><p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">El historial clínico no forma parte del alcance actual de Nexora. Para esta versión, utiliza únicamente la información administrativa necesaria para gestionar la recepción y las citas.</p><button onClick={() => handleNavigate('pacientes')} className="mt-6 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Volver a pacientes</button></div>,
       tratamientos: <TreatmentsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
       staff: <StaffView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
       configuracion: <ConfigView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} onUpdateConfig={updateClinicConfig} tenantConfig={tenantConfig ?? undefined} />,
@@ -178,9 +190,9 @@ export default function Dashboard() {
 
 
     return <Suspense fallback={<ViewLoader />}>{views[activeView] || views.inicio}</Suspense>;
-  }, [activeView, isDarkMode, clinicConfig, currentSpecialtyConfig, handleNavigate, updateClinicConfig, tenantConfig, stats]);
+  }, [activeView, isDarkMode, clinicConfig, currentSpecialtyConfig, handleNavigate, updateClinicConfig, tenantConfig, stats, refreshData, handleNavigate]);
 
-  if (isDashboardLoading && !stats) {
+  if (isDashboardLoading && !tenantConfig) {
     return (
       <div className={`nexora-dashboard flex flex-col h-screen w-full font-sans overflow-hidden transition-colors duration-300 ${isDarkMode ? 'bg-[#0f172a] text-[#f8fafc] dark' : 'bg-[#f6f9fc] text-[#425466]'}`}>
         <div className="flex-1 flex items-center justify-center">
@@ -193,7 +205,7 @@ export default function Dashboard() {
     );
   }
 
-  if (dashboardError && !stats) {
+  if (dashboardError && !tenantConfig) {
     return (
       <div className={`nexora-dashboard flex flex-col h-screen w-full font-sans overflow-hidden transition-colors duration-300 ${isDarkMode ? 'bg-[#0f172a] text-[#f8fafc] dark' : 'bg-[#f6f9fc] text-[#425466]'}`}>
         <div className="flex-1 flex items-center justify-center p-8">
@@ -252,12 +264,12 @@ export default function Dashboard() {
                 </div>
                 <div className={`py-1 border-t ${isDarkMode ? 'border-[#334155]' : 'border-[#e3e8ee]'}`}>
                   <button
-                    onClick={() => { setActiveView('configuracion'); setIsAccountMenuOpen(false); }}
+                    onClick={() => { handleNavigate('configuracion'); setIsAccountMenuOpen(false); }}
                     className={`w-full text-left px-5 py-2.5 flex items-center gap-3 text-[13px] font-bold transition-colors ${isDarkMode ? 'text-gray-400 hover:bg-[#334155] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`}
                   >
                     <Settings className="w-[16px] h-[16px]" /> Configuración
                   </button>
-                  <button className={`w-full text-left px-5 py-2.5 flex items-center justify-between text-[13px] font-bold transition-colors ${isDarkMode ? 'text-gray-400 hover:bg-[#334155] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`} onClick={() => { navigate('/pricing'); setIsAccountMenuOpen(false); }}>
+                  <button className={`w-full text-left px-5 py-2.5 flex items-center justify-between text-[13px] font-bold transition-colors ${isDarkMode ? 'text-gray-400 hover:bg-[#334155] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`} onClick={() => { navigate('/suscripcion'); setIsAccountMenuOpen(false); }}>
                     <div className="flex items-center gap-3">
                       <Package className="w-[16px] h-[16px] text-amber-500" /> Cambiar plan
                     </div>
@@ -350,7 +362,7 @@ export default function Dashboard() {
           </div>
         </aside>
 
-        <main className={`flex-1 overflow-y-auto shadow-[-4px_0_24px_rgba(0,0,0,0.02)] relative z-10 transition-colors ${isDarkMode ? 'bg-[#111827]' : 'bg-white'}`}>
+        <main ref={mainRef} className={`flex-1 overflow-y-auto shadow-[-4px_0_24px_rgba(0,0,0,0.02)] relative z-10 transition-colors ${isDarkMode ? 'bg-[#111827]' : 'bg-white'}`}>
           <header className={`flex items-center justify-between px-4 md:px-8 py-4 border-b sticky top-0 z-30 transition-colors ${isDarkMode ? 'bg-[#111827] border-[#1f2937]' : 'bg-white border-[#e3e8ee] md:border-b-0'}`}>
             <div className="flex items-center gap-3 flex-1 md:flex-none">
               <button
@@ -395,14 +407,14 @@ export default function Dashboard() {
                 </button>
                 {isGlobalAddOpen && (
                   <div className={`absolute top-full right-0 mt-3 w-48 rounded-lg shadow-xl border z-50 py-1 transition-all animate-in fade-in zoom-in-95 ${isDarkMode ? 'bg-[#1f2937] border-[#374151]' : 'bg-white border-[#e3e8ee]'}`}>
-                    <button onClick={() => { setIsGlobalAddOpen(false); setActiveView('pacientes'); }} className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 ${isDarkMode ? 'text-white hover:bg-[#374151]' : 'text-gray-700 hover:bg-gray-50'}`}>
+                    <button onClick={() => { setIsGlobalAddOpen(false); handleNavigate('pacientes'); }} className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 ${isDarkMode ? 'text-white hover:bg-[#374151]' : 'text-gray-700 hover:bg-gray-50'}`}>
                       <Users className="w-4 h-4" /> Pacientes
                     </button>
-                    <button onClick={() => { setIsGlobalAddOpen(false); setActiveView('agenda'); }} className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 ${isDarkMode ? 'text-white hover:bg-[#374151]' : 'text-gray-700 hover:bg-gray-50'}`}>
+                    <button onClick={() => { setIsGlobalAddOpen(false); handleNavigate('agenda'); }} className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 ${isDarkMode ? 'text-white hover:bg-[#374151]' : 'text-gray-700 hover:bg-gray-50'}`}>
                       <Grid className="w-4 h-4" /> Agenda
                     </button>
                     <div className={`my-1 border-t ${isDarkMode ? 'border-[#374151]' : 'border-gray-100'}`}></div>
-                    <button onClick={() => { setIsGlobalAddOpen(false); setActiveView('tratamientos'); }} className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 ${isDarkMode ? 'text-white hover:bg-[#374151]' : 'text-gray-700 hover:bg-gray-50'}`}>
+                    <button onClick={() => { setIsGlobalAddOpen(false); handleNavigate('tratamientos'); }} className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 ${isDarkMode ? 'text-white hover:bg-[#374151]' : 'text-gray-700 hover:bg-gray-50'}`}>
                       <Package className="w-4 h-4" /> Servicios
                     </button>
                   </div>
@@ -430,10 +442,10 @@ export default function Dashboard() {
                       <button onClick={() => { navigate('/tenants'); setIsUserMenuOpen(false); }} className={`w-full text-left px-4 py-2.5 text-[13px] font-medium flex items-center gap-3 transition-colors ${isDarkMode ? 'text-gray-300 hover:bg-[#334155] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`}>
                         <Grid className="w-4 h-4" /> Cambiar de clínica
                       </button>
-                      <button onClick={() => { setActiveView('configuracion'); setIsUserMenuOpen(false); }} className={`w-full text-left px-4 py-2.5 text-[13px] font-medium flex items-center gap-3 transition-colors ${isDarkMode ? 'text-gray-300 hover:bg-[#334155] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`}>
+                      <button onClick={() => { handleNavigate('configuracion'); setIsUserMenuOpen(false); }} className={`w-full text-left px-4 py-2.5 text-[13px] font-medium flex items-center gap-3 transition-colors ${isDarkMode ? 'text-gray-300 hover:bg-[#334155] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`}>
                         <Settings className="w-4 h-4" /> Configuración
                       </button>
-                      <button onClick={() => { navigate('/pricing'); setIsUserMenuOpen(false); }} className={`w-full text-left px-4 py-2.5 text-[13px] font-medium flex items-center gap-3 transition-colors ${isDarkMode ? 'text-gray-300 hover:bg-[#334155] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`}>
+                      <button onClick={() => { navigate('/suscripcion'); setIsUserMenuOpen(false); }} className={`w-full text-left px-4 py-2.5 text-[13px] font-medium flex items-center gap-3 transition-colors ${isDarkMode ? 'text-gray-300 hover:bg-[#334155] hover:text-white' : 'text-[#4f566b] hover:bg-[#f6f9fc] hover:text-[#1a1f36]'}`}>
                         <Package className="w-4 h-4" /> Plan y facturación
                       </button>
                     </div>
@@ -457,6 +469,10 @@ export default function Dashboard() {
             </div>
           </header>
 
+          {dashboardError && <div role="alert" className="mx-4 mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <span>No se pudieron actualizar todos los datos del panel.</span>
+            <button type="button" onClick={() => void refreshData()} className="font-semibold underline">Reintentar</button>
+          </div>}
           {renderView}
 
         </main>
