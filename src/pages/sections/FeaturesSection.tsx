@@ -105,7 +105,7 @@ const STEPS = [
   },
   {
     number: '02',
-    title: 'Prueba 14 días gratis',
+    title: 'Prueba el flujo de trabajo',
     description:
       'Revisa los apartados principales con información ficticia antes de incorporar datos de pacientes.',
   },
@@ -141,7 +141,7 @@ export default function FeaturesSection({ navigate }: FeaturesSectionProps) {
               Elige tu especialidad
             </p>
             <h2 className="text-3xl lg:text-4xl font-semibold tracking-tight text-slate-900">
-              Una versión de Nexora para cada clínica
+              Una configuración adaptada a cada clínica
             </h2>
             <p className="mt-4 text-slate-600 leading-relaxed">
               La configuración se adapta al tipo de centro. Empieza por los procesos administrativos
