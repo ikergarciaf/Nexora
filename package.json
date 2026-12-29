@@ -21,7 +21,7 @@
     "test:run": "vitest run",
     "test:watch": "vitest --watch",
     "qa": "tsx scripts/run-qa.ts",
-    "reminders": "tsx -e \"import { sendAppointmentReminders } from './server/services/notificationWorker.ts'; sendAppointmentReminders().then(n => console.log('Sent', n, 'reminders')).catch(e => console.error(e))\""
+    "reminders": "tsx scripts/run-reminders.ts"
   },
   "dependencies": {
     "@google/genai": "^1.50.1",
