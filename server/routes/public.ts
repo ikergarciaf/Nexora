@@ -10,6 +10,13 @@ import { getAppUrl } from '../utils/appUrl.ts';
 
 export const publicRouter = Router();
 
+publicRouter.get('/commercial-availability', (_req, res) => {
+  res.json({
+    trial: process.env.REGISTRATION_ENABLED === 'true',
+    proposals: process.env.DEMO_REQUESTS_ENABLED === 'true',
+  });
+});
+
 const DEFAULT_WORK_START = parseInt(process.env.WORKING_HOURS_START || '9', 10);
 const DEFAULT_WORK_END = parseInt(process.env.WORKING_HOURS_END || '20', 10);
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import { NexoraLogo } from '../components/NexoraLogo';
@@ -8,6 +8,7 @@ import { setTokens } from '../services/httpClient';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { openModal } = useModal();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -23,17 +24,21 @@ export default function LoginPage() {
   const handleAuthSuccess = (data: AuthResponse) => {
     setTokens(data.accessToken);
     if (data.user) localStorage.setItem('user_info', JSON.stringify(data.user));
+    const selection = (location.state as { subscriptionSelection?: { plan?: string; interval?: string } } | null)?.subscriptionSelection;
+    const subscriptionPath = selection && ['STARTER', 'PRO', 'PREMIUM'].includes(selection.plan || '')
+      ? `/suscripcion?plan=${selection.plan}&interval=${selection.interval === 'year' ? 'year' : 'month'}`
+      : null;
     if (data.tenant) {
       localStorage.setItem('active_tenant_id', data.tenant.id);
       localStorage.setItem('clinic-name', data.tenant.name || '');
       if (data.tenant.slug) localStorage.setItem('tenant_slug', data.tenant.slug);
       else localStorage.removeItem('tenant_slug');
-      navigate('/dashboard');
+      navigate(subscriptionPath || '/dashboard');
     } else {
       localStorage.removeItem('active_tenant_id');
       localStorage.removeItem('tenant_slug');
       localStorage.removeItem('clinic-name');
-      navigate('/tenants');
+      navigate(subscriptionPath || '/tenants');
     }
   };
 

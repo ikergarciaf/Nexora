@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const PLANS = [
   {
@@ -155,14 +156,13 @@ export default function PricingSection({ openModal }: PricingSectionProps) {
                   )}
                 </div>
                 <div className="mt-6">
-                  <button
-                    type="button"
-                    onClick={() => openModal('demo', { type: 'quote', plan: plan.name === 'Premium' ? 'PREMIUM' : plan.name === 'Pro' ? 'PRO' : 'STARTER', interval: billing === 'yearly' ? 'year' : 'month' })}
-                    className="w-full h-11 rounded-lg text-[14px] font-medium transition-colors bg-slate-900 text-white hover:bg-[#008477] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008477]"
+                  <Link
+                    to={`/suscripcion?plan=${plan.name.toUpperCase()}&interval=${billing === 'yearly' ? 'year' : 'month'}`}
+                    className="flex items-center justify-center w-full h-11 rounded-lg text-[14px] font-medium transition-colors bg-slate-900 text-white hover:bg-[#008477] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008477]"
                   >
-                    Solicitar propuesta
+                    Revisar contratación
                     <ArrowRight className="inline-block w-4 h-4 ml-2" />
-                  </button>
+                  </Link>
                 </div>
                 <ul className="mt-7 space-y-3 border-t border-slate-100 pt-6">
                   {plan.features.map((f) => (

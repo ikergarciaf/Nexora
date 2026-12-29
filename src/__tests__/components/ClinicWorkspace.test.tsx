@@ -3,6 +3,7 @@ import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/re
 import HeroSection from '../../pages/sections/HeroSection';
 import PatientsView from '../../pages/dashboard/PatientsView';
 import { api } from '../../services/httpClient';
+import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('../../services/httpClient', () => ({
   api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
@@ -16,9 +17,10 @@ afterEach(() => {
 describe('Vista pública', () => {
   it('abre la solicitud de demo y señala que la agenda es ilustrativa', () => {
     const openModal = vi.fn();
-    render(<HeroSection openModal={openModal} />);
-    fireEvent.click(screen.getByRole('button', { name: /solicitar una demo/i }));
+    render(<MemoryRouter><HeroSection openModal={openModal} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: /solicitar una demostración guiada/i }));
     expect(openModal).toHaveBeenCalledWith('demo', { type: 'quote' });
+    expect(screen.getByRole('link', { name: /probar 14 días gratis/i })).toHaveAttribute('href', '/prueba');
     expect(screen.getByText('Vista ilustrativa con datos ficticios')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /ver especialidades/i })).toHaveAttribute('href', '#especialidades');
   });

@@ -70,6 +70,9 @@ Utiliza una base de datos de desarrollo y datos ficticios. No conectes servicios
 
 ## Documentación
 
+- [Prueba y contratación](docs/CONTRATACION.md)
+- [Investigación comercial](docs/INVESTIGACION_COMERCIAL.md)
+
 - [Guía de uso para clínicas](docs/GUIA_DE_USO_CLINICAS.md)
 - [Plan de estabilización y lanzamiento](docs/PLAN_DE_LANZAMIENTO.md)
 

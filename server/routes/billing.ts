@@ -64,8 +64,6 @@ billingRouter.post('/checkout', requireRole(['OWNER', 'ADMIN']), validate(checko
       }).catch(() => {});
     }
 
-    const trialDays = !tenant.stripeSubscriptionId && (!tenant.trialEndsAt || new Date() < new Date(tenant.trialEndsAt)) ? 14 : 0;
-
     const paymentMethods = process.env.STRIPE_PAYMENT_METHODS
       ? process.env.STRIPE_PAYMENT_METHODS.split(',').map(s => s.trim()).filter(Boolean)
       : ['card'];
@@ -87,13 +85,9 @@ billingRouter.post('/checkout', requireRole(['OWNER', 'ADMIN']), validate(checko
       consent_collection: {
         terms_of_service: 'required',
       },
-      success_url: `${appUrl}/dashboard?purchase=success&plan=${planKey}&interval=${validInterval}`,
-      cancel_url: `${appUrl}/pricing?purchase=canceled`,
+      success_url: `${appUrl}/suscripcion?purchase=success`,
+      cancel_url: `${appUrl}/suscripcion?purchase=canceled`,
     };
-
-    if (trialDays > 0) {
-      sessionParams.subscription_data.trial_period_days = trialDays;
-    }
 
     if (tenant.stripeSubscriptionId) {
       const portalSession = await stripe.billingPortal.sessions.create({
@@ -198,11 +192,22 @@ billingRouter.get('/invoices', requireRole(['OWNER', 'ADMIN']), async (req, res)
 });
 
 billingRouter.get('/plans', async (_req, res) => {
-  const plans = Object.entries(PRICING_PLANS).map(([key, plan]) => ({
-    key,
-    name: plan.name,
-    priceIds: plan.priceIds,
-    features: plan.features,
-  }));
-  res.json(plans);
+  const enabled = process.env.BILLING_CHECKOUT_ENABLED === 'true' && Boolean(process.env.STRIPE_SECRET_KEY);
+  try {
+    const plans = await Promise.all(Object.entries(PRICING_PLANS).map(async ([key, plan]) => {
+      const prices: Record<string, { amount: number; currency: string } | null> = {};
+      for (const interval of ['month', 'year'] as const) {
+        const id = plan.priceIds[interval];
+        const price = enabled && id ? await getStripe().prices.retrieve(id) : null;
+        prices[interval] = price?.active && price.recurring?.interval === interval &&
+          price.recurring.interval_count === 1 && price.unit_amount !== null
+          ? { amount: price.unit_amount, currency: price.currency } : null;
+      }
+      return { key, name: plan.name, features: plan.features, prices };
+    }));
+    res.json({ checkoutEnabled: enabled, plans });
+  } catch (error) {
+    logger.error({ error }, 'Unable to load subscription prices');
+    res.status(503).json({ error: 'No se pudieron consultar los precios de contratación.' });
+  }
 });

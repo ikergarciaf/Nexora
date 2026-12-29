@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowRight, CalendarDays, Check, Clock3, LayoutGrid, Users } from 'lucide-react';
 import { NexoraLogo } from '../../components/NexoraLogo';
+import { Link } from 'react-router-dom';
 
 type HeroSectionProps = {
   openModal: (type: 'demo' | 'contract' | 'forgot-password' | null, data?: Record<string, string>) => void;
@@ -68,10 +69,10 @@ export default function HeroSection({ openModal }: HeroSectionProps) {
             Organiza citas, consulta los datos administrativos de pacientes y coordina los servicios de tu centro desde un mismo panel.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <button type="button" onClick={() => openModal('demo', { type: 'quote' })}
+            <Link to="/prueba"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-teal-800 px-6 text-sm font-semibold text-white transition-colors hover:bg-teal-900">
-              Solicitar una demo <ArrowRight size={17} />
-            </button>
+              Probar 14 días gratis <ArrowRight size={17} />
+            </Link>
             <a href="#especialidades" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 text-sm font-semibold text-slate-700 hover:border-teal-700">
               Ver especialidades <ArrowDown size={16} />
             </a>
@@ -81,6 +82,10 @@ export default function HeroSection({ openModal }: HeroSectionProps) {
               <li key={label} className="flex items-center gap-1.5"><Check size={15} className="text-teal-700" />{label}</li>
             ))}
           </ul>
+          <button type="button" onClick={() => openModal('demo', { type: 'quote' })}
+            className="mt-5 text-sm font-semibold text-teal-800 underline underline-offset-4">
+            Solicitar una demostración guiada
+          </button>
         </div>
         <AgendaPreview />
       </div>

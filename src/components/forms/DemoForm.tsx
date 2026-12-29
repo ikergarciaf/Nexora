@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Loader2, CheckCircle, CreditCard, Lock } from 'lucide-react';
-import { setTokens } from '../../services/httpClient';
+import { api, setTokens } from '../../services/httpClient';
 
 const CLINIC_TYPES = [
   { value: 'Fisioterapia', label: 'Fisioterapia', desc: 'Nexora Fisioterapia' },
@@ -51,6 +51,7 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
   const [step, setStep] = useState<'form' | 'success'>('form');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [verificationSent, setVerificationSent] = useState(true);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -105,15 +106,12 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         return;
       }
 
-      const res = await fetch('/api/auth/demo-register', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al registrarse');
+      const data = await api.post<{
+        accessToken: string; user: unknown; tenant: { id: string; name: string };
+        emailVerificationSent?: boolean;
+      }>('/api/auth/demo-register', formData);
+      if (!data) throw new Error('No se pudo completar el registro.');
+      setVerificationSent(data.emailVerificationSent !== false);
 
       const accessToken = data.accessToken;
       const tenantId = data.tenant?.id;
@@ -143,16 +141,18 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         <p className="mt-2 text-gray-500">
           {isQuote
             ? 'Hemos recibido tu solicitud. Revisaremos la información y te contactaremos para concretar una demostración y el alcance del servicio.'
-            : 'Tu clínica de prueba se ha creado. Revisa tu correo y confirma tu dirección para completar la activación. Puedes explorar el panel con datos ficticios.'}
+            : verificationSent
+              ? 'Tu clínica de prueba se ha creado. Revisa tu correo y confirma tu dirección para completar la activación.'
+              : 'Tu clínica se ha creado, pero no se pudo enviar el correo de verificación. Contacta con el administrador de Nexora antes de intentar registrarte de nuevo.'}
         </p>
         <button
           onClick={() => {
             onSuccess();
-            if (!isQuote) navigate('/dashboard');
+            if (!isQuote) navigate(verificationSent ? '/login' : '/');
           }}
           className="mt-8 bg-[#008477] text-white px-8 py-3 rounded-xl font-bold hover:bg-[#007066] transition-colors"
         >
-          {isQuote ? 'Volver' : 'Ir a mi panel'}
+          {isQuote || !verificationSent ? 'Cerrar' : 'Ir al inicio de sesión'}
         </button>
       </div>
     );

@@ -107,7 +107,7 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
             <div className={`mb-4 p-3 rounded-lg border text-sm flex items-center gap-2 ${isDarkMode ? 'bg-red-900/20 border-red-800 text-red-300' : 'bg-red-50 border-red-200 text-red-700'}`}>
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>Tu período de prueba ha finalizado.</span>
-              <a href="/planes" className="ml-auto underline hover:no-underline font-medium">Ver planes</a>
+              <a href="/suscripcion" className="ml-auto underline hover:no-underline font-medium">Ver planes</a>
             </div>
           );
         }
@@ -115,7 +115,7 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
           <div className={`mb-4 p-3 rounded-lg border text-sm flex items-center gap-2 ${daysRemaining !== null && daysRemaining <= 7 ? (isDarkMode ? 'bg-amber-900/20 border-amber-800 text-amber-300' : 'bg-amber-50 border-amber-200 text-amber-700') : (isDarkMode ? 'bg-blue-900/20 border-blue-800 text-blue-300' : 'bg-blue-50 border-blue-200 text-blue-700')}`}>
             {daysRemaining !== null && daysRemaining <= 7 ? <AlertTriangle className="w-4 h-4 shrink-0" /> : <Clock className="w-4 h-4 shrink-0" />}
             <span>Período de prueba: {daysRemaining !== null ? `${daysRemaining} día${daysRemaining !== 1 ? 's' : ''} restante${daysRemaining !== 1 ? 's' : ''}` : ''}</span>
-            <a href="/planes" className="ml-auto underline hover:no-underline font-medium">Ver planes</a>
+            <a href="/suscripcion" className="ml-auto underline hover:no-underline font-medium">Ver planes</a>
           </div>
         );
       })()}

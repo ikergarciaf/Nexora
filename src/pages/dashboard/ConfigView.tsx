@@ -49,7 +49,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
 
   const handleUpgradePlan = (planKey: string) => {
     const interval = planBilling === 'yearly' ? 'year' : 'month';
-    window.location.href = `/demo?plan=${encodeURIComponent(planKey)}&interval=${interval}`;
+    window.location.href = `/suscripcion?plan=${encodeURIComponent(planKey)}&interval=${interval}`;
   };
 
   const configData = clinicConfig as ExtendedClinicConfig;

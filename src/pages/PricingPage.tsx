@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Check, ArrowRight, Sparkles, Zap, CalendarDays, Users, Globe, ChevronDown } from 'lucide-react';
 import { FrontendNavbar } from '../components/FrontendNavbar';
@@ -92,9 +93,9 @@ export default function PricingPage() {
                       <span className="text-sm text-slate-500">/mes {billing === 'yearly' ? 'equivalente' : ''}</span>
                     </div>
                     <p className="mt-1 text-xs text-slate-400">{billing === 'yearly' ? 'Modalidad anual · importe total a confirmar' : 'Modalidad mensual · importe de referencia'}</p>
-                    <button onClick={() => openModal('demo', { type: 'quote', plan: plan.name === 'Premium' ? 'PREMIUM' : plan.name === 'Pro' ? 'PRO' : 'STARTER', interval: billing === 'yearly' ? 'year' : 'month' })} className={`mt-7 inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${plan.popular ? 'bg-teal-700 text-white hover:bg-teal-800' : 'bg-slate-950 text-white hover:bg-teal-700'}`}>
-                      Solicitar este plan <ArrowRight className="h-4 w-4" />
-                    </button>
+                    <Link to={`/suscripcion?plan=${plan.name.toUpperCase()}&interval=${billing === 'yearly' ? 'year' : 'month'}`} className={`mt-7 inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${plan.popular ? 'bg-teal-700 text-white hover:bg-teal-800' : 'bg-slate-950 text-white hover:bg-teal-700'}`}>
+                      Revisar contratación <ArrowRight className="h-4 w-4" />
+                    </Link>
                     <ul className="mt-7 space-y-3">
                       {plan.features.map((feature) => <li key={feature} className="flex items-start gap-2.5 text-sm text-slate-600"><Check className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" /><span>{feature}</span></li>)}
                     </ul>

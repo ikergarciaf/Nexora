@@ -48,7 +48,7 @@ export default function SubscribeModal({ open, onClose, message }: SubscribeModa
 
   const handlePay = () => {
     if (!selectedPlan) return;
-    navigate(`/demo?plan=${selectedPlan}&interval=${billing === 'yearly' ? 'year' : 'month'}`);
+    navigate(`/suscripcion?plan=${selectedPlan}&interval=${billing === 'yearly' ? 'year' : 'month'}`);
     close();
   };
 
@@ -147,8 +147,8 @@ export default function SubscribeModal({ open, onClose, message }: SubscribeModa
             </button>
 
             <div className="text-center mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">Solicitar propuesta</h2>
-              <p className="text-gray-500 mt-1">Revisa tu selección. Enviaremos una solicitud para preparar una propuesta; no se realizará ningún cargo.</p>
+              <h2 className="text-2xl font-bold text-gray-900">Continuar contratación</h2>
+              <p className="text-gray-500 mt-1">Selecciona la clínica y revisa el precio disponible antes de continuar al pago.</p>
             </div>
 
             <div className="bg-gray-50 rounded-xl p-4 mb-6 flex items-center justify-between">
@@ -175,7 +175,7 @@ export default function SubscribeModal({ open, onClose, message }: SubscribeModa
               disabled={!selectedPlan}
               className="w-full py-3.5 rounded-xl bg-[#008477] text-white font-bold text-base hover:bg-[#007066] transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
             >
-              <><Check className="w-4 h-4" /> Enviar solicitud de propuesta</>
+              <><Check className="w-4 h-4" /> Revisar contratación</>
             </button>
           </div>
         )}
