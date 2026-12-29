@@ -1,5 +1,17 @@
-/** UTC bounds of the clinic's current calendar day, including DST changes. */
-export function clinicDayBounds(now: Date, timeZone: string): { from: string; to: string } {
+export function clinicDateKey(now: Date, timeZone: string): string {
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+  });
+  const parts = formatter.formatToParts(now);
+  const part = (type: string) => parts.find(item => item.type === type)?.value || '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+/** UTC bounds of a clinic calendar day, including DST changes. */
+export function clinicDateBounds(day: string, timeZone: string): { from: string; to: string } {
+  const midnightUtc = Date.parse(`${day}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(midnightUtc) ||
+      new Date(midnightUtc).toISOString().slice(0, 10) !== day) throw new Error('Fecha inválida');
   const formatter = new Intl.DateTimeFormat('en-CA', {
     timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
   });
@@ -8,8 +20,6 @@ export function clinicDayBounds(now: Date, timeZone: string): { from: string; to
     const part = (type: string) => parts.find(item => item.type === type)?.value || '';
     return `${part('year')}-${part('month')}-${part('day')}`;
   };
-  const today = key(now.getTime());
-  const midnightUtc = Date.parse(`${today}T00:00:00Z`);
   const firstInstant = (target: string) => {
     let low = midnightUtc - 36 * 3600000;
     let high = midnightUtc + 60 * 3600000;
@@ -22,7 +32,11 @@ export function clinicDayBounds(now: Date, timeZone: string): { from: string; to
   };
   const tomorrow = new Date(midnightUtc + 86400000).toISOString().slice(0, 10);
   return {
-    from: new Date(firstInstant(today)).toISOString(),
+    from: new Date(firstInstant(day)).toISOString(),
     to: new Date(firstInstant(tomorrow) - 1).toISOString(),
   };
+}
+
+export function clinicDayBounds(now: Date, timeZone: string) {
+  return clinicDateBounds(clinicDateKey(now, timeZone), timeZone);
 }

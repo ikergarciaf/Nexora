@@ -106,7 +106,7 @@ export default function SubscribeModal({ open, onClose, message }: SubscribeModa
                 >
                   {plan.popular && (
                     <span className="absolute -top-2.5 right-3 px-2.5 py-0.5 bg-[#5469d4] text-white text-[10px] font-bold rounded-full">
-                      MÁS POPULAR
+                      PARA EQUIPOS
                     </span>
                   )}
                   <div className="font-bold text-gray-900 text-lg">{plan.name}</div>

@@ -35,4 +35,14 @@ describe('Agenda paginada', () => {
     await waitFor(() => expect(api.get).toHaveBeenCalledWith(expect.stringContaining('search=Ana')));
     expect(api.get).toHaveBeenLastCalledWith(expect.stringContaining('page=1'));
   });
+
+  it('permite cambiar el día y consultar todas las fechas', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [], total: 0 });
+    render(<AgendaView isDarkMode={false} onNavigate={vi.fn()} clinicConfig={{ specialty: 'Odontología', timezone: 'Europe/Madrid' }} />);
+    await screen.findByText('No hay citas para este día');
+    fireEvent.change(screen.getByLabelText('Día de la clínica'), { target: { value: '2026-03-29' } });
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith(expect.stringContaining('2026-03-28T23')));
+    fireEvent.click(screen.getByRole('button', { name: 'Todas las fechas' }));
+    await waitFor(() => expect(api.get).toHaveBeenLastCalledWith('/api/appointments?page=1&limit=25'));
+  });
 });

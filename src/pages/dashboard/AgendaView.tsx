@@ -5,6 +5,7 @@ import { DashboardViewProps, type ClinicConfig } from './types';
 import { useStaffData } from '../../hooks/useStaffData';
 import { api } from '../../services/httpClient';
 import PatientPicker from '../../components/PatientPicker';
+import { clinicDateBounds, clinicDateKey } from '../../utils/clinicDay';
 
 interface AppointmentData {
   id: string;
@@ -141,6 +142,8 @@ export default function AgendaView({ isDarkMode, clinicConfig, onNavigate }: Age
 
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedDate, setSelectedDate] = useState(() => clinicDateKey(new Date(), timeZone));
+  const [allDates, setAllDates] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
@@ -157,6 +160,11 @@ export default function AgendaView({ isDarkMode, clinicConfig, onNavigate }: Age
     setListError('');
     const params = new URLSearchParams({ page: String(page), limit: String(pageSize) });
     if (query) params.set('search', query);
+    if (!allDates && selectedDate) {
+      const bounds = clinicDateBounds(selectedDate, timeZone);
+      params.set('from', bounds.from);
+      params.set('to', bounds.to);
+    }
     api.get<{ data: Array<AppointmentData & { patient?: { fullName: string }; treatment?: { name: string } }>; total: number }>(`/api/appointments?${params}`)
       .then(result => {
         if (!active || !result) return;
@@ -173,7 +181,7 @@ export default function AgendaView({ isDarkMode, clinicConfig, onNavigate }: Age
       })
       .finally(() => { if (active) setListLoading(false); });
     return () => { active = false; };
-  }, [page, query, revision]);
+  }, [page, query, revision, selectedDate, allDates, timeZone]);
 
   const refreshData = async () => {
     setRevision(value => value + 1);
@@ -194,6 +202,7 @@ export default function AgendaView({ isDarkMode, clinicConfig, onNavigate }: Age
         durationMinutes: newAppointmentForm.durationMinutes,
         roomId: newAppointmentForm.roomId || undefined
       });
+      setSelectedDate(newAppointmentForm.date);
       await refreshData();
       setNewAppointmentForm({ patientId: '', date: '', time: '', durationMinutes: 30, doctorId: '', roomId: '' });
       setIsAddAppointmentModalOpen(false);
@@ -222,6 +231,7 @@ export default function AgendaView({ isDarkMode, clinicConfig, onNavigate }: Age
         updateData.startTime = startDateTime.toISOString();
       }
       await updateAppointmentApi(editingAppointment.id, updateData as Partial<Appointment>);
+      setSelectedDate(editingAppointment.date);
       await refreshData();
       setIsEditAppointmentModalOpen(false);
       setEditingAppointment(null);
@@ -267,6 +277,17 @@ export default function AgendaView({ isDarkMode, clinicConfig, onNavigate }: Age
       </div>
 
       <div className={`border rounded-[8px] overflow-hidden shadow-sm transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
+        <div className="flex flex-wrap items-end gap-3 border-b border-slate-200 p-4 dark:border-slate-700">
+          <label className="text-sm font-medium text-slate-600 dark:text-slate-300">Día de la clínica
+            <input type="date" value={selectedDate} disabled={allDates} onChange={event => {
+              if (event.target.value) { setSelectedDate(event.target.value); setPage(1); }
+            }} className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:opacity-50" />
+          </label>
+          <button type="button" aria-pressed={allDates} onClick={() => { setAllDates(value => !value); setPage(1); }}
+            className={`rounded-lg border px-3 py-2 text-sm font-semibold ${allDates ? 'border-teal-700 bg-teal-50 text-teal-800' : 'border-slate-300 text-slate-600 dark:text-slate-300'}`}>
+            Todas las fechas
+          </button>
+        </div>
         <div className={`flex items-center gap-3 px-4 py-3 border-b relative text-[13px] font-medium transition-colors focus-within:border-[#5469d4] focus-within:ring-1 focus-within:ring-[#5469d4] ${isDarkMode ? 'bg-[#0f172a] border-[#334155]' : 'bg-[#f6f9fc] border-[#e3e8ee]'}`}>
           <Search className="w-4 h-4 text-[#8792a2]" />
           <input
@@ -296,8 +317,8 @@ export default function AgendaView({ isDarkMode, clinicConfig, onNavigate }: Age
                   <td colSpan={5} className="px-4 py-16 text-center">
                     <div className="flex flex-col items-center justify-center">
                       <Grid className="w-8 h-8 text-[#8792a2] mb-3" />
-                      <h3 role="status" className={`text-[14px] font-medium mb-1 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{listLoading ? 'Cargando agenda…' : listError ? 'No se pudo cargar la agenda' : query ? 'No hay resultados' : 'No hay citas todavía'}</h3>
-                      {!listLoading && <p className={`text-[13px] mb-4 ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>{listError || (query ? 'Prueba con otro término de búsqueda.' : 'Empieza agendando tu primera cita.')}</p>}
+                      <h3 role="status" className={`text-[14px] font-medium mb-1 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{listLoading ? 'Cargando agenda…' : listError ? 'No se pudo cargar la agenda' : query ? 'No hay resultados' : allDates ? 'No hay citas todavía' : 'No hay citas para este día'}</h3>
+                      {!listLoading && <p className={`text-[13px] mb-4 ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>{listError || (query ? 'Prueba con otro término de búsqueda.' : allDates ? 'Añade una cita para empezar.' : 'Selecciona otro día o consulta todas las fechas.')}</p>}
                       {!listLoading && (
                       <button
                         onClick={() => listError ? setRevision(value => value + 1) : query ? setSearchTerm('') : setIsAddAppointmentModalOpen(true)}

@@ -4,6 +4,7 @@ import type { Appointment, DashboardStats } from '../../hooks/useDashboardData';
 import { DashboardViewProps, type ClinicConfig, type SpecialtyConfig } from './types';
 import { api } from '../../services/httpClient';
 import { clinicDayBounds } from '../../utils/clinicDay';
+import ClinicSetupChecklist from '../../components/ClinicSetupChecklist';
 
 interface HomeViewProps extends DashboardViewProps {
   clinicConfig: ClinicConfig;
@@ -126,6 +127,8 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
           <h1 className={`text-3xl font-semibold tracking-tight transition-colors ${isDarkMode ? 'text-white' : 'text-slate-950'}`}>Hoy</h1>
           <p className={`mt-1 text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>Resumen de la actividad administrativa del centro.</p>
         </div>
+
+        <ClinicSetupChecklist clinicConfig={clinicConfig} onNavigate={onNavigate} />
 
         {/* Acciones Rápidas */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-8">

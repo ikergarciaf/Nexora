@@ -21,6 +21,17 @@ Consulta de fuentes públicas realizada el 29 de diciembre de 2026. Las páginas
 4. Guía de puesta en marcha con datos ficticios y contacto de soporte definido.
 5. Medir abandonos y recoger entrevistas de clínicas piloto antes de ampliar el catálogo.
 
+## Segunda revisión de opiniones
+
+| Evidencia pública | Implicación | Aplicación |
+| --- | --- | --- |
+| [Pabau en Software Advice](https://www.softwareadvice.com/medical/pabau-profile/reviews/) recoge comentarios favorables sobre centralización y ayuda inicial, junto a quejas sobre cargas, costes y migración. | La amplitud por sí sola puede aumentar el trabajo inicial. | Guía de primeros pasos con progreso obtenido del sistema y errores visibles. |
+| [Nubimed](https://www.nubimed.com/planes-precios/) distingue usuarios con agenda y personal administrativo en su oferta. | Los compradores necesitan entender qué determina el precio. | Selección explícita de clínica y periodo, con el importe del proveedor antes del pago. |
+| [DriCloud](https://dricloud.com/) anuncia una amplia variedad de módulos e integraciones. | Competir en cantidad de módulos exigiría inversión y validación adicionales. | Mantener el foco en recepción administrativa y mostrar claramente las integraciones no disponibles. |
+| [Cliniko en Capterra](https://www.capterra.com/p/180878/Cliniko/) incluye comentarios sobre navegación sencilla y peticiones de información más accesible. | Reducir búsquedas y pasos repetidos puede resultar valioso. | Agenda paginada, búsqueda de pacientes y resumen del día por zona horaria. |
+
+Estos hallazgos son una síntesis cualitativa de fuentes públicas. No constituyen un estudio estadístico representativo ni garantizan preferencias de compra.
+
 ## Límites
 
 La investigación se basa en páginas públicas y reseñas disponibles. No incluye acceso a cuentas de competidores ni pruebas de sus productos. Las historias clínicas, diagnósticos y recomendaciones médicas quedan fuera del alcance de Nexora. Las integraciones y servicios adicionales se ofrecerán únicamente cuando estén disponibles y validados.
