@@ -30,7 +30,7 @@ export default function SubscribeModal({ open, onClose, message }: SubscribeModa
   const navigate = useNavigate();
   const [billing, setBilling] = useState<'monthly' | 'yearly'>('yearly');
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
-  const [step, setStep] = useState<'plans' | 'payment'>('plans');
+  const [step, setStep] = useState<'plans' | 'proposal'>('plans');
   const [error, setError] = useState('');
 
   if (!open) return null;
@@ -43,7 +43,7 @@ export default function SubscribeModal({ open, onClose, message }: SubscribeModa
   const handleSelectPlan = (key: string) => {
     setSelectedPlan(key);
     setError('');
-    setStep('payment');
+    setStep('proposal');
   };
 
   const handlePay = () => {
@@ -133,7 +133,7 @@ export default function SubscribeModal({ open, onClose, message }: SubscribeModa
               ))}
             </div>
             <p className="mt-5 text-center text-xs text-gray-400">
-              Los importes son orientativos. El precio definitivo y las condiciones se mostrarán antes de confirmar el pago.
+              Los importes son orientativos. El precio y las condiciones se confirmarán por escrito antes de contratar.
             </p>
           </div>
         ) : (
@@ -141,7 +141,6 @@ export default function SubscribeModal({ open, onClose, message }: SubscribeModa
             <button
               type="button"
               onClick={() => { setStep('plans'); setError(''); }}
-              disabled={loading}
               className="text-sm text-gray-500 hover:text-gray-700 mb-4 flex items-center gap-1 disabled:opacity-50"
             >
               <ChevronRight className="w-4 h-4 rotate-180" /> Volver a planes
@@ -176,11 +175,7 @@ export default function SubscribeModal({ open, onClose, message }: SubscribeModa
               disabled={!selectedPlan}
               className="w-full py-3.5 rounded-xl bg-[#008477] text-white font-bold text-base hover:bg-[#007066] transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
             >
-              {loading ? (
-                <><Loader2 className="w-5 h-5 animate-spin" /> Preparando pago...</>
-              ) : (
-                <><CreditCard className="w-4 h-4" /> Enviar solicitud de propuesta</>
-              )}
+              <><Check className="w-4 h-4" /> Enviar solicitud de propuesta</>
             </button>
           </div>
         )}
