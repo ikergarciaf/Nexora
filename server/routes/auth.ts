@@ -8,6 +8,7 @@ import { sendEmail, escapeHtml } from '../services/emailService.ts';
 import logger from '../services/logger.ts';
 import { logAudit } from '../services/audit.ts';
 import { OAuth2Client } from 'google-auth-library';
+import { getAppUrl } from '../utils/appUrl.ts';
 import {
   validate,
   registerSchema,
@@ -22,7 +23,7 @@ export const authRouter = Router();
 
 const GOOGLE_CLIENT_ID = process.env.VITE_GOOGLE_CLIENT_ID;
 const googleClient = GOOGLE_CLIENT_ID ? new OAuth2Client(GOOGLE_CLIENT_ID) : null;
-const APP_URL = process.env.APP_URL || 'http://localhost:3000';
+const APP_URL = getAppUrl() || '';
 
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
@@ -84,6 +85,7 @@ function safeUser(user: { id: string; email: string; name: string; isSuperAdmin:
 authRouter.post('/register', registrationLimiter, validate(registerSchema), async (req, res) => {
   try {
     const { name, email, password } = req.body;
+    if (!APP_URL) return res.status(503).json({ error: 'El servicio de correo no está configurado correctamente. Inténtalo más tarde.' });
     const cleanEmail = sanitize(email).toLowerCase();
 
     const existingUser = await prisma.user.findUnique({ where: { email: cleanEmail } });
@@ -104,12 +106,19 @@ authRouter.post('/register', registrationLimiter, validate(registerSchema), asyn
 
     const verifyUrl = `${APP_URL}/verify-email?token=${verificationToken}`;
 
-    sendEmail({
+    const verificationEmailSent = await sendEmail({
       to: user.email,
       subject: 'Confirma tu email — Nexora',
-      text: `Hola ${user.name},\n\nGracias por registrarte en Nexora. Confirma tu email haciendo clic en el siguiente enlace:\n\n${verifyUrl}\n\n— Nexora`,
+      text: `Hola ${user.name},\\n\\nGracias por registrarte en Nexora. Confirma tu email haciendo clic en el siguiente enlace:\\n\\n${verifyUrl}\\n\\n— Nexora`,
       html: `<p>Hola <strong>${escapeHtml(user.name)}</strong>,</p><p>Gracias por registrarte en <strong>Nexora</strong>.</p><p><a href="${verifyUrl}" style="display:inline-block;padding:12px 24px;background:#008477;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold">Confirmar email</a></p><p>— Nexora</p>`,
-    }).catch(err => logger.error({ error: err }, 'Failed to send verification email'));
+    }).catch((error) => {
+      logger.error({ error }, 'Failed to send verification email');
+      return false;
+    });
+    if (!verificationEmailSent) {
+      await prisma.user.delete({ where: { id: user.id } });
+      return res.status(503).json({ error: 'No se pudo enviar el correo de verificación. Comprueba el servicio de correo e inténtalo de nuevo.' });
+    }
 
     const tokens = await generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
     setRefreshTokenCookie(res, tokens.refreshToken);
@@ -120,7 +129,7 @@ authRouter.post('/register', registrationLimiter, validate(registerSchema), asyn
     res.status(201).json({
       accessToken: tokens.accessToken,
       user: safeUser(user),
-      emailVerificationSent: true,
+      emailVerificationSent: verificationEmailSent,
     });
   } catch (error) {
     logger.error({ error }, 'Registration error');
@@ -307,6 +316,7 @@ authRouter.get('/me', requireAuth, async (req, res) => {
 authRouter.post('/forgot-password', passwordResetLimiter, validate(forgotPasswordSchema), async (req, res) => {
   try {
     const { email } = req.body;
+    if (!APP_URL) return res.status(503).json({ error: 'El servicio de recuperación no está configurado correctamente. Inténtalo más tarde.' });
     const user = await prisma.user.findUnique({ where: { email: sanitize(email).toLowerCase() } });
 
     if (!user) {
@@ -324,12 +334,16 @@ authRouter.post('/forgot-password', passwordResetLimiter, validate(forgotPasswor
 
     const resetUrl = `${APP_URL}/reset-password?token=${resetToken}`;
 
-    await sendEmail({
+    const emailSent = await sendEmail({
       to: email,
       subject: 'Restablece tu contraseña - Nexora',
-      text: `Hola ${user.name},\n\nRecibimos una solicitud para restablecer tu contraseña.\n\nHaz clic en el siguiente enlace para restablecerla:\n${resetUrl}\n\nEste enlace expira en 1 hora.\n\nSi no solicitaste esto, ignora este mensaje.\n\n— Nexora`,
+      text: `Hola ${user.name},\\n\\nRecibimos una solicitud para restablecer tu contraseña.\\n\\nHaz clic en el siguiente enlace para restablecerla:\\n${resetUrl}\\n\\nEste enlace expira en 1 hora.\\n\\nSi no solicitaste esto, ignora este mensaje.\\n\\n— Nexora`,
       html: `<p>Hola <strong>${escapeHtml(user.name)}</strong>,</p><p>Recibimos una solicitud para restablecer tu contraseña.</p><p><a href="${resetUrl}" style="display:inline-block;padding:12px 24px;background:#008477;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold">Restablecer contraseña</a></p><p>Este enlace expira en 1 hora.</p><p>Si no solicitaste esto, ignora este mensaje.</p><p>— Nexora</p>`,
     });
+    if (!emailSent) {
+      await prisma.user.update({ where: { id: user.id }, data: { resetToken: null, resetTokenExpiresAt: null } });
+      return res.status(503).json({ error: 'No se pudo enviar el correo. Inténtalo de nuevo más tarde.' });
+    }
 
     res.json({ success: true });
   } catch (error) {
