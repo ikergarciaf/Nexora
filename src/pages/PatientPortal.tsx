@@ -11,6 +11,7 @@ export default function PatientPortal() {
   const [data, setData] = useState<PortalData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [rescheduling, setRescheduling] = useState<string | null>(null);
   const [rescheduleDate, setRescheduleDate] = useState('');
@@ -44,10 +45,10 @@ export default function PatientPortal() {
         }) : prev);
       } else {
         const result = await res.json().catch(() => ({}));
-        setError(result.error || 'No se pudo cancelar la cita.');
+        setActionError(result.error || 'No se pudo cancelar la cita.');
       }
     } catch {
-      setError('No se pudo conectar para cancelar la cita.');
+      setActionError('No se pudo conectar para cancelar la cita.');
     } finally {
       setCancelling(null);
     }
@@ -129,6 +130,7 @@ export default function PatientPortal() {
             </div>
 
             <div className="bg-white rounded-2xl shadow-sm p-6">
+              {actionError && <div className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{actionError}</div>}
               <h3 className="font-bold text-gray-700 mb-4 flex items-center gap-2"><Calendar className="w-4 h-4 text-[#008477]" /> Próximas citas</h3>
               {data.upcomingAppointments.length === 0 ? (
                 <p className="text-gray-400 text-sm">No tienes citas próximas</p>
