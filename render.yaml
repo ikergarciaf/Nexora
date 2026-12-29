@@ -30,7 +30,7 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CORS_ORIGIN
-        value: https://nexora.co
+        sync: false
       - key: STRIPE_SECRET_KEY
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
@@ -41,6 +41,12 @@ services:
         sync: false
       - key: STRIPE_PRICE_PREMIUM
         sync: false
+      - key: STRIPE_PRICE_STARTER_YEAR
+        sync: false
+      - key: STRIPE_PRICE_PRO_YEAR
+        sync: false
+      - key: STRIPE_PRICE_PREMIUM_YEAR
+        sync: false
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT
@@ -50,9 +56,9 @@ services:
       - key: SMTP_PASS
         sync: false
       - key: SMTP_FROM
-        value: noreply@nexora.co
+        sync: false
       - key: APP_URL
-        value: https://nexora.co
+        sync: false
       - key: VITE_GOOGLE_CLIENT_ID
         sync: false
       - key: GEMINI_API_KEY
@@ -92,7 +98,7 @@ services:
       - key: SMTP_PASS
         sync: false
       - key: SMTP_FROM
-        value: noreply@nexora.co
+        sync: false
       - key: LOG_LEVEL
         value: info
 
