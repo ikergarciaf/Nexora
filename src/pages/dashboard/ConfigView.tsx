@@ -44,7 +44,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
 
   const PLANS = [
     { key: 'STARTER', name: 'Starter', price: '29€', priceYearly: '24€', features: ['1 profesional', 'Agenda y gestión de citas', 'Gestión administrativa de pacientes', 'Servicios y configuración básica'], popular: false },
-    { key: 'PRO', name: 'Pro', price: '59€', priceYearly: '49€', features: ['Hasta 5 profesionales', 'Gestión de equipo y permisos', 'Reservas públicas configurables', 'Acompañamiento de puesta en marcha'], popular: true },
+    { key: 'PRO', name: 'Pro', price: '59€', priceYearly: '49€', features: ['Hasta 5 profesionales', 'Gestión de equipo y permisos', 'Solicitudes de reserva con revisión manual', 'Acompañamiento de puesta en marcha'], popular: true },
     { key: 'PREMIUM', name: 'Premium', price: '89€', priceYearly: '75€', features: ['Todo lo incluido en Pro', 'Diseño web para clínica bajo proyecto', 'Configuración de solicitudes de cita', 'Soporte según propuesta'], popular: false },
   ];
 
