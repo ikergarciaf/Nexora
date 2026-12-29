@@ -171,16 +171,25 @@ appointmentRouter.put('/:id', validateUuidParam('id'), requireRole(['OWNER', 'AD
 
     const { id } = req.params;
     const { patientId, doctorId, roomId, startTime, durationMinutes, status } = req.body;
+    const existing = await prisma.appointment.findUnique({
+      where: { id_tenantId: { id, tenantId } },
+      select: { startTime: true, endTime: true, doctorId: true, roomId: true },
+    });
+    if (!existing) return res.status(404).json({ error: 'Cita no encontrada' });
 
     const dataToUpdate: Prisma.AppointmentUncheckedUpdateInput = {};
     if (patientId) dataToUpdate.patientId = patientId;
     if (doctorId !== undefined) dataToUpdate.doctorId = doctorId || null;
     if (roomId !== undefined) dataToUpdate.roomId = roomId || null;
     if (status) dataToUpdate.status = status;
-    if (startTime) {
-      const start = new Date(startTime);
-      dataToUpdate.startTime = start;
-      dataToUpdate.endTime = new Date(start.getTime() + (durationMinutes || 30) * 60000);
+
+    const effectiveStart = startTime ? new Date(startTime) : existing.startTime;
+    const existingDuration = Math.max(5, Math.round((existing.endTime.getTime() - existing.startTime.getTime()) / 60000));
+    const effectiveDuration = durationMinutes ?? existingDuration;
+    const effectiveEnd = new Date(effectiveStart.getTime() + effectiveDuration * 60000);
+    if (startTime || durationMinutes !== undefined) {
+      dataToUpdate.startTime = effectiveStart;
+      dataToUpdate.endTime = effectiveEnd;
     }
 
     if (patientId) {
@@ -200,6 +209,34 @@ appointmentRouter.put('/:id', validateUuidParam('id'), requireRole(['OWNER', 'AD
       const room = await prisma.room.findFirst({ where: { id: roomId, tenantId }, select: { id: true } });
       if (!room) return res.status(400).json({ error: 'La sala no pertenece a esta clínica' });
     }
+
+    const effectiveDoctorId = doctorId !== undefined ? doctorId : existing.doctorId;
+    const effectiveRoomId = roomId !== undefined ? roomId : existing.roomId;
+    const effectiveStatus = status || 'SCHEDULED';
+    let conflictReason: string | null = null;
+    if (effectiveStatus !== 'CANCELLED' && effectiveStatus !== 'NO_SHOW' && (effectiveDoctorId || effectiveRoomId)) {
+      const conflict = await prisma.appointment.findFirst({
+        where: {
+          tenantId,
+          id: { not: id },
+          startTime: { lt: effectiveEnd },
+          endTime: { gt: effectiveStart },
+          status: { notIn: ['CANCELLED', 'NO_SHOW'] },
+          ...(effectiveDoctorId ? { doctorId: effectiveDoctorId } : {}),
+          ...(effectiveRoomId ? { roomId: effectiveRoomId } : {}),
+        },
+        select: { doctorId: true, roomId: true },
+      });
+      if (conflict) {
+        const reasons: string[] = [];
+        if (effectiveDoctorId && conflict.doctorId === effectiveDoctorId) reasons.push('El profesional ya tiene una cita en este horario');
+        if (effectiveRoomId && conflict.roomId === effectiveRoomId) reasons.push('La sala ya está ocupada en este horario');
+        conflictReason = reasons.join('. ') || 'Posible conflicto de horario detectado';
+      }
+    }
+
+    dataToUpdate.aiConflictScore = conflictReason ? 0.8 : 0;
+    dataToUpdate.aiAlertReason = conflictReason;
 
     const updated = await prisma.appointment.update({
       where: { id_tenantId: { id, tenantId } },
