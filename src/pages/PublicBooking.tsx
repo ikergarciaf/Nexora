@@ -86,7 +86,12 @@ export default function PublicBooking() {
     setSubmitting(false);
   };
 
-  const prevDay = () => { const d = new Date(selectedDate); d.setDate(d.getDate() - 1); setSelectedDate(d); setSelectedSlot(''); };
+  const isSelectedDayToday = () => {
+    const timeZone = clinic?.timezone || 'Europe/Madrid';
+    const format = (date: Date) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+    return format(selectedDate) === format(new Date());
+  };
+  const prevDay = () => { if (isSelectedDayToday()) return; const d = new Date(selectedDate); d.setDate(d.getDate() - 1); setSelectedDate(d); setSelectedSlot(''); };
   const nextDay = () => { const d = new Date(selectedDate); d.setDate(d.getDate() + 1); setSelectedDate(d); setSelectedSlot(''); };
 
   const formatDate = (d: Date) => d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: clinic?.timezone || 'Europe/Madrid' });
@@ -106,17 +111,17 @@ export default function PublicBooking() {
         )}
 
         <div className="p-6">
-          {(errors._form) && <div className="mb-4 p-3 bg-red-50 text-red-600 rounded-lg text-sm">{errors._form}</div>}
+          {(errors._form) && <div role="alert" className="mb-4 p-3 bg-red-50 text-red-600 rounded-lg text-sm">{errors._form}</div>}
 
           {step === 'slots' && (
             <>
               <div className="flex items-center justify-between mb-6">
-                <button onClick={prevDay} className="p-2 hover:bg-gray-100 rounded-lg"><ChevronLeft className="w-5 h-5" /></button>
+                <button type="button" onClick={prevDay} disabled={isSelectedDayToday()} aria-label="Día anterior" className="p-2 hover:bg-gray-100 rounded-lg disabled:cursor-not-allowed disabled:opacity-30"><ChevronLeft className="w-5 h-5" /></button>
                 <div className="flex items-center gap-2 font-semibold text-gray-700">
                   <Calendar className="w-4 h-4" />
                   {formatDate(selectedDate)}
                 </div>
-                <button onClick={nextDay} className="p-2 hover:bg-gray-100 rounded-lg"><ChevronRight className="w-5 h-5" /></button>
+                <button type="button" onClick={nextDay} aria-label="Día siguiente" className="p-2 hover:bg-gray-100 rounded-lg"><ChevronRight className="w-5 h-5" /></button>
               </div>
 
               {loading ? (
@@ -126,7 +131,7 @@ export default function PublicBooking() {
               ) : (
                 <div className="grid grid-cols-3 gap-2">
                   {slots.map(s => (
-                    <button key={s} onClick={() => setSelectedSlot(s)}
+                    <button type="button" key={s} aria-pressed={selectedSlot === s} onClick={() => setSelectedSlot(s)}
                       className={`p-3 rounded-lg text-sm font-medium border transition-all ${selectedSlot === s ? 'bg-[#008477] text-white border-[#008477]' : 'border-gray-200 text-gray-600 hover:border-[#008477] hover:text-[#008477]'}`}>
                       <Clock className="w-3.5 h-3.5 inline mr-1" />{formatTime(s)}
                     </button>
@@ -146,19 +151,19 @@ export default function PublicBooking() {
             <div className="space-y-4">
               <h2 className="text-lg font-bold text-gray-700">Tus datos</h2>
               <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1"><User className="w-3.5 h-3.5 inline mr-1" />Nombre completo *</label>
-                <input value={form.fullName} onChange={e => { setForm({ ...form, fullName: e.target.value }); setErrors({ ...errors, fullName: '' }); }} className={`w-full border rounded-lg p-3 text-sm focus:ring-2 focus:ring-[#008477] focus:border-transparent outline-none ${errors.fullName ? 'border-red-400' : 'border-gray-300'}`} placeholder="Tu nombre" />
-                {errors.fullName && <p className="text-red-500 text-xs mt-1">{errors.fullName}</p>}
+                <label htmlFor="booking-name" className="block text-sm font-medium text-gray-600 mb-1"><User className="w-3.5 h-3.5 inline mr-1" />Nombre completo *</label>
+                <input id="booking-name" autoComplete="name" aria-invalid={Boolean(errors.fullName)} aria-describedby={errors.fullName ? "booking-name-error" : undefined} value={form.fullName} onChange={e => { setForm({ ...form, fullName: e.target.value }); setErrors({ ...errors, fullName: '' }); }} className={`w-full border rounded-lg p-3 text-sm focus:ring-2 focus:ring-[#008477] focus:border-transparent outline-none ${errors.fullName ? 'border-red-400' : 'border-gray-300'}`} placeholder="Tu nombre" />
+                {errors.fullName && <p id="booking-name-error" role="alert" className="text-red-500 text-xs mt-1">{errors.fullName}</p>}
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1"><Mail className="w-3.5 h-3.5 inline mr-1" />Email</label>
-                <input type="email" value={form.email} onChange={e => { setForm({ ...form, email: e.target.value }); setErrors({ ...errors, email: '' }); }} className={`w-full border rounded-lg p-3 text-sm focus:ring-2 focus:ring-[#008477] focus:border-transparent outline-none ${errors.email ? 'border-red-400' : 'border-gray-300'}`} placeholder="correo@ejemplo.com" />
-                {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
+                <label htmlFor="booking-email" className="block text-sm font-medium text-gray-600 mb-1"><Mail className="w-3.5 h-3.5 inline mr-1" />Email</label>
+                <input id="booking-email" type="email" autoComplete="email" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "booking-email-error" : undefined} value={form.email} onChange={e => { setForm({ ...form, email: e.target.value }); setErrors({ ...errors, email: '' }); }} className={`w-full border rounded-lg p-3 text-sm focus:ring-2 focus:ring-[#008477] focus:border-transparent outline-none ${errors.email ? 'border-red-400' : 'border-gray-300'}`} placeholder="correo@ejemplo.com" />
+                {errors.email && <p id="booking-email-error" role="alert" className="text-red-500 text-xs mt-1">{errors.email}</p>}
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1"><Phone className="w-3.5 h-3.5 inline mr-1" />Teléfono *</label>
-                <input value={form.phone} onChange={e => { setForm({ ...form, phone: e.target.value }); setErrors({ ...errors, phone: '' }); }} className={`w-full border rounded-lg p-3 text-sm focus:ring-2 focus:ring-[#008477] focus:border-transparent outline-none ${errors.phone ? 'border-red-400' : 'border-gray-300'}`} placeholder="+34 600 000 000" />
-                {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
+                <label htmlFor="booking-phone" className="block text-sm font-medium text-gray-600 mb-1"><Phone className="w-3.5 h-3.5 inline mr-1" />Teléfono *</label>
+                <input id="booking-phone" type="tel" autoComplete="tel" aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? "booking-phone-error" : undefined} value={form.phone} onChange={e => { setForm({ ...form, phone: e.target.value }); setErrors({ ...errors, phone: '' }); }} className={`w-full border rounded-lg p-3 text-sm focus:ring-2 focus:ring-[#008477] focus:border-transparent outline-none ${errors.phone ? 'border-red-400' : 'border-gray-300'}`} placeholder="+34 600 000 000" />
+                {errors.phone && <p id="booking-phone-error" role="alert" className="text-red-500 text-xs mt-1">{errors.phone}</p>}
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <label className="flex items-start gap-3 text-sm leading-5 text-slate-700">
