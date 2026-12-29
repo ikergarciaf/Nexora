@@ -18,7 +18,7 @@ interface ExtendedClinicConfig {
   autoSummaries?: boolean;
   [key: string]: unknown;
 }
-import { User, Phone, Clock, Brain, Rocket, Package, Upload, Trash2, X, Loader2, Check } from 'lucide-react';
+import { User, Phone, Clock, Brain, Rocket, Package, Upload, Trash2, Download, AlertTriangle, X, Loader2, Check } from 'lucide-react';
 import { apiHeaders, apiFetch } from '../../services/httpClient';
 import { updateTenantConfigApi } from '../../hooks/useDashboardData';
 import { DashboardViewWithConfigProps } from './types';
@@ -31,6 +31,10 @@ interface ConfigViewProps extends DashboardViewWithConfigProps {
 export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }: ConfigViewProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [showPlanModal, setShowPlanModal] = useState(false);
   const [planLoading, setPlanLoading] = useState(false);
 
@@ -462,13 +466,109 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
 
         {/* Privacidad y gestión de datos */}
         <div className={`rounded-[12px] border p-8 transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
-          <h3 className={`text-[17px] font-bold mb-3 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Privacidad y gestión de datos</h3>
-          <p className={`text-[14px] leading-6 ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-            Para solicitar acceso, rectificación, exportación o supresión de datos de tu cuenta, ponte en contacto con el administrador de tu clínica y utiliza el canal de privacidad indicado en la política de privacidad de Nexora.
+          <h3 className={`text-[17px] font-bold mb-2 flex items-center gap-2 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
+            <Download className="w-5 h-5 text-purple-500" /> Privacidad y tus datos
+          </h3>
+          <p className={`text-[13px] leading-6 mb-5 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+            Puedes descargar los datos personales asociados a tu cuenta. Antes de eliminarla, ten en cuenta que debes transferir la propiedad de cualquier clínica de la que seas el único propietario para conservar sus datos.
           </p>
-          <p className={`mt-3 text-[13px] leading-6 ${isDarkMode ? 'text-gray-500' : 'text-gray-500'}`}>
-            Las solicitudes relativas a datos de pacientes deben gestionarse por la clínica responsable del tratamiento. La exportación y eliminación automática desde este panel todavía no están disponibles.
-          </p>
+          <div className="flex flex-wrap gap-3">
+            <button
+              onClick={async () => {
+                setExporting(true);
+                try {
+                  const response = await apiFetch('/api/gdpr/export', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json', ...apiHeaders() },
+                  });
+                  if (!response.ok) {
+                    const error = await response.json().catch(() => ({}));
+                    throw new Error(error.error || 'No se pudieron exportar los datos.');
+                  }
+                  const data = await response.json();
+                  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                  const url = URL.createObjectURL(blob);
+                  const link = document.createElement('a');
+                  link.href = url;
+                  link.download = 'nexora-datos-personales.json';
+                  document.body.appendChild(link);
+                  link.click();
+                  link.remove();
+                  URL.revokeObjectURL(url);
+                } catch (error) {
+                  alert(error instanceof Error ? error.message : 'Error al exportar los datos.');
+                } finally {
+                  setExporting(false);
+                }
+              }}
+              disabled={exporting || deletingAccount}
+              className="px-5 py-2.5 bg-purple-600 text-white rounded-lg text-[13px] font-medium hover:bg-purple-700 transition-colors disabled:opacity-50 flex items-center gap-2"
+            >
+              {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              {exporting ? 'Preparando exportación...' : 'Exportar mis datos'}
+            </button>
+            <button
+              onClick={() => setShowDeleteConfirm(true)}
+              disabled={exporting || deletingAccount}
+              className="px-5 py-2.5 bg-red-600 text-white rounded-lg text-[13px] font-medium hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center gap-2"
+            >
+              <Trash2 className="w-4 h-4" /> Eliminar mi cuenta
+            </button>
+          </div>
+          {showDeleteConfirm && (
+            <div className={`mt-5 p-4 rounded-xl border ${isDarkMode ? 'bg-red-950/30 border-red-900' : 'bg-red-50 border-red-200'}`}>
+              <p className={`text-[13px] font-semibold mb-2 ${isDarkMode ? 'text-red-200' : 'text-red-800'}`}>
+                Esta acción es irreversible. Si eres el único propietario de una clínica, primero transfiere su propiedad a otro administrador. La eliminación de tu cuenta no debe borrar los datos de una clínica compartida.
+              </p>
+              <p className={`text-[12px] mb-3 ${isDarkMode ? 'text-red-300/80' : 'text-red-700'}`}>
+                Confirma con tu contraseña. Las cuentas que utilizan únicamente Google deben solicitar la eliminación mediante el canal de privacidad de Nexora.
+              </p>
+              <input
+                type="password"
+                autoComplete="current-password"
+                placeholder="Contraseña de tu cuenta"
+                value={deletePassword}
+                onChange={(event) => setDeletePassword(event.target.value)}
+                className="w-full max-w-sm px-4 py-2 rounded-lg border border-red-300 text-[14px] outline-none mb-3 dark:bg-slate-900 dark:text-white dark:border-red-900"
+              />
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={async () => {
+                    setDeletingAccount(true);
+                    try {
+                      const response = await apiFetch('/api/gdpr/delete', {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json', ...apiHeaders() },
+                        body: JSON.stringify({ password: deletePassword }),
+                      });
+                      const data = await response.json().catch(() => ({}));
+                      if (!response.ok) throw new Error(data.error || 'No se pudo eliminar la cuenta.');
+                      localStorage.clear();
+                      window.location.href = '/';
+                    } catch (error) {
+                      alert(error instanceof Error ? error.message : 'Error al eliminar la cuenta.');
+                    } finally {
+                      setDeletingAccount(false);
+                    }
+                  }}
+                  disabled={deletingAccount || !deletePassword}
+                  className="px-4 py-2 bg-red-600 text-white rounded-lg text-[13px] font-medium hover:bg-red-700 disabled:opacity-50 flex items-center gap-2"
+                >
+                  {deletingAccount && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Confirmar eliminación
+                </button>
+                <button
+                  onClick={() => { setShowDeleteConfirm(false); setDeletePassword(''); }}
+                  disabled={deletingAccount}
+                  className="px-4 py-2 bg-white text-slate-700 rounded-lg text-[13px] font-medium ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
