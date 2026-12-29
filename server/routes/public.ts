@@ -51,6 +51,53 @@ const portalLimiter = rateLimit({
   message: { error: 'Demasiadas solicitudes. Inténtalo más tarde.' },
 });
 
+
+function getZonedDateParts(date: Date, timeZone: string): { year: number; month: number; day: number; hour: number; minute: number } {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return {
+    year: Number(values.year), month: Number(values.month), day: Number(values.day),
+    hour: Number(values.hour), minute: Number(values.minute),
+  };
+}
+
+function zonedDateTimeToUtc(
+  year: number, month: number, day: number, hour: number, minute: number, timeZone: string,
+): Date {
+  const desiredUtc = Date.UTC(year, month - 1, day, hour, minute);
+  let guess = desiredUtc;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const local = getZonedDateParts(new Date(guess), timeZone);
+    const representedUtc = Date.UTC(local.year, local.month - 1, local.day, local.hour, local.minute);
+    const difference = desiredUtc - representedUtc;
+    if (difference === 0) break;
+    guess += difference;
+  }
+  return new Date(guess);
+}
+
+function getLocalDateString(date: Date, timeZone: string): string {
+  const parts = getZonedDateParts(date, timeZone);
+  return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
+}
+
+function getZonedDayBounds(dateString: string, timeZone: string): { dayStart: Date; dayEnd: Date } | null {
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(dateString);
+  if (!match) return null;
+  const [, yearText, monthText, dayText] = match;
+  const year = Number(yearText), month = Number(monthText), day = Number(dayText);
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null;
+  const next = new Date(Date.UTC(year, month - 1, day + 1));
+  return {
+    dayStart: zonedDateTimeToUtc(year, month, day, DEFAULT_WORK_START, 0, timeZone),
+    dayEnd: zonedDateTimeToUtc(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(), DEFAULT_WORK_END, 0, timeZone),
+  };
+}
+
 function getSlotsForDay(
   dayStart: Date,
   dayEnd: Date,
@@ -83,22 +130,17 @@ publicRouter.get('/:slug/slots', async (req, res) => {
       select: {
         id: true, name: true, specialty: true, contactEmail: true,
         contactPhone: true, logoUrl: true, address: true, publicBookingEnabled: true,
-        appointmentInterval: true,
+        appointmentInterval: true, timezone: true,
       },
     });
     if (!tenant) return res.status(404).json({ error: 'Clínica no encontrada' });
     if (!tenant.publicBookingEnabled) return res.status(403).json({ error: 'Reserva online no disponible' });
 
-    let targetDate: Date;
-    if (typeof date === 'string') targetDate = new Date(date);
-    else targetDate = new Date();
-
-    const dayStart = new Date(targetDate);
-    dayStart.setHours(DEFAULT_WORK_START, 0, 0, 0);
-    const dayEnd = new Date(targetDate);
-    dayEnd.setHours(DEFAULT_WORK_END, 0, 0, 0);
-
-    if (dayStart < new Date()) dayStart.setTime(Date.now() + 3600000);
+    const timeZone = tenant.timezone || 'Europe/Madrid';
+    const dateString = typeof date === 'string' ? date : getLocalDateString(new Date(), timeZone);
+    const bounds = getZonedDayBounds(dateString, timeZone);
+    if (!bounds) return res.status(400).json({ error: 'Fecha no válida. Usa el formato AAAA-MM-DD.' });
+    const { dayStart, dayEnd } = bounds;
 
     const appointments = await prisma.appointment.findMany({
       where: {
@@ -141,7 +183,7 @@ publicRouter.post('/:slug/book', bookingLimiter, validate(publicBookingSchema), 
 
     const tenant = await prisma.tenant.findUnique({
       where: { slug },
-      select: { id: true, publicBookingEnabled: true, appointmentInterval: true },
+      select: { id: true, publicBookingEnabled: true, appointmentInterval: true, timezone: true },
     });
     if (!tenant) return res.status(404).json({ error: 'Clínica no encontrada' });
     if (!tenant.publicBookingEnabled) return res.status(403).json({ error: 'Reserva online no disponible' });
@@ -159,44 +201,60 @@ publicRouter.post('/:slug/book', bookingLimiter, validate(publicBookingSchema), 
 
     const interval = tenant.appointmentInterval || 30;
     const end = new Date(start.getTime() + interval * 60000);
-    const localStart = new Date(start);
-    const bookingDayStart = new Date(localStart);
-    bookingDayStart.setHours(DEFAULT_WORK_START, 0, 0, 0);
-    const bookingDayEnd = new Date(localStart);
-    bookingDayEnd.setHours(DEFAULT_WORK_END, 0, 0, 0);
-
-    if (start < bookingDayStart || end > bookingDayEnd) {
+    const timeZone = tenant.timezone || 'Europe/Madrid';
+    const localParts = getZonedDateParts(start, timeZone);
+    const localDate = `${localParts.year}-${String(localParts.month).padStart(2, '0')}-${String(localParts.day).padStart(2, '0')}`;
+    const bounds = getZonedDayBounds(localDate, timeZone);
+    if (!bounds || start < bounds.dayStart || end > bounds.dayEnd) {
       return res.status(400).json({ error: 'La cita debe estar dentro del horario de atención' });
     }
-
-    const conflict = await prisma.appointment.findFirst({
-      where: {
-        tenantId: tenant.id,
-        startTime: { lt: end },
-        endTime: { gt: start },
-        status: { not: 'CANCELLED' },
-      },
-    });
-    if (conflict) return res.status(409).json({ error: 'Ese horario ya no está disponible' });
-
-    let patient = await prisma.patient.findFirst({
-      where: { tenantId: tenant.id, email: email || '' },
-    });
-    if (!patient) {
-      patient = await prisma.patient.create({
-        data: { tenantId: tenant.id, fullName, email, phone, tags: ['booking_online'] },
-      });
+    const localMinute = localParts.hour * 60 + localParts.minute;
+    const openingMinute = DEFAULT_WORK_START * 60;
+    if (localParts.minute % 1 !== 0 || (localMinute - openingMinute) % interval !== 0 || start.getUTCSeconds() !== 0 || start.getUTCMilliseconds() !== 0) {
+      return res.status(400).json({ error: 'El horario solicitado no coincide con los intervalos disponibles' });
     }
 
-    const appointment = await prisma.appointment.create({
-      data: {
-        tenantId: tenant.id,
-        patientId: patient.id,
-        startTime: start,
-        endTime: end,
-        status: 'SCHEDULED',
-      },
-    });
+    let appointment;
+    try {
+      appointment = await prisma.$transaction(async (tx) => {
+        const conflict = await tx.appointment.findFirst({
+          where: {
+            tenantId: tenant.id,
+            startTime: { lt: end },
+            endTime: { gt: start },
+            status: { notIn: ['CANCELLED', 'NO_SHOW'] },
+          },
+          select: { id: true },
+        });
+        if (conflict) return null;
+
+        let patient = email
+          ? await tx.patient.findFirst({ where: { tenantId: tenant.id, email } })
+          : null;
+        if (!patient) {
+          patient = await tx.patient.create({
+            data: { tenantId: tenant.id, fullName, email: email || null, phone: phone || null, tags: ['booking_online'] },
+          });
+        }
+
+        return tx.appointment.create({
+          data: {
+            tenantId: tenant.id,
+            patientId: patient.id,
+            startTime: start,
+            endTime: end,
+            status: 'SCHEDULED',
+          },
+        });
+      }, { isolationLevel: 'Serializable' });
+    } catch (error) {
+      const prismaError = error as { code?: string };
+      if (prismaError.code === 'P2034') {
+        return res.status(409).json({ error: 'Ese horario acaba de ser reservado. Elige otro.' });
+      }
+      throw error;
+    }
+    if (!appointment) return res.status(409).json({ error: 'Ese horario ya no está disponible' });
 
     if (email) {
       const appUrl = process.env.APP_URL || 'http://localhost:3000';
@@ -204,9 +262,9 @@ publicRouter.post('/:slug/book', bookingLimiter, validate(publicBookingSchema), 
       const portalLink = `${appUrl}/portal/${slug}/${patient.id}?token=${portalToken}`;
       sendEmail({
         to: email,
-        subject: 'Cita confirmada — Nexora',
-        text: `Hola ${fullName},\n\nTu cita ha sido confirmada para el ${start.toLocaleDateString('es-ES')} a las ${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}.\n\nGestiona tus citas aquí: ${portalLink}\n\n— Nexora`,
-        html: `<p>Hola <strong>${escapeHtml(fullName)}</strong>,</p><p>Tu cita ha sido confirmada para el <strong>${start.toLocaleDateString('es-ES')}</strong> a las <strong>${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</strong>.</p><p>Gestiona tus citas: <a href="${portalLink}">${portalLink}</a></p><p>— Nexora</p>`,
+        subject: 'Solicitud de cita recibida — Nexora',
+        text: `Hola ${fullName},\n\nHemos recibido tu solicitud de cita para el ${start.toLocaleDateString('es-ES', { timeZone })} a las ${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone })}. La clínica debe confirmar la reserva.\n\nGestiona tus citas aquí: ${portalLink}\n\n— Nexora`,
+        html: `<p>Hola <strong>${escapeHtml(fullName)}</strong>,</p><p>Hemos recibido tu solicitud de cita para el <strong>${start.toLocaleDateString('es-ES', { timeZone })}</strong> a las <strong>${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone })}</strong>. La clínica debe confirmar la reserva.</p><p>Gestiona tus citas: <a href="${portalLink}">${portalLink}</a></p><p>— Nexora</p>`,
       }).catch(err => logger.error({ error: err }, 'Failed to send booking confirmation email'));
     }
 
