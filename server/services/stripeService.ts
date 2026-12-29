@@ -65,7 +65,7 @@ export const PRICING_PLANS: Record<string, PlanConfig> = {
     features: [
       'Todo lo incluido en Starter',
       'Gestión de equipo y permisos',
-      'Gestión de equipo y permisos',
+      'Herramientas de seguimiento administrativo',
       'Reservas públicas configurables',
       'Acompañamiento de puesta en marcha',
     ],
