@@ -70,7 +70,7 @@ export const tenantConfigSchema = z.object({
   logoUrl: z.string().max(500).optional(),
   contactPhone: z.string().max(50).optional(),
   contactEmail: z.string().email().optional().or(z.literal('')),
-  publicBookingEnabled: z.boolean().optional(),
+  publicBookingEnabled: z.literal(false).optional(),
   appointmentInterval: z.number().int().min(5).max(240).optional(),
   locale: z.string().max(10).optional(),
   timezone: z.string().min(1).max(100).refine((value) => {
