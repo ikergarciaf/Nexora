@@ -444,20 +444,23 @@ authRouter.post('/demo-register', registrationLimiter, validate(demoRegisterSche
 
     const slug = clinicName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + crypto.randomUUID();
 
-    const tenant = await prisma.tenant.create({
-      data: {
-        name: sanitize(clinicName),
-        slug,
-        specialty: clinicType || 'Fisioterapia',
-        contactPhone: phone || '',
-        trialEndsAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
-        subscriptionStatus: 'trialing',
-        subscriptionPlan: 'STARTER',
-      },
-    });
+    const tenant = await prisma.$transaction(async (tx) => {
+      const createdTenant = await tx.tenant.create({
+        data: {
+          name: sanitize(clinicName),
+          slug,
+          specialty: clinicType || 'Fisioterapia',
+          contactPhone: phone || '',
+          trialEndsAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+          subscriptionStatus: 'trialing',
+          subscriptionPlan: 'STARTER',
+        },
+      });
 
-    await prisma.tenantUser.create({
-      data: { userId: user.id, tenantId: tenant.id, role: 'OWNER' },
+      await tx.tenantUser.create({
+        data: { userId: user.id, tenantId: createdTenant.id, role: 'OWNER' },
+      });
+      return createdTenant;
     });
 
     const tokens = await generateTokens({ id: user.id, isSuperAdmin: user.isSuperAdmin });
