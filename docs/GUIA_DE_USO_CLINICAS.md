@@ -55,7 +55,7 @@ No utilices campos de notas para almacenar datos sanitarios reales durante la fa
 
 La agenda muestra inicialmente el día actual de la clínica. Selecciona otra fecha o activa «Todas las fechas» para ampliar la consulta. Usa el buscador para consultar por nombre del paciente, servicio o estado y los controles «Anterior» y «Siguiente» para recorrer los resultados. El resumen «Hoy» utiliza la zona horaria configurada para la clínica.
 
-Al crear o editar una cita, busca al paciente por nombre, correo o teléfono y selecciónalo en la lista. Si todavía no existe, abre «Ir a pacientes», crea el registro administrativo y vuelve a la agenda. Los formularios muestran los errores de guardado para que puedas corregir los datos y reintentar.
+Al crear o editar una cita, busca al paciente por nombre, correo o teléfono y selecciónalo en la lista. Si todavía no existe, pulsa «Crear paciente aquí» y después «Crear y seleccionar». El alta utiliza los datos administrativos introducidos y mantiene abierto el formulario de cita. Los formularios muestran los errores de guardado para que puedas corregir los datos y reintentar.
 
 En **Agenda** puedes consultar las citas y trabajar con la planificación del centro.
 

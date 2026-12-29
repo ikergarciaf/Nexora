@@ -116,7 +116,7 @@ interface EditAppointmentForm {
   roomId: string;
 }
 
-export default function AgendaView({ isDarkMode, clinicConfig, onNavigate }: AgendaViewProps) {
+export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps) {
   const timeZone = getSafeTimeZone(clinicConfig.timezone);
   const { refreshData: refreshDashboard } = useDashboardData();
   const [appointments, setAppointments] = useState<AppointmentData[]>([]);
@@ -253,6 +253,14 @@ export default function AgendaView({ isDarkMode, clinicConfig, onNavigate }: Age
     }
   };
 
+  const openNewAppointment = () => {
+    const configured = clinicConfig.appointmentInterval;
+    const duration = typeof configured === 'number' && configured >= 5 && configured <= 480 ? configured : 30;
+    setNewAppointmentForm({ patientId: '', date: allDates ? clinicDateKey(new Date(), timeZone) : selectedDate, time: '', durationMinutes: duration, doctorId: '', roomId: '' });
+    setErrorMessage('');
+    setIsAddAppointmentModalOpen(true);
+  };
+
   return (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12  pb-24 mt-8">
       {errorMessage && (
@@ -268,7 +276,7 @@ export default function AgendaView({ isDarkMode, clinicConfig, onNavigate }: Age
         </div>
         <div className="flex items-center gap-3">
           <button
-            onClick={() => setIsAddAppointmentModalOpen(true)}
+            onClick={openNewAppointment}
             className="flex min-h-11 items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-800"
           >
             <Plus className="w-4 h-4" /> Nueva cita
@@ -321,7 +329,7 @@ export default function AgendaView({ isDarkMode, clinicConfig, onNavigate }: Age
                       {!listLoading && <p className={`text-[13px] mb-4 ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>{listError || (query ? 'Prueba con otro término de búsqueda.' : allDates ? 'Añade una cita para empezar.' : 'Selecciona otro día o consulta todas las fechas.')}</p>}
                       {!listLoading && (
                       <button
-                        onClick={() => listError ? setRevision(value => value + 1) : query ? setSearchTerm('') : setIsAddAppointmentModalOpen(true)}
+                        onClick={() => listError ? setRevision(value => value + 1) : query ? setSearchTerm('') : openNewAppointment()}
                         className="text-[#5469d4] font-semibold text-[13px] hover:underline dark:text-[#a5b4fc]"
                       >
                         {listError ? 'Reintentar' : query ? 'Limpiar búsqueda' : 'Añadir cita'}
@@ -536,10 +544,6 @@ export default function AgendaView({ isDarkMode, clinicConfig, onNavigate }: Age
                   <div>
                     <PatientPicker value={newAppointmentForm.patientId}
                       onChange={patientId => setNewAppointmentForm({ ...newAppointmentForm, patientId })} />
-                    <button type="button" className="mt-2 text-sm font-semibold text-teal-700 underline"
-                      onClick={() => { setIsAddAppointmentModalOpen(false); onNavigate('pacientes'); }}>
-                      Ir a pacientes
-                    </button>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
@@ -565,17 +569,11 @@ export default function AgendaView({ isDarkMode, clinicConfig, onNavigate }: Age
                   </div>
                   <div>
                     <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Duración (minutos)</label>
-                    <select
+                    <input type="number" min={5} max={480} required
                       value={newAppointmentForm.durationMinutes}
-                      onChange={(e) => setNewAppointmentForm({...newAppointmentForm, durationMinutes: parseInt(e.target.value)})}
+                      onChange={(e) => setNewAppointmentForm({...newAppointmentForm, durationMinutes: Number(e.target.value)})}
                       className="w-full px-3 py-2 border border-[#e3e8ee] rounded-[4px] text-[13px] text-[#1a1f36] focus:border-[#5469d4] focus:ring-1 focus:ring-[#5469d4] outline-none shadow-sm transition-all"
-                    >
-                      <option value={15}>15 minutos</option>
-                      <option value={30}>30 minutos</option>
-                      <option value={45}>45 minutos</option>
-                      <option value={60}>1 hora</option>
-                      <option value={90}>1.5 horas</option>
-                    </select>
+                    />
                   </div>
                   <div>
                     <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Profesional asignado</label>
