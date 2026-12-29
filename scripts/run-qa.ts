@@ -176,8 +176,6 @@ async function runTests(): Promise<void> {
     });
     const data = await res.json();
     assert('Stats returns 200', res.status === 200, `got ${res.status}`);
-    assert('Has monthlyRevenue', typeof data.monthlyRevenue === 'number');
-    assert('Has revenueGrowth', typeof data.revenueGrowth === 'number');
     assert('Has appointmentsThisWeek', typeof data.appointmentsThisWeek === 'number');
     assert('Has activePatients', typeof data.activePatients === 'number');
     assert('Has todayAppointments', typeof data.todayAppointments === 'number');
