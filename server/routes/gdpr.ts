@@ -79,82 +79,62 @@ gdprRouter.post('/delete', async (req, res) => {
   const userId = req.user!.id;
   const { password } = req.body;
 
-  if (!password) throw new ValidationError('Contraseña requerida para eliminar la cuenta');
-
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new NotFoundError('Usuario');
-
-  if (user.passwordHash) {
-    const valid = await bcrypt.compare(password, user.passwordHash);
-    if (!valid) throw new AuthError('Contraseña incorrecta');
+  if (!user.passwordHash) {
+    return res.status(409).json({ error: 'Las cuentas que utilizan únicamente Google deben solicitar la eliminación mediante el canal de privacidad de Nexora.' });
+  }
+  if (typeof password !== 'string' || !password) {
+    throw new ValidationError('Contraseña requerida para eliminar la cuenta');
   }
 
-  await prisma.$transaction(async (tx) => {
+  const valid = await bcrypt.compare(password, user.passwordHash);
+  if (!valid) throw new AuthError('Contraseña incorrecta');
+
+  const result = await prisma.$transaction(async (tx) => {
     const memberships = await tx.tenantUser.findMany({
       where: { userId },
       select: { tenantId: true, role: true },
     });
+    const ownedTenantIds = memberships.filter(m => m.role === 'OWNER').map(m => m.tenantId);
 
-    const ownedTenantIds = memberships
-      .filter(m => m.role === 'OWNER')
-      .map(m => m.tenantId);
-
-    const otherOwnerCounts = await tx.tenantUser.groupBy({
-      by: ['tenantId'],
-      where: { tenantId: { in: ownedTenantIds }, role: 'OWNER', userId: { not: userId } },
-      _count: { tenantId: true },
-    });
-
-    const deletableTenantIds = new Set(
-      otherOwnerCounts.filter(g => g._count.tenantId === 0).map(g => g.tenantId),
-    );
-
-    const tenantPatients = await tx.patient.findMany({
-      where: { tenantId: { in: [...deletableTenantIds] } },
-      select: { id: true, tenantId: true },
-    });
-
-    const patientIdsByTenant = new Map<string, string[]>();
-    for (const p of tenantPatients) {
-      const list = patientIdsByTenant.get(p.tenantId) || [];
-      list.push(p.id);
-      patientIdsByTenant.set(p.tenantId, list);
+    if (ownedTenantIds.length > 0) {
+      const otherOwners = await tx.tenantUser.findMany({
+        where: { tenantId: { in: ownedTenantIds }, role: 'OWNER', userId: { not: userId } },
+        select: { tenantId: true },
+      });
+      const tenantsWithoutAnotherOwner = ownedTenantIds.filter(
+        tenantId => !otherOwners.some(owner => owner.tenantId === tenantId),
+      );
+      if (tenantsWithoutAnotherOwner.length > 0) {
+        return { deleted: false as const };
+      }
     }
 
-    for (const tenantId of deletableTenantIds) {
-      const allPatientIds = patientIdsByTenant.get(tenantId) || [];
-
-      await Promise.all([
-        tx.campaignRecipient.deleteMany({ where: { campaign: { tenantId } } }),
-        tx.campaign.deleteMany({ where: { tenantId } }),
-        tx.inventoryItem.deleteMany({ where: { tenantId } }),
-        tx.pushSubscription.deleteMany({ where: { tenantId } }),
-        tx.patientDocument.deleteMany({ where: { patientId: { in: allPatientIds }, tenantId } }),
-        tx.consent.deleteMany({ where: { patientId: { in: allPatientIds }, tenantId } }),
-        tx.appointment.deleteMany({ where: { patientId: { in: allPatientIds }, tenantId } }),
-        tx.invoice.deleteMany({ where: { patientId: { in: allPatientIds }, tenantId } }),
-        tx.patient.deleteMany({ where: { tenantId } }),
-        tx.shift.deleteMany({ where: { tenantId } }),
-        tx.room.deleteMany({ where: { tenantId } }),
-        tx.treatment.deleteMany({ where: { tenantId } }),
-        tx.tenantUser.deleteMany({ where: { tenantId } }),
-      ]);
-      await tx.tenant.delete({ where: { id: tenantId } });
-
-      logger.info({ tenantId }, 'Tenant fully deleted (no remaining owners)');
+    const tenantIds = memberships.map(m => m.tenantId);
+    if (tenantIds.length > 0) {
+      // Preserve the clinic's appointment history when this user leaves its team.
+      await tx.appointment.updateMany({
+        where: { doctorId: userId, tenantId: { in: tenantIds } },
+        data: { doctorId: null },
+      });
     }
 
-    const remainingTenantIds = memberships
-      .filter(m => !ownedTenantIds.includes(m.tenantId))
-      .map(m => m.tenantId);
-
-    await tx.appointment.deleteMany({ where: { doctorId: userId, tenantId: { in: remainingTenantIds } } });
-    await tx.shift.deleteMany({ where: { userId } });
     await tx.tenantUser.deleteMany({ where: { userId } });
     await tx.user.delete({ where: { id: userId } });
+    // Retain security/audit history while removing its direct user reference.
+    await tx.auditLog.updateMany({ where: { userId }, data: { userId: null } });
+
+    return { deleted: true as const };
   });
 
+  if (!result.deleted) {
+    return res.status(409).json({
+      error: 'Eres el único propietario de una o varias clínicas. Transfiere primero la propiedad a otro administrador para conservar los datos y poder eliminar tu cuenta.',
+    });
+  }
+
   logger.info({ userId }, 'User GDPR account deletion completed');
-  logAudit({ tenantId: '', userId: req.user?.id, action: 'gdpr.delete', entity: 'user', entityId: userId });
+  logAudit({ tenantId: '', action: 'gdpr.delete', entity: 'user', entityId: userId });
   res.json({ success: true, message: 'Cuenta eliminada correctamente' });
 });
