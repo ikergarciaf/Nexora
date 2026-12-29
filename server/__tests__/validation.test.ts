@@ -266,6 +266,10 @@ describe('demoRequestSchema', () => {
     expect(demoRequestSchema.safeParse(validRequest).success).toBe(true);
   });
 
+  it('accepts a selected plan and billing interval', () => {
+    expect(demoRequestSchema.safeParse({ ...validRequest, plan: 'PRO', interval: 'year' }).success).toBe(true);
+  });
+
   it('requires explicit privacy consent', () => {
     expect(demoRequestSchema.safeParse({ ...validRequest, acceptPrivacy: false }).success).toBe(false);
   });
