@@ -87,7 +87,7 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
         <h1 className={`text-[28px] font-bold tracking-tight mb-6 transition-colors ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Hoy</h1>
 
         {/* Acciones Rápidas */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-8">
           {quickActions.map((action) => (
             <button
               key={action.id}
@@ -165,22 +165,41 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
                     <td colSpan={4} className="px-4 py-8 text-center text-[13px] text-[#4f566b] dark:text-gray-500">No hay citas programadas para hoy</td>
                   </tr>
                 ) : (
-                  todayAppointments.map((apt) => (
-                    <tr key={apt.id} className={`transition-colors cursor-pointer ${isDarkMode ? 'hover:bg-[#334155]' : 'hover:bg-[#f6f9fc]'}`} onClick={() => onNavigate('agenda')}>
-                      <td className={`px-4 py-3 text-[13px] font-medium ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{formatAppointmentTime(apt.startTime)}</td>
-                      <td className={`px-4 py-3 text-[13px] ${isDarkMode ? 'text-gray-300' : 'text-[#4f566b]'}`}>{apt.patientName}</td>
-                      <td className={`px-4 py-3 text-[13px] ${isDarkMode ? 'text-gray-300' : 'text-[#4f566b]'}`}>{apt.type}</td>
-                      <td className="px-4 py-3 text-right">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-[4px] text-[12px] font-medium ${
-                          apt.status === 'CONFIRMED' ? (isDarkMode ? 'bg-blue-900/30 text-blue-400' : 'bg-[#e3f2fd] text-[#0d47a1]') :
-                          apt.status === 'IN_PROGRESS' ? (isDarkMode ? 'bg-green-900/30 text-green-400' : 'bg-[#e8f5e9] text-[#1b5e20]') :
-                          (isDarkMode ? 'bg-orange-900/30 text-orange-400' : 'bg-[#fff3e0] text-[#e65100]')
-                        }`}>
-                          {apt.status === 'CONFIRMED' ? 'Confirmada' : apt.status === 'IN-PROGRESS' ? 'En sala' : 'Pendiente'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
+                  todayAppointments.map((apt) => {
+                    const statusLabels: Record<string, string> = {
+                      SCHEDULED: 'Programada',
+                      CONFIRMED: 'Confirmada',
+                      IN_PROGRESS: 'En curso',
+                      COMPLETED: 'Completada',
+                      CANCELLED: 'Cancelada',
+                      NO_SHOW: 'No asistió',
+                    };
+                    const statusStyles: Record<string, string> = {
+                      SCHEDULED: isDarkMode ? 'bg-amber-900/30 text-amber-300' : 'bg-amber-50 text-amber-800',
+                      CONFIRMED: isDarkMode ? 'bg-blue-900/30 text-blue-300' : 'bg-blue-50 text-blue-800',
+                      IN_PROGRESS: isDarkMode ? 'bg-green-900/30 text-green-300' : 'bg-green-50 text-green-800',
+                      COMPLETED: isDarkMode ? 'bg-slate-700 text-slate-200' : 'bg-slate-100 text-slate-700',
+                      CANCELLED: isDarkMode ? 'bg-red-900/30 text-red-300' : 'bg-red-50 text-red-700',
+                      NO_SHOW: isDarkMode ? 'bg-orange-900/30 text-orange-300' : 'bg-orange-50 text-orange-800',
+                    };
+                    return (
+                      <tr key={apt.id} className={`transition-colors ${isDarkMode ? 'hover:bg-[#334155]' : 'hover:bg-[#f6f9fc]'}`}>
+                        <td className={`px-4 py-3 text-[13px] font-medium ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{formatAppointmentTime(apt.startTime)}</td>
+                        <td className={`px-4 py-3 text-[13px] ${isDarkMode ? 'text-gray-300' : 'text-[#4f566b]'}`}>{apt.patientName}</td>
+                        <td className={`px-4 py-3 text-[13px] ${isDarkMode ? 'text-gray-300' : 'text-[#4f566b]'}`}>{apt.type || '—'}</td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex items-center justify-end gap-2">
+                            <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusStyles[apt.status] || statusStyles.SCHEDULED}`}>
+                              {statusLabels[apt.status] || 'Programada'}
+                            </span>
+                            <button type="button" onClick={() => onNavigate('agenda')} aria-label={`Ver agenda para ${apt.patientName}`} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-teal-700 transition hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:text-teal-300 dark:hover:bg-slate-700">
+                              Ver
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
