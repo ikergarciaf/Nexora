@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Shield, Users, Building2, CreditCard, BarChart, Activity, Settings, LogOut, Search, ChevronDown, CheckCircle2, XCircle, Trash2 } from 'lucide-react';
 import { api } from '../services/api';
+import { clearTokens } from '../services/httpClient';
 
 const SIDEBAR_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: BarChart },
@@ -26,12 +27,18 @@ export default function AdminPanel() {
     } catch { navigate('/dashboard'); }
   }, []);
 
-  const logout = () => {
-    localStorage.removeItem('accessToken');
+  const logout = async () => {
+    try {
+      await api.post('/api/auth/logout');
+    } catch {
+      // Clear the local session even if the server is temporarily unavailable.
+    }
+    clearTokens();
     localStorage.removeItem('user_info');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('tenantId');
-    navigate('/');
+    localStorage.removeItem('active_tenant_id');
+    localStorage.removeItem('tenant_slug');
+    localStorage.removeItem('clinic-name');
+    navigate('/login');
   };
 
   return (
