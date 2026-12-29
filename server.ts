@@ -292,7 +292,7 @@ async function startServer() {
   // Only public clinic logos are served from this directory. Patient documents are never exposed via static hosting.
   app.get('/uploads/:filename', (req, res) => {
     const filename = path.basename(req.params.filename);
-    if (!/^logo-[a-zA-Z0-9-]+\\.(png|jpg|jpeg|gif|webp)$/.test(filename)) {
+    if (!/^logo-[a-zA-Z0-9-]+\.(png|jpg|jpeg|gif|webp)$/.test(filename)) {
       return res.status(404).end();
     }
     res.setHeader('X-Content-Type-Options', 'nosniff');
