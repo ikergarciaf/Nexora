@@ -46,7 +46,7 @@ patientRouter.get('/', async (req, res) => {
   }
 });
 
-patientRouter.post('/', validate(patientSchema), async (req, res) => {
+patientRouter.post('/', requireRole(['OWNER', 'ADMIN', 'STAFF']), validate(patientSchema), async (req, res) => {
   try {
     let tenantId: string;
     try { tenantId = getTenantId(req); } catch { return res.status(400).json({ error: 'No tenant context' }); }
