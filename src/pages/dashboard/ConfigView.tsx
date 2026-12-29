@@ -357,13 +357,16 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
               type="button"
               role="switch"
               aria-checked={Boolean(configData.publicBookingEnabled)}
-              aria-label="Activar o desactivar las solicitudes de reserva online"
-              onClick={() => updateClinicConfig({ publicBookingEnabled: !configData.publicBookingEnabled })}
-              className={`w-12 h-6 rounded-full transition-colors relative ${configData.publicBookingEnabled ? 'bg-[#008477]' : 'bg-gray-300'}`}
+              aria-label={configData.publicBookingEnabled ? "Desactivar las solicitudes de reserva online" : "Reservas online desactivadas mientras se completa el horario semanal"}
+              disabled={!configData.publicBookingEnabled}
+              onClick={() => updateClinicConfig({ publicBookingEnabled: false })}
+              className={`w-12 h-6 rounded-full transition-colors relative ${configData.publicBookingEnabled ? 'bg-[#008477]' : 'bg-gray-300'} ${!configData.publicBookingEnabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}`}
             >
               <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${configData.publicBookingEnabled ? 'left-7' : 'left-1'}`} />
             </button>
           </div>
+
+          <p className="text-xs leading-5 text-amber-700 dark:text-amber-300">La activación está bloqueada en esta versión: falta configurar horarios semanales, festivos y disponibilidad por profesional. Si ya estaba activa, puedes desactivarla aquí.</p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <a href={window.location.origin + '/whatsapp-demo?slug=' + String(configData.slug || localStorage.getItem('active_tenant_id') || '')} target="_blank" rel="noreferrer" className="p-4 border rounded-xl hover:border-[#25D366] transition-all flex flex-col gap-2 bg-gray-50 dark:bg-gray-800 dark:border-gray-700">
