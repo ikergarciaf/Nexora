@@ -1,64 +1,79 @@
-# Nexora — Software Clínico Inteligente
+# Nexora — Gestión de recepción y operaciones para clínicas
 
-Plataforma SaaS para clínicas y profesionales de la salud. Agenda, historia clínica, facturación, e IA en una sola herramienta.
+Nexora es una aplicación web en evolución para ayudar a clínicas y centros de salud a organizar su recepción, agenda y tareas administrativas desde un único panel.
 
-## Stack
+## Alcance actual
 
-- **Frontend:** React 19 + TypeScript + Tailwind CSS v4 + Vite
-- **Backend:** Express + Prisma + PostgreSQL
-- **Autenticación:** JWT + Google OAuth
-- **IA:** Gemini API (Google AI)
-- **Pagos:** Stripe
-- **Email:** Nodemailer (SMTP)
-- **Infraestructura:** Docker, CI/CD via GitHub Actions
+El MVP se centra en los procesos operativos que pueden validarse sin sustituir el software clínico de un centro:
+
+- Agenda y gestión de citas.
+- Registro administrativo y datos de contacto de pacientes.
+- Configuración de servicios y horarios.
+- Gestión de usuarios y equipo.
+- Solicitudes de reserva pública, sujetas a configuración y validación.
+- Panel de actividad para consultar la operativa del centro.
+
+La demostración conversacional de WhatsApp es interna. **No equivale a una conexión activa con WhatsApp Business ni envía mensajes reales.** La integración, los recordatorios automáticos y el uso de IA en producción requieren configuración, pruebas y monitorización independientes.
+
+Los módulos de historia clínica y herramientas clínicas específicas por especialidad no forman parte del alcance comercial actual y están desactivados desde el panel. No introduzcas datos sanitarios reales en la versión de pruebas.
+
+## Estado del producto
+
+Nexora está en fase de estabilización y validación. El repositorio contiene integraciones preparatorias para algunos servicios externos, pero su presencia en el código no significa que estén configuradas o listas para producción.
+
+Antes de incorporar una clínica se deben completar, como mínimo, la revisión de permisos y aislamiento entre centros, el análisis de dependencias, las pruebas de integración, la configuración de copias de seguridad y la revisión legal y de privacidad aplicable.
+
+## Stack técnico
+
+- **Frontend:** React 19, TypeScript, Vite y Tailwind CSS.
+- **Backend:** Node.js, Express y TypeScript.
+- **Datos:** PostgreSQL y Prisma.
+- **Autenticación:** sesiones/token de aplicación y proveedores configurables.
+- **Servicios en preparación:** Stripe, SMTP, Google OAuth, WhatsApp/Twilio y API de IA.
+- **Calidad:** Vitest, TypeScript y GitHub Actions.
 
 ## Requisitos
 
-- Node.js 20+
-- PostgreSQL 16+
-- Una API key de Gemini (para funciones IA)
+- Node.js 20 o superior.
+- PostgreSQL compatible con la versión de Prisma del proyecto.
 
-## Variables de Entorno
-
-Copiar `.env.example` a `.env` y configurar:
-
-| Variable | Descripción |
-|---|---|
-| `DATABASE_URL` | Conexión PostgreSQL |
-| `JWT_SECRET` | Secreto para firmar JWTs |
-| `GEMINI_API_KEY` | API key de Google Gemini |
-| `STRIPE_SECRET_KEY` | API key de Stripe |
-| `STRIPE_WEBHOOK_SECRET` | Webhook secret de Stripe |
-| `SMTP_HOST/USER/PASS` | Configuración SMTP para emails |
-| `VITE_GOOGLE_CLIENT_ID` | ID de cliente Google OAuth |
-
-## Desarrollo
+## Desarrollo local
 
 ```bash
 npm install
 cp .env.example .env
+```
+
+Configura en `.env` únicamente las variables necesarias para el entorno local y después ejecuta:
+
+```bash
 npm run db:push
 npm run dev
 ```
 
-## Comandos
+Utiliza una base de datos de desarrollo y datos ficticios. No conectes servicios reales ni importes datos de pacientes para probar cambios.
+
+## Comandos útiles
 
 | Comando | Descripción |
 |---|---|
-| `npm run dev` | Inicia servidor de desarrollo |
-| `npm run build` | Build de producción |
-| `npm run test` | Tests (vitest) |
-| `npm run lint` | TypeScript check |
-| `npm run db:migrate` | Ejecuta migraciones Prisma |
-| `npm run seed` | Datos de prueba iniciales |
-| `npm run start` | Inicia en producción |
+| `npm run dev` | Inicia la aplicación en desarrollo. |
+| `npm run build` | Genera el build de producción. |
+| `npm run test:run` | Ejecuta las pruebas automatizadas. |
+| `npm run lint` | Comprueba los tipos de TypeScript. |
+| `npm run db:migrate` | Ejecuta migraciones en desarrollo. |
+| `npm run db:seed` | Carga datos de prueba. |
+| `npm run start` | Inicia el servidor en modo producción. |
 
-## Producción
+## Documentación
 
-```bash
-docker compose up -d
-```
+- [Guía de uso para clínicas](docs/GUIA_DE_USO_CLINICAS.md)
+- [Plan de estabilización y lanzamiento](docs/PLAN_DE_LANZAMIENTO.md)
+
+## Seguridad y privacidad
+
+No se debe afirmar que Nexora cumple por sí solo todos los requisitos del RGPD/LOPDGDD ni que dispone de certificaciones, cifrado, alojamiento o copias de seguridad concretas sin evidencia técnica y contractual. Antes de tratar datos reales, deben revisarse las medidas de seguridad, los roles de responsable y encargado, los subencargados, la conservación, los derechos y los procedimientos de incidentes.
 
 ## Licencia
 
-MIT — ver [LICENSE](LICENSE).
+MIT — consulta el archivo [LICENSE](LICENSE).
