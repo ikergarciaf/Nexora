@@ -24,6 +24,7 @@ export interface Appointment {
   status: string;
   aiAlert?: boolean;
   aiScore?: number;
+  aiAlertReason?: string | null;
   patient?: { id: string; fullName: string; email?: string; phone?: string };
   treatment?: { id: string; name: string; duration?: number; price?: number };
 }
