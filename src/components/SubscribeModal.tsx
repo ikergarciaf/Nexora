@@ -5,17 +5,17 @@ import { Lock, Check, ChevronRight } from 'lucide-react';
 const PLANS = [
   {
     key: 'STARTER', name: 'Starter', monthly: 29, yearly: 24,
-    features: ['Agenda y gestión de citas', 'Datos administrativos de pacientes', 'Configuración básica del centro', 'Panel de actividad', 'Acceso desde navegador'],
+    features: ['Agenda y gestión de citas', 'Datos administrativos de pacientes', 'Servicios y preferencias del centro', 'Gestión de equipo y permisos', 'Panel de actividad'],
     popular: false,
   },
   {
     key: 'PRO', name: 'Pro', monthly: 59, yearly: 49,
-    features: ['Todo lo incluido en Starter', 'Gestión de equipo y permisos', 'Herramientas de seguimiento administrativo', 'Acompañamiento de puesta en marcha'],
+    features: ['Todo lo incluido en Starter', 'Puesta en marcha asistida', 'Revisión del flujo de recepción', 'Sesión de configuración del equipo'],
     popular: true,
   },
   {
     key: 'PREMIUM', name: 'Premium', monthly: 89, yearly: 75,
-    features: ['Todo lo incluido en Pro', 'Configuración ampliada bajo propuesta', 'Web de clínica bajo proyecto', 'Configuración asistida', 'Alcance y soporte definidos en propuesta'],
+    features: ['Todo lo incluido en Pro', 'Diseño web para clínica bajo proyecto', 'Preparación de contenidos y publicación', 'Alcance y soporte definidos en propuesta'],
     popular: false,
   },
 ];
