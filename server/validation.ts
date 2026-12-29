@@ -13,6 +13,8 @@ export const demoRequestSchema = z.object({
   phone: z.string().trim().min(6).max(30),
   clinicType: z.string().trim().min(2).max(80),
   clinicName: z.string().trim().min(2).max(200),
+  plan: z.enum(['STARTER', 'PRO', 'PREMIUM']).optional(),
+  interval: z.enum(['month', 'year']).optional(),
   acceptPrivacy: z.literal(true),
 }).strict();
 
