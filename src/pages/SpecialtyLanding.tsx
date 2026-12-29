@@ -15,8 +15,8 @@ const SPECIALTY_LABELS: Record<string, string> = {
 const CORE_FEATURES = [
   { icon: CalendarDays, title: 'Agenda y citas', description: 'Consulta la planificación, registra solicitudes y mantén el estado de cada cita actualizado.' },
   { icon: Users, title: 'Gestión administrativa', description: 'Organiza los datos de contacto y la información necesaria para el trabajo diario de recepción.' },
-  { icon: ClipboardList, title: 'Servicios y horarios', description: 'Configura los servicios del centro y los datos básicos que necesita el equipo.' },
-  { icon: Globe, title: 'Solicitudes online', description: 'Ofrece un formulario de solicitud de cita cuando el flujo esté configurado y validado.' },
+  { icon: ClipboardList, title: 'Servicios y preferencias', description: 'Configura los servicios del centro y sus preferencias básicas.' },
+  { icon: Globe, title: 'Panel de actividad', description: 'Consulta las citas, los pacientes y la actividad reciente del centro.' },
 ];
 
 export default function SpecialtyLanding() {
