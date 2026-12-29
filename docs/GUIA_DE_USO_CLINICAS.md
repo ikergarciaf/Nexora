@@ -93,7 +93,7 @@ Nexora incluye un trabajador programado que revisa las citas próximas y puede e
 
 Para que funcione en el entorno desplegado deben estar configuradas y verificadas las variables SMTP (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS y SMTP_FROM), y la migración de seguimiento de entregas debe estar aplicada. Si el proveedor de correo no está configurado o rechaza el mensaje, el trabajador no marca el recordatorio como enviado y puede volver a intentarlo en una ejecución posterior.
 
-El recordatorio se envía por correo a pacientes con una dirección registrada y citas en estado programado dentro de las próximas 24 horas. Si una cita se cancela o se cambia de hora, se actualiza el estado de su recordatorio. **Esta función no envía mensajes por WhatsApp ni SMS.** Antes de activarla para pacientes reales, la clínica debe validar su política de comunicaciones y la información de privacidad.
+El recordatorio se envía por correo a pacientes con una dirección registrada y citas en estado programado o confirmado dentro de las próximas 24 horas. Si una cita se cancela o se cambia de hora, se actualiza el estado de su recordatorio. **Esta función no envía mensajes por WhatsApp ni SMS.** Antes de activarla para pacientes reales, la clínica debe validar su política de comunicaciones y la información de privacidad.
 
 ## 9. Demostración de WhatsApp
 
