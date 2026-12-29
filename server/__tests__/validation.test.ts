@@ -59,8 +59,12 @@ describe('patientSchema', () => {
   it('accepts fullName only', () => {
     expect(patientSchema.safeParse({ fullName: 'John Doe' }).success).toBe(true);
   });
-  it('accepts all fields', () => {
-    expect(patientSchema.safeParse({ fullName: 'John Doe', email: 'john@test.com', phone: '555-0100', medicalRecord: 'Notes', nutritionalPlan: 'Diet' }).success).toBe(true);
+  it('accepts administrative contact fields', () => {
+    expect(patientSchema.safeParse({ fullName: 'John Doe', email: 'john@test.com', phone: '555-0100' }).success).toBe(true);
+  });
+  it('rejects clinical-record fields outside the MVP scope', () => {
+    expect(patientSchema.safeParse({ fullName: 'John Doe', medicalRecord: 'Notes' }).success).toBe(false);
+    expect(patientUpdateSchema.safeParse({ nutritionalPlan: 'Diet' }).success).toBe(false);
   });
   it('rejects empty fullName', () => {
     expect(patientSchema.safeParse({ fullName: '' }).success).toBe(false);
