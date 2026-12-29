@@ -218,7 +218,10 @@ describe('createTenantSchema', () => {
 
 describe('publicBookingSchema', () => {
   it('accepts valid booking', () => {
-    expect(publicBookingSchema.safeParse({ startTime: '2026-05-14T10:00:00.000Z', fullName: 'John' }).success).toBe(true);
+    expect(publicBookingSchema.safeParse({ startTime: '2026-05-14T10:00:00.000Z', fullName: 'John', privacyNoticeAccepted: true }).success).toBe(true);
+  });
+  it('requires explicit privacy notice acknowledgement', () => {
+    expect(publicBookingSchema.safeParse({ startTime: '2026-05-14T10:00:00.000Z', fullName: 'John', privacyNoticeAccepted: false }).success).toBe(false);
   });
   it('rejects missing fullName', () => {
     expect(publicBookingSchema.safeParse({ startTime: '2026-05-14T10:00:00.000Z' }).success).toBe(false);
