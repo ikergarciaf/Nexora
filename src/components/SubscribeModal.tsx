@@ -6,12 +6,12 @@ import { apiFetch, apiHeaders } from '../services/httpClient';
 const PLANS = [
   {
     key: 'STARTER', name: 'Starter', monthly: 29, yearly: 24,
-    features: ['Agenda y gestión de citas', 'Datos administrativos de pacientes', 'Configuración básica del centro', 'Panel de actividad', 'Configuración básica del centro'],
+    features: ['Agenda y gestión de citas', 'Datos administrativos de pacientes', 'Configuración básica del centro', 'Panel de actividad', 'Acceso desde navegador'],
     popular: false,
   },
   {
     key: 'PRO', name: 'Pro', monthly: 59, yearly: 49,
-    features: ['Todo lo incluido en Starter', 'Gestión de equipo y permisos', 'Gestión de equipo y permisos', 'Solicitudes online con revisión manual', 'Acompañamiento de puesta en marcha'],
+    features: ['Todo lo incluido en Starter', 'Gestión de equipo y permisos', 'Herramientas de seguimiento administrativo', 'Solicitudes online con revisión manual', 'Acompañamiento de puesta en marcha'],
     popular: true,
   },
   {
