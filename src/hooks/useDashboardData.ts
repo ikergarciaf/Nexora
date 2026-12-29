@@ -25,8 +25,6 @@ export interface Appointment {
 }
 
 export interface DashboardStats {
-  monthlyRevenue?: number;
-  revenueGrowth?: number;
   appointmentsThisWeek: number;
   activePatients: number;
   noShowRate: number;
