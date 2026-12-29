@@ -19,7 +19,7 @@ export default function LoginPage() {
     password: ''
   });
 
-  interface AuthResponse { accessToken: string; user?: { email?: string; id?: string; name?: string; isSuperAdmin?: boolean; tenantId?: string }; tenant?: { id: string; name?: string }; }
+  interface AuthResponse { accessToken: string; user?: { email?: string; id?: string; name?: string; isSuperAdmin?: boolean; tenantId?: string }; tenant?: { id: string; name?: string; slug?: string }; }
 
   const handleAuthSuccess = (data: AuthResponse) => {
     setTokens(data.accessToken);
@@ -27,8 +27,13 @@ export default function LoginPage() {
     if (data.tenant) {
       localStorage.setItem('active_tenant_id', data.tenant.id);
       localStorage.setItem('clinic-name', data.tenant.name || '');
+      if (data.tenant.slug) localStorage.setItem('tenant_slug', data.tenant.slug);
+      else localStorage.removeItem('tenant_slug');
       navigate('/dashboard');
     } else {
+      localStorage.removeItem('active_tenant_id');
+      localStorage.removeItem('tenant_slug');
+      localStorage.removeItem('clinic-name');
       navigate('/tenants');
     }
   };
