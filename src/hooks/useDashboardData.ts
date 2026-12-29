@@ -60,9 +60,13 @@ export function useDashboardData() {
         const rawAppointments = Array.isArray(appointmentsRes) ? appointmentsRes : (appointmentsRes as { data: Appointment[] }).data || [];
         const mapped = (rawAppointments as unknown as Array<Record<string, unknown>>).map((apt) => ({
           id: apt.id as string,
+          patientId: apt.patientId as string,
           patientName: (apt.patient as { fullName?: string } | undefined)?.fullName || (apt.patientName as string) || '',
           type: (apt.treatment as { name?: string } | undefined)?.name || (apt.type as string) || '',
           startTime: apt.startTime as string,
+          durationMinutes: Number(apt.durationMinutes) || 30,
+          doctorId: (apt.doctorId as string | null | undefined) ?? null,
+          roomId: (apt.roomId as string | null | undefined) ?? null,
           room: (apt.room as { name?: string } | undefined)?.name || (apt.room as string) || '',
           status: apt.status as string,
           aiAlert: apt.aiAlert as boolean | undefined,
