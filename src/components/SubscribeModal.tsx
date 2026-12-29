@@ -11,7 +11,7 @@ const PLANS = [
   },
   {
     key: 'PRO', name: 'Pro', monthly: 59, yearly: 49,
-    features: ['Todo lo incluido en Starter', 'Gestión de equipo y permisos', 'Herramientas de seguimiento administrativo', 'Solicitudes online con revisión manual', 'Acompañamiento de puesta en marcha'],
+    features: ['Todo lo incluido en Starter', 'Gestión de equipo y permisos', 'Herramientas de seguimiento administrativo', 'Acompañamiento de puesta en marcha'],
     popular: true,
   },
   {
