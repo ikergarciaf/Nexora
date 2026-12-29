@@ -6,6 +6,10 @@ import {
   FileText,
   Smile,
   Heart,
+  Brain,
+  Apple,
+  Camera,
+  Stethoscope,
   ArrowRight,
 } from 'lucide-react';
 
