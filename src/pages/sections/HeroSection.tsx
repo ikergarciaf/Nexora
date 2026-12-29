@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowRight, CalendarDays, Check, Clock3, LayoutGrid, Users } from 'lucide-react';
 import { NexoraLogo } from '../../components/NexoraLogo';
 import { Link } from 'react-router-dom';
+import { useCommercialAvailability } from '../../hooks/useCommercialAvailability';
 
 type HeroSectionProps = {
   openModal: (type: 'demo' | 'contract' | 'forgot-password' | null, data?: Record<string, string>) => void;
@@ -55,6 +56,7 @@ function AgendaPreview() {
 }
 
 export default function HeroSection({ openModal }: HeroSectionProps) {
+  const availability = useCommercialAvailability();
   return (
     <section className="overflow-hidden bg-[radial-gradient(ellipse_at_85%_35%,#d9f4ed_0%,#f2faf7_35%,#ffffff_75%)] pb-16 pt-28 lg:pb-24 lg:pt-36">
       <div className="mx-auto grid max-w-[1440px] items-center gap-12 px-5 sm:px-8 lg:grid-cols-[1fr_0.95fr] lg:gap-16 xl:px-16">
@@ -69,9 +71,9 @@ export default function HeroSection({ openModal }: HeroSectionProps) {
             Organiza citas, consulta los datos administrativos de pacientes y coordina los servicios de tu centro desde un mismo panel.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link to="/prueba"
+            <Link to={availability?.trial ? '/prueba' : '/explorar'}
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-teal-800 px-6 text-sm font-semibold text-white transition-colors hover:bg-teal-900">
-              Probar 14 días gratis <ArrowRight size={17} />
+              {availability?.trial ? 'Probar 14 días gratis' : 'Explorar demo interactiva'} <ArrowRight size={17} />
             </Link>
             <a href="#especialidades" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 text-sm font-semibold text-slate-700 hover:border-teal-700">
               Ver especialidades <ArrowDown size={16} />
@@ -82,11 +84,11 @@ export default function HeroSection({ openModal }: HeroSectionProps) {
               <li key={label} className="flex items-center gap-1.5"><Check size={15} className="text-teal-700" />{label}</li>
             ))}
           </ul>
-          <button type="button" onClick={() => openModal('demo', { type: 'quote' })}
+          {availability?.proposals && <button type="button" onClick={() => openModal('demo', { type: 'quote' })}
             className="mt-5 text-sm font-semibold text-teal-800 underline underline-offset-4">
             Solicitar una demostración guiada
-          </button>
-          <Link to="/explorar" className="ml-5 mt-5 inline-block text-sm font-semibold text-teal-800 underline underline-offset-4">Explorar demo interactiva</Link>
+          </button>}
+          {availability?.trial && <Link to="/explorar" className="ml-5 mt-5 inline-block text-sm font-semibold text-teal-800 underline underline-offset-4">Explorar demo interactiva</Link>}
         </div>
         <AgendaPreview />
       </div>

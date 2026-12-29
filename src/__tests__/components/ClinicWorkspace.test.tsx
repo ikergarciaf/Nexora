@@ -12,13 +12,15 @@ vi.mock('../../services/httpClient', () => ({
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('Vista pública', () => {
-  it('abre la solicitud de demo y señala que la agenda es ilustrativa', () => {
+  it('abre la solicitud de demo y señala que la agenda es ilustrativa', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ trial: true, proposals: true }))));
     const openModal = vi.fn();
     render(<MemoryRouter><HeroSection openModal={openModal} /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: /solicitar una demostración guiada/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /solicitar una demostración guiada/i }));
     expect(openModal).toHaveBeenCalledWith('demo', { type: 'quote' });
     expect(screen.getByRole('link', { name: /probar 14 días gratis/i })).toHaveAttribute('href', '/prueba');
     expect(screen.getByText('Vista ilustrativa con datos ficticios')).toBeInTheDocument();
