@@ -157,6 +157,8 @@ model Appointment {
   aiAlertReason   String?
   reminderSentAt  DateTime?
   reminderClaimedAt DateTime?
+  privacyNoticeAcceptedAt DateTime?
+  privacyNoticeVersion String?
   whatsappDraft   String?
   internalNotes   String?
   patient         Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
