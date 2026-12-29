@@ -66,7 +66,7 @@ export default function PricingPage() {
             <div className="mb-10 flex flex-wrap items-center justify-center gap-3">
               <div className="inline-flex rounded-xl bg-slate-100 p-1 ring-1 ring-slate-200">
                 {(['monthly', 'yearly'] as const).map((value) => (
-                  <button key={value} onClick={() => setBilling(value)} className={`rounded-lg px-5 py-2 text-sm font-medium transition-colors ${billing === value ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
+                  <button key={value} type="button" aria-pressed={billing === value} onClick={() => setBilling(value)} className={`rounded-lg px-5 py-2 text-sm font-medium transition-colors ${billing === value ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
                     {value === 'monthly' ? 'Mensual' : 'Modalidad anual'}
                   </button>
                 ))}
