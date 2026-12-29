@@ -114,7 +114,7 @@ function getSlotsForDay(
     }
     const slotEnd = new Date(cursor.getTime() + duration * 60000);
     const conflicted = appointments.some(a => cursor < a.endTime && slotEnd > a.startTime);
-    if (!conflicted) slots.push(cursor.toISOString());
+    if (slotEnd <= dayEnd && !conflicted) slots.push(cursor.toISOString());
     cursor = slotEnd;
   }
   return slots;
