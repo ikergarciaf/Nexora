@@ -178,7 +178,7 @@ appointmentRouter.put('/:id', validateUuidParam('id'), requireRole(['OWNER', 'AD
     const { patientId, doctorId, roomId, startTime, durationMinutes, status } = req.body;
     const existing = await prisma.appointment.findUnique({
       where: { id_tenantId: { id, tenantId } },
-      select: { startTime: true, endTime: true, doctorId: true, roomId: true },
+      select: { startTime: true, endTime: true, doctorId: true, roomId: true, status: true },
     });
     if (!existing) return res.status(404).json({ error: 'Cita no encontrada' });
 
@@ -217,27 +217,37 @@ appointmentRouter.put('/:id', validateUuidParam('id'), requireRole(['OWNER', 'AD
 
     const effectiveDoctorId = doctorId !== undefined ? doctorId : existing.doctorId;
     const effectiveRoomId = roomId !== undefined ? roomId : existing.roomId;
-    const effectiveStatus = status || 'SCHEDULED';
+    const effectiveStatus = status || existing.status;
     let conflictReason: string | null = null;
     if (effectiveStatus !== 'CANCELLED' && effectiveStatus !== 'NO_SHOW' && (effectiveDoctorId || effectiveRoomId)) {
-      const conflict = await prisma.appointment.findFirst({
-        where: {
-          tenantId,
-          id: { not: id },
-          startTime: { lt: effectiveEnd },
-          endTime: { gt: effectiveStart },
-          status: { notIn: ['CANCELLED', 'NO_SHOW'] },
-          ...(effectiveDoctorId ? { doctorId: effectiveDoctorId } : {}),
-          ...(effectiveRoomId ? { roomId: effectiveRoomId } : {}),
-        },
-        select: { doctorId: true, roomId: true },
-      });
-      if (conflict) {
-        const reasons: string[] = [];
-        if (effectiveDoctorId && conflict.doctorId === effectiveDoctorId) reasons.push('El profesional ya tiene una cita en este horario');
-        if (effectiveRoomId && conflict.roomId === effectiveRoomId) reasons.push('La sala ya está ocupada en este horario');
-        conflictReason = reasons.join('. ') || 'Posible conflicto de horario detectado';
-      }
+      const [doctorConflict, roomConflict] = await Promise.all([
+        effectiveDoctorId ? prisma.appointment.findFirst({
+          where: {
+            tenantId,
+            id: { not: id },
+            doctorId: effectiveDoctorId,
+            startTime: { lt: effectiveEnd },
+            endTime: { gt: effectiveStart },
+            status: { notIn: ['CANCELLED', 'NO_SHOW'] },
+          },
+          select: { id: true },
+        }) : Promise.resolve(null),
+        effectiveRoomId ? prisma.appointment.findFirst({
+          where: {
+            tenantId,
+            id: { not: id },
+            roomId: effectiveRoomId,
+            startTime: { lt: effectiveEnd },
+            endTime: { gt: effectiveStart },
+            status: { notIn: ['CANCELLED', 'NO_SHOW'] },
+          },
+          select: { id: true },
+        }) : Promise.resolve(null),
+      ]);
+      const reasons: string[] = [];
+      if (doctorConflict) reasons.push('El profesional ya tiene una cita en este horario');
+      if (roomConflict) reasons.push('La sala ya está ocupada en este horario');
+      if (reasons.length > 0) conflictReason = reasons.join('. ');
     }
 
     dataToUpdate.aiConflictScore = conflictReason ? 0.8 : 0;
