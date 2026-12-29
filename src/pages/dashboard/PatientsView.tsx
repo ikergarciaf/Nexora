@@ -33,7 +33,7 @@ function patientTags(value?: string): string[] {
   return [];
 }
 
-export default function PatientsView({ isDarkMode }: DashboardViewProps) {
+export default function PatientsView({ isDarkMode, startCreating = false }: DashboardViewProps & { startCreating?: boolean }) {
   const [patients, setPatients] = useState<PatientRow[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -44,7 +44,7 @@ export default function PatientsView({ isDarkMode }: DashboardViewProps) {
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const requestSequence = useRef(0);
 
-  const [isAddPatientModalOpen, setIsAddPatientModalOpen] = useState(false);
+  const [isAddPatientModalOpen, setIsAddPatientModalOpen] = useState(startCreating);
   const [newPatientForm, setNewPatientForm] = useState({ fullName: '', email: '', phone: '' });
   const [isSubmittingPatient, setIsSubmittingPatient] = useState(false);
   const [isEditPatientModalOpen, setIsEditPatientModalOpen] = useState(false);

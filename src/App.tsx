@@ -23,6 +23,7 @@ const PublicBooking = lazy(() => import('./pages/PublicBooking'));
 const PatientPortal = lazy(() => import('./pages/PatientPortal'));
 const DemoRegisterPage = lazy(() => import('./pages/DemoRegisterPage'));
 const TrialPage = lazy(() => import('./pages/TrialPage'));
+const InteractiveDemo = lazy(() => import('./pages/InteractiveDemo'));
 const SubscriptionPage = lazy(() => import('./pages/SubscriptionPage'));
 const ContractPage = lazy(() => import('./pages/ContractPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
@@ -161,6 +162,7 @@ export default function App() {
             <Route path="/portal/:slug/:patientId" element={<PatientPortal />} />
             <Route path="/demo" element={<DemoRegisterPage />} />
             <Route path="/prueba" element={<TrialPage />} />
+            <Route path="/explorar" element={<InteractiveDemo />} />
             <Route path="/suscripcion" element={<SubscriptionPage />} />
             <Route path="/contratar/:specialty" element={<ContractPage />} />
             <Route path="/privacidad" element={<PrivacyPage />} />

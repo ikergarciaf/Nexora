@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Users, Package, Calendar, Clock, AlertTriangle } from 'lucide-react';
+import { Users, Package, Calendar } from 'lucide-react';
 import type { Appointment, DashboardStats } from '../../hooks/useDashboardData';
 import { DashboardViewProps, type ClinicConfig, type SpecialtyConfig } from './types';
 import { api } from '../../services/httpClient';
 import { clinicDayBounds } from '../../utils/clinicDay';
 import ClinicSetupChecklist from '../../components/ClinicSetupChecklist';
+import TrialProgress from '../../components/TrialProgress';
 
 interface HomeViewProps extends DashboardViewProps {
   clinicConfig: ClinicConfig;
@@ -99,27 +100,7 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 pb-24">
-      {(trialStatus === 'trialing' || trialStatus === 'trial') && (() => {
-        const daysRemaining = trialEndsAt
-          ? Math.ceil((new Date(trialEndsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-          : null;
-        if (daysRemaining !== null && daysRemaining <= 0) {
-          return (
-            <div className={`mb-4 p-3 rounded-lg border text-sm flex items-center gap-2 ${isDarkMode ? 'bg-red-900/20 border-red-800 text-red-300' : 'bg-red-50 border-red-200 text-red-700'}`}>
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>Tu período de prueba ha finalizado.</span>
-              <a href="/suscripcion" className="ml-auto underline hover:no-underline font-medium">Ver planes</a>
-            </div>
-          );
-        }
-        return (
-          <div className={`mb-4 p-3 rounded-lg border text-sm flex items-center gap-2 ${daysRemaining !== null && daysRemaining <= 7 ? (isDarkMode ? 'bg-amber-900/20 border-amber-800 text-amber-300' : 'bg-amber-50 border-amber-200 text-amber-700') : (isDarkMode ? 'bg-blue-900/20 border-blue-800 text-blue-300' : 'bg-blue-50 border-blue-200 text-blue-700')}`}>
-            {daysRemaining !== null && daysRemaining <= 7 ? <AlertTriangle className="w-4 h-4 shrink-0" /> : <Clock className="w-4 h-4 shrink-0" />}
-            <span>Período de prueba: {daysRemaining !== null ? `${daysRemaining} día${daysRemaining !== 1 ? 's' : ''} restante${daysRemaining !== 1 ? 's' : ''}` : ''}</span>
-            <a href="/suscripcion" className="ml-auto underline hover:no-underline font-medium">Ver planes</a>
-          </div>
-        );
-      })()}
+      {(trialStatus === 'trialing' || trialStatus === 'trial') && <TrialProgress endsAt={trialEndsAt} />}
       {/* HOY Section */}
       <div className="mt-4 mb-10">
         <div className="mb-6">

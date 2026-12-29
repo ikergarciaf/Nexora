@@ -86,6 +86,7 @@ export default function HeroSection({ openModal }: HeroSectionProps) {
             className="mt-5 text-sm font-semibold text-teal-800 underline underline-offset-4">
             Solicitar una demostración guiada
           </button>
+          <Link to="/explorar" className="ml-5 mt-5 inline-block text-sm font-semibold text-teal-800 underline underline-offset-4">Explorar demo interactiva</Link>
         </div>
         <AgendaPreview />
       </div>

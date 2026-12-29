@@ -14,10 +14,10 @@ interface ServiceItem {
 
 const formatCurrency = (val: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(val);
 
-export default function TreatmentsView({ isDarkMode }: DashboardViewProps) {
+export default function TreatmentsView({ isDarkMode, startCreating = false }: DashboardViewProps & { startCreating?: boolean }) {
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(startCreating);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingService, setEditingService] = useState<ServiceItem | null>(null);
   const [newForm, setNewForm] = useState({ name: '', description: '', category: 'General', duration: 30, price: 0 });

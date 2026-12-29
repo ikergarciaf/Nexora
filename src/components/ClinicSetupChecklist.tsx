@@ -7,7 +7,7 @@ type SetupStep = { label: string; destination: string; state: StepState };
 
 export default function ClinicSetupChecklist({ clinicConfig, onNavigate }: {
   clinicConfig: Record<string, unknown>;
-  onNavigate: (view: string) => void;
+  onNavigate: (view: string, action?: 'new') => void;
 }) {
   const [counts, setCounts] = useState<{ services: StepState; patients: StepState; appointments: StepState }>({
     services: 'unknown', patients: 'unknown', appointments: 'unknown',
@@ -60,7 +60,7 @@ export default function ClinicSetupChecklist({ clinicConfig, onNavigate }: {
       <ul className="mt-4 grid gap-2 sm:grid-cols-2">
         {steps.map(step => (
           <li key={step.destination}>
-            <button type="button" onClick={() => onNavigate(step.destination)}
+            <button type="button" onClick={() => onNavigate(step.destination, step.state === 'pending' && step.destination !== 'configuracion' ? 'new' : undefined)}
               className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-left text-sm text-slate-700 hover:bg-teal-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700">
               {step.state === 'done' ? <CheckCircle2 size={18} className="shrink-0 text-teal-700" /> : <Circle size={18} className="shrink-0 text-slate-400" />}
               <span className="flex-1">{step.label}<span className="sr-only"> {step.state === 'done' ? 'Completado' : step.state === 'unknown' ? 'Sin comprobar' : 'Pendiente'}</span></span>

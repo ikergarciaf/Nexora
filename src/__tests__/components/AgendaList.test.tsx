@@ -28,7 +28,7 @@ describe('Agenda paginada', () => {
       total: 26,
     });
     render(<AgendaView isDarkMode={false} onNavigate={vi.fn()} onDataChanged={async () => {}} clinicConfig={{ specialty: 'Odontología', timezone: 'Europe/Madrid' }} />);
-    await screen.findByText('Ana Ejemplo');
+    await screen.findByRole('cell', { name: 'Ana Ejemplo' });
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
     await waitFor(() => expect(api.get).toHaveBeenCalledWith(expect.stringContaining('page=2')));
     fireEvent.change(screen.getByRole('textbox', { name: /filtrar citas/i }), { target: { value: 'Ana' } });

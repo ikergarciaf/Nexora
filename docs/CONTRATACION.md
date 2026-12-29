@@ -2,12 +2,16 @@
 
 ## Recorrido
 
+La página pública `/explorar` permite confirmar y crear citas ficticias, consultar pacientes y servicios de ejemplo y reiniciar la demo. Los cambios se mantienen solo en la página abierta.
+
 1. La portada enlaza a `/prueba`. Cuando el alta está disponible, el formulario crea una clínica con 14 días de prueba y solicita la verificación del correo. No pide tarjeta.
 2. Desde el panel, «Ver planes» abre `/suscripcion`. También se puede llegar desde los precios públicos.
 3. La persona elige su clínica, plan y periodo. La página consulta los importes configurados en Stripe y muestra el importe por periodo.
 4. «Continuar al pago» abre Stripe Checkout cuando la contratación está habilitada y existe un precio válido. El cobro comienza al contratar. No se añade otra prueba en Checkout.
 5. Al regresar se consulta el estado de la suscripción. La confirmación del proveedor puede tardar. «Actualizar estado» vuelve a consultarlo.
 6. Una suscripción activa ofrece acceso al portal de gestión de Stripe cuando el proveedor está configurado.
+
+En el panel, la guía inicial abre directamente los formularios pendientes. Durante la prueba se muestra el tiempo restante y un resumen de pacientes añadidos, citas creadas y citas completadas dentro del periodo. Son recuentos de actividad registrada, sin estimaciones de ahorro. El enlace a planes abre la selección de clínica y periodo.
 
 ## Preparación comercial
 

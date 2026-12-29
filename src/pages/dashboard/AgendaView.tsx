@@ -89,6 +89,7 @@ function formatClinicDateTime(value: string, timeZone: string): string {
 interface AgendaViewProps extends DashboardViewProps {
   clinicConfig: ClinicConfig;
   onDataChanged: () => Promise<void>;
+  startCreating?: boolean;
 }
 
 const APPOINTMENT_STATUS_LABELS: Record<string, string> = {
@@ -117,7 +118,7 @@ interface EditAppointmentForm {
   roomId: string;
 }
 
-export default function AgendaView({ isDarkMode, clinicConfig, onDataChanged }: AgendaViewProps) {
+export default function AgendaView({ isDarkMode, clinicConfig, onDataChanged, startCreating = false }: AgendaViewProps) {
   const timeZone = getSafeTimeZone(clinicConfig.timezone);
   const [appointments, setAppointments] = useState<AppointmentData[]>([]);
   const [page, setPage] = useState(1);
@@ -133,8 +134,12 @@ export default function AgendaView({ isDarkMode, clinicConfig, onDataChanged }: 
     refreshStaffData();
   }, [refreshStaffData]);
 
-  const [isAddAppointmentModalOpen, setIsAddAppointmentModalOpen] = useState(false);
-  const [newAppointmentForm, setNewAppointmentForm] = useState({ patientId: '', date: '', time: '', durationMinutes: 30, doctorId: '', roomId: '' });
+  const [isAddAppointmentModalOpen, setIsAddAppointmentModalOpen] = useState(startCreating);
+  const [newAppointmentForm, setNewAppointmentForm] = useState({
+    patientId: '', date: startCreating ? clinicDateKey(new Date(), timeZone) : '', time: '',
+    durationMinutes: typeof clinicConfig.appointmentInterval === 'number' && clinicConfig.appointmentInterval >= 5 && clinicConfig.appointmentInterval <= 480 ? clinicConfig.appointmentInterval : 30,
+    doctorId: '', roomId: '',
+  });
   const [isSubmittingAppointment, setIsSubmittingAppointment] = useState(false);
 
   const [isEditAppointmentModalOpen, setIsEditAppointmentModalOpen] = useState(false);
@@ -261,6 +266,18 @@ export default function AgendaView({ isDarkMode, clinicConfig, onDataChanged }: 
     setIsAddAppointmentModalOpen(true);
   };
 
+  const openEditAppointment = (apt: AppointmentData) => {
+    const { date, time } = getClinicDateTimeInputs(apt.startTime, timeZone);
+    setActiveDropdown(null);
+    setErrorMessage('');
+    setEditingAppointment({
+      id: apt.id, patientId: apt.patientId, patientName: apt.patientName,
+      durationMinutes: apt.durationMinutes || 30, date, time, status: apt.status,
+      doctorId: apt.doctorId || '', roomId: apt.roomId || '',
+    });
+    setIsEditAppointmentModalOpen(true);
+  };
+
   return (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12  pb-24 mt-8">
       {errorMessage && (
@@ -309,7 +326,23 @@ export default function AgendaView({ isDarkMode, clinicConfig, onDataChanged }: 
         </div>
 
         <div className="overflow-x-auto min-h-[400px]">
-          <table className="w-full text-left border-collapse">
+          {!listLoading && !listError && appointments.length > 0 && <div className="divide-y divide-slate-200 dark:divide-slate-700 sm:hidden">
+            {appointments.map(apt => <article key={apt.id} className="p-4">
+              <div className="flex items-start gap-3">
+                <span className="rounded-lg bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-800">{getClinicDateTimeInputs(apt.startTime, timeZone).time}</span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-semibold text-slate-900 dark:text-white">{apt.patientName}</h2>
+                  <p className="text-sm text-slate-600 dark:text-slate-300">{getClinicDateTimeInputs(apt.startTime, timeZone).date} · {apt.type || 'Servicio sin indicar'}</p>
+                  <p className="mt-1 text-xs font-medium text-teal-700 dark:text-teal-300">{APPOINTMENT_STATUS_LABELS[apt.status] || apt.status}</p>
+                </div>
+              </div>
+              <div className="mt-3 flex gap-4 text-sm font-semibold">
+                <button onClick={() => openEditAppointment(apt)} className="text-teal-700 dark:text-teal-300">Editar cita</button>
+                <button onClick={() => void handleDeleteAppointment(apt.id)} className="text-red-700 dark:text-red-300">Eliminar cita</button>
+              </div>
+            </article>)}
+          </div>}
+          <table className={`w-full text-left border-collapse ${!listLoading && !listError && appointments.length > 0 ? 'hidden sm:table' : ''}`}>
             <thead>
               <tr className={`border-b transition-colors ${isDarkMode ? 'border-[#334155] bg-[#0f172a]' : 'border-[#e3e8ee] bg-white'}`}>
                 <th className={`px-4 py-3 text-[12px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-gray-400' : 'text-[#1a1f36]'}`}>Fecha / Hora</th>
@@ -381,20 +414,7 @@ export default function AgendaView({ isDarkMode, clinicConfig, onDataChanged }: 
                           <div className={`absolute right-8 top-0 w-32 border rounded-[6px] shadow-[0_4px_12px_rgba(0,0,0,0.1)] py-1 z-50 animate-in fade-in zoom-in-95 duration-100 ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
                             <button onClick={(e) => {
                               e.stopPropagation();
-                              setActiveDropdown(null);
-                              const { date: dateStr, time: timeStr } = getClinicDateTimeInputs(apt.startTime, timeZone);
-                              setEditingAppointment({
-                                id: apt.id,
-                                patientId: apt.patientId,
-                                patientName: apt.patientName,
-                                durationMinutes: apt.durationMinutes || 30,
-                                date: dateStr,
-                                time: timeStr,
-                                status: apt.status,
-                                doctorId: apt.doctorId || '',
-                                roomId: apt.roomId || '',
-                              });
-                              setIsEditAppointmentModalOpen(true);
+                              openEditAppointment(apt);
                             }} className={`w-full text-left px-3 py-1.5 text-[13px] flex items-center gap-2 transition-colors ${isDarkMode ? 'text-gray-300 hover:text-white hover:bg-[#334155]' : 'text-[#4f566b] hover:text-[#1a1f36] hover:bg-[#f6f9fc]'}`}>
                               <Pencil className="w-3.5 h-3.5" /> Editar
                             </button>

@@ -156,10 +156,12 @@ export default function Dashboard() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleNavigate = useCallback((view: string) => {
+  const handleNavigate = useCallback((view: string, action?: 'new') => {
     const params = new URLSearchParams(location.search);
     if (view === 'inicio') params.delete('view');
     else params.set('view', view);
+    if (action) params.set('action', action);
+    else params.delete('action');
     navigate({ pathname: '/dashboard', search: params.toString() });
     setIsSidebarOpen(false);
     setIsGlobalAddOpen(false);
@@ -178,10 +180,10 @@ export default function Dashboard() {
   const renderView = useMemo(() => {
     const views: Record<string, ReactNode> = {
       inicio: <HomeView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} currentSpecialtyConfig={currentSpecialtyConfig} stats={stats} tenantConfig={tenantConfig} />,
-      agenda: <AgendaView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} onDataChanged={refreshData} />,
-      pacientes: <PatientsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
+      agenda: <AgendaView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} onDataChanged={refreshData} startCreating={new URLSearchParams(location.search).get('action') === 'new'} />,
+      pacientes: <PatientsView isDarkMode={isDarkMode} onNavigate={handleNavigate} startCreating={new URLSearchParams(location.search).get('action') === 'new'} />,
       historial_clinico: <div className="mx-auto max-w-3xl px-6 py-20 text-center"><h1 className="text-xl font-semibold text-slate-900 dark:text-white">Módulo no disponible</h1><p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">El historial clínico no forma parte del alcance actual de Nexora. Para esta versión, utiliza únicamente la información administrativa necesaria para gestionar la recepción y las citas.</p><button onClick={() => handleNavigate('pacientes')} className="mt-6 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Volver a pacientes</button></div>,
-      tratamientos: <TreatmentsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
+      tratamientos: <TreatmentsView isDarkMode={isDarkMode} onNavigate={handleNavigate} startCreating={new URLSearchParams(location.search).get('action') === 'new'} />,
       staff: <StaffView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
       configuracion: <ConfigView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} onUpdateConfig={updateClinicConfig} tenantConfig={tenantConfig ?? undefined} />,
       whatsapp_bot: <WhatsAppBotView isDarkMode={isDarkMode} clinicConfig={clinicConfig} />,
@@ -190,7 +192,7 @@ export default function Dashboard() {
 
 
     return <Suspense fallback={<ViewLoader />}>{views[activeView] || views.inicio}</Suspense>;
-  }, [activeView, isDarkMode, clinicConfig, currentSpecialtyConfig, handleNavigate, updateClinicConfig, tenantConfig, stats, refreshData, handleNavigate]);
+  }, [activeView, isDarkMode, clinicConfig, currentSpecialtyConfig, handleNavigate, updateClinicConfig, tenantConfig, stats, refreshData, location.search]);
 
   if (isDashboardLoading && !tenantConfig) {
     return (

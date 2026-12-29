@@ -16,7 +16,7 @@ describe('Puesta en marcha', () => {
     render(<ClinicSetupChecklist clinicConfig={{ contactEmail: 'clinic@example.com' }} onNavigate={navigate} />);
     expect(await screen.findByText('2 de 4 completados')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /programar una cita/i }));
-    expect(navigate).toHaveBeenCalledWith('agenda');
+    expect(navigate).toHaveBeenCalledWith('agenda', 'new');
   });
 
   it('permite reintentar cuando una consulta falla', async () => {
