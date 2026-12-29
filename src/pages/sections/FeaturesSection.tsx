@@ -122,8 +122,8 @@ const INTEGRATIONS = [
   { name: 'Pacientes', tag: 'Información administrativa' },
   { name: 'Personal', tag: 'Equipo y permisos' },
   { name: 'Servicios', tag: 'Catálogo del centro' },
-  { name: 'Reservas', tag: 'Solicitudes online' },
-  { name: 'Configuración', tag: 'Datos y horarios' },
+  { name: 'Actividad', tag: 'Seguimiento del centro' },
+  { name: 'Configuración', tag: 'Preferencias del centro' },
 ];
 
 type FeaturesSectionProps = {
@@ -232,7 +232,7 @@ export default function FeaturesSection({ navigate }: FeaturesSectionProps) {
               Lo esencial para organizar tu clínica
             </h2>
             <p className="mt-4 text-slate-600 leading-relaxed">
-              Sin saltar entre cuatro aplicaciones. Agenda, pacientes, personal y solicitudes de reserva en un mismo entorno.
+              Sin saltar entre varias aplicaciones. Agenda, pacientes, equipo y servicios en un mismo entorno.
             </p>
           </div>
 
