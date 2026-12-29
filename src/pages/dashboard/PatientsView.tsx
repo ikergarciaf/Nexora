@@ -78,32 +78,48 @@ export default function PatientsView({ isDarkMode }: DashboardViewProps) {
     e.preventDefault();
     if (!newPatientForm.fullName) return;
     setIsSubmittingPatient(true);
-    await createPatientApi(newPatientForm);
-    await fetchPatients(page, search);
-    setNewPatientForm({ fullName: '', email: '', phone: '' });
-    setIsAddPatientModalOpen(false);
-    setIsSubmittingPatient(false);
+    setErrorMessage('');
+    try {
+      await createPatientApi(newPatientForm);
+      await fetchPatients(page, search);
+      setNewPatientForm({ fullName: '', email: '', phone: '' });
+      setIsAddPatientModalOpen(false);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'No se pudo crear el paciente. Inténtalo de nuevo.');
+    } finally {
+      setIsSubmittingPatient(false);
+    }
   };
 
   const handleEditPatientSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingPatient || !editingPatient.fullName) return;
     setIsSubmittingPatient(true);
-    await updatePatientApi(editingPatient.id, {
-      fullName: editingPatient.fullName,
-      email: editingPatient.email,
-      phone: editingPatient.phone
-    });
-    await fetchPatients(page, search);
-    setIsEditPatientModalOpen(false);
-    setIsSubmittingPatient(false);
-    setEditingPatient(null);
+    setErrorMessage('');
+    try {
+      await updatePatientApi(editingPatient.id, {
+        fullName: editingPatient.fullName,
+        email: editingPatient.email,
+        phone: editingPatient.phone
+      });
+      await fetchPatients(page, search);
+      setIsEditPatientModalOpen(false);
+      setEditingPatient(null);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'No se pudo actualizar el paciente. Inténtalo de nuevo.');
+    } finally {
+      setIsSubmittingPatient(false);
+    }
   };
 
   const handleDeletePatient = async (id: string) => {
-    if (window.confirm('¿Seguro que quieres eliminar este cliente? Esta acción no se puede deshacer.')) {
+    if (!window.confirm('¿Seguro que quieres eliminar este paciente? Esta acción no se puede deshacer.')) return;
+    setErrorMessage('');
+    try {
       await deletePatientApi(id);
       await fetchPatients(page, search);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'No se pudo eliminar el paciente. Inténtalo de nuevo.');
     }
   };
 
