@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Users, Package, Calendar, Plus, Settings, Grid, Info, Loader2, Clock, AlertTriangle } from 'lucide-react';
 import { useDashboardData } from '../../hooks/useDashboardData';
-import { DashboardViewProps, type ClinicConfig, type SpecialtyConfig, type SpecialtyKpi } from './types';
+import { DashboardViewProps, type ClinicConfig, type SpecialtyConfig } from './types';
 import Dropdown, { DropdownItem } from '../../components/Dropdown';
 import { api } from '../../services/httpClient';
 
@@ -10,7 +10,7 @@ interface HomeViewProps extends DashboardViewProps {
   currentSpecialtyConfig: SpecialtyConfig;
 }
 
-export default function HomeView({ isDarkMode, onNavigate, clinicConfig, currentSpecialtyConfig }: HomeViewProps) {
+export default function HomeView({ isDarkMode, onNavigate, clinicConfig }: HomeViewProps) {
   const quickActions = [
     { id: 'pacientes', label: 'Nuevo paciente', icon: Users, color: 'bg-blue-500', desc: 'Registrar un nuevo paciente en el sistema' },
     { id: 'agenda', label: 'Nueva cita', icon: Calendar, color: 'bg-emerald-500', desc: 'Agendar una cita en la agenda' },
@@ -35,7 +35,6 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
     });
   }, [patients]);
 
-  const formatCurrency = (val: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(val);
 
   if (isLoading) {
     return (
@@ -175,7 +174,7 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, current
               <div className={`my-1 border-t ${isDarkMode ? 'border-[#374151]' : 'border-gray-100'}`}></div>
               <DropdownItem onClick={() => onNavigate('tratamientos')}><Package className="w-4 h-4 inline mr-2" /> Nuevo Servicio</DropdownItem>
             </Dropdown>
-            <button className={`flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-bold transition-colors border rounded-[6px] shadow-sm ${isDarkMode ? 'bg-[#1f2937] border-[#374151] text-white hover:border-[#4b5563]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] hover:border-[#c1c9d2]'}`}>
+            <button className={`flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-bold transition-colors border rounded-[6px] shadow-sm ${isDarkMode ? 'bg-[#1f2937] border-[#374151] text-white hover:border-[#4b5563]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] hover:border-[#c1c9d2]'}`} onClick={() => onNavigate('configuracion')}>
               <Settings className="w-3.5 h-3.5 text-[#5469d4] opacity-80" /> Editar
             </button>
           </div>
