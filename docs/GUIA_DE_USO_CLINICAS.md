@@ -1,0 +1,131 @@
+# Guía de uso de Nexora para clínicas
+
+Esta guía explica el flujo básico de trabajo de una clínica en Nexora. La disponibilidad de algunas funciones depende del plan contratado y de que la integración correspondiente esté configurada.
+
+> **Importante:** la demostración de WhatsApp incluida en el panel es una simulación interna. No conecta todavía un número real de WhatsApp Business ni envía mensajes a pacientes. No se debe presentar como una automatización activa.
+>
+> Hasta completar la revisión de seguridad, privacidad y obligaciones contractuales, utiliza datos ficticios en las pruebas. No introduzcas historias clínicas, diagnósticos, informes, recetas ni otra información sanitaria real.
+
+## 1. Acceder a Nexora
+
+1. Abre la dirección web que te haya facilitado el administrador de Nexora.
+2. Inicia sesión con el correo y la contraseña de tu usuario.
+3. Si todavía no tienes una cuenta, solicita una invitación o utiliza el proceso de alta habilitado por el administrador.
+4. Si no recuerdas la contraseña, utiliza «He olvidado mi contraseña».
+
+Cada usuario debe utilizar su propia cuenta. No compartas credenciales entre trabajadores.
+
+## 2. Seleccionar la clínica
+
+Si tu usuario tiene acceso a más de una clínica, selecciona el entorno con el que vas a trabajar. Comprueba el nombre de la clínica antes de crear o modificar información.
+
+Los datos de cada clínica deben mantenerse separados. Si detectas información que pertenece a otro centro, deja de utilizar el sistema y comunícalo al responsable.
+
+## 3. Configurar la clínica
+
+En el apartado **Configuración** revisa, como mínimo:
+
+- Nombre comercial y especialidad.
+- Dirección y datos de contacto.
+- Teléfono y correo de recepción.
+- Logotipo y color corporativo, si se utilizan.
+- Zona horaria y duración habitual de las citas.
+- Disponibilidad de la reserva pública, si la clínica decide habilitarla.
+
+Guarda los cambios y vuelve a abrir la configuración para comprobar que se han conservado.
+
+Solo los responsables autorizados de la clínica deberían modificar estos datos.
+
+## 4. Registrar pacientes
+
+Desde **Pacientes** puedes consultar y gestionar los registros administrativos disponibles para la clínica.
+
+Antes de crear un registro:
+
+1. Busca por nombre o datos de contacto para evitar duplicados.
+2. Comprueba que estás en la clínica correcta.
+3. Introduce únicamente los datos necesarios para la finalidad del servicio.
+4. Revisa que el teléfono y el correo sean correctos.
+
+No utilices campos de notas para almacenar datos sanitarios reales durante la fase de pruebas. La clínica debe definir previamente qué información está autorizada para tratar en Nexora y bajo qué base jurídica.
+
+## 5. Gestionar la agenda
+
+En **Agenda** puedes consultar las citas y trabajar con la planificación del centro.
+
+Flujo recomendado:
+
+1. Comprueba el día y la zona horaria.
+2. Selecciona o registra al paciente.
+3. Elige fecha, hora y duración.
+4. Revisa que no exista otra cita que se solape.
+5. Guarda la cita y comprueba que aparece en la agenda.
+6. Actualiza su estado cuando corresponda.
+
+Si una cita no aparece, no la vuelvas a crear inmediatamente: actualiza la vista y comprueba primero si se guardó para evitar duplicados.
+
+## 6. Servicios y tratamientos
+
+En **Tratamientos** configura los servicios que ofrece la clínica, con sus nombres, descripciones y precios cuando proceda.
+
+Comprueba las unidades y el importe antes de guardar. Realiza una prueba con datos ficticios antes de utilizar esta información en procesos administrativos reales.
+
+## 7. Reservas públicas
+
+Si la clínica desea permitir solicitudes de cita desde su página pública:
+
+1. Revisa los datos de contacto y la configuración de agenda.
+2. Activa la opción de reserva pública únicamente cuando la clínica haya validado el flujo.
+3. Realiza una reserva de prueba.
+4. Comprueba que la solicitud aparece asociada a la clínica correcta.
+5. Verifica cómo se confirma, modifica o cancela la cita antes de anunciar el enlace a pacientes.
+
+Una solicitud pública no debe darse por confirmada hasta que el sistema y el procedimiento de la clínica lo indiquen expresamente.
+
+## 8. Demostración de WhatsApp
+
+El apartado **Recepción por WhatsApp** permite abrir una simulación para revisar la experiencia conversacional.
+
+- La demostración no equivale a una conexión con WhatsApp Business.
+- No recibe mensajes de un número externo.
+- No envía confirmaciones ni recordatorios reales.
+- No debe utilizarse para gestionar conversaciones reales con pacientes.
+
+La conexión real requiere configurar WhatsApp Business Platform, verificar las credenciales, registrar y validar el webhook y probar el flujo de recepción y envío. También requiere definir los textos, horarios, límites y procedimiento de derivación a una persona.
+
+## 9. Usuarios y seguridad
+
+- Utiliza una cuenta individual.
+- Cierra sesión al terminar en equipos compartidos.
+- Asigna únicamente los permisos necesarios.
+- No compartas enlaces privados, contraseñas ni códigos de acceso.
+- Comunica de inmediato cualquier acceso extraño, error de permisos o posible exposición de información.
+- No exportes ni descargues información de pacientes salvo que exista una necesidad autorizada.
+
+## 10. Problemas habituales
+
+| Problema | Qué hacer |
+|---|---|
+| No puedo iniciar sesión | Comprueba el correo, la contraseña y el estado de la cuenta. Usa la recuperación de contraseña si procede. |
+| No aparece mi clínica | Contacta con el administrador para revisar tu acceso. |
+| No veo una cita | Actualiza la agenda y comprueba la fecha, la zona horaria y la clínica seleccionada. |
+| No se guardan los cambios | Comprueba los campos obligatorios y vuelve a intentarlo. Si persiste, anota la hora y el apartado afectado. |
+| La demostración de WhatsApp no responde | Comprueba que estás usando el modo demo. No representa una conexión real de WhatsApp. |
+
+Al comunicar una incidencia, incluye el apartado, los pasos para reproducirla, la hora aproximada y una captura sin datos personales ni sanitarios.
+
+## 11. Buenas prácticas para la clínica
+
+Al inicio de cada jornada:
+
+- Revisa las citas del día.
+- Comprueba las solicitudes pendientes.
+- Identifica posibles duplicados o datos de contacto incompletos.
+
+Al final de cada jornada:
+
+- Revisa el estado de las citas.
+- Comprueba que no quedan solicitudes sin atender.
+- Cierra la sesión en los dispositivos compartidos.
+
+La clínica debe mantener sus propios procedimientos de privacidad, atención al paciente, conservación documental y gestión de incidencias. Nexora no sustituye esos procedimientos ni el criterio de los profesionales sanitarios.
