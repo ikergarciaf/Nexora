@@ -1,9 +1,7 @@
 import { lazy, Suspense, useState, useRef, useEffect, useMemo, useCallback, ReactNode } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  Home, Users, Package, CreditCard, FileText,
-  Code, Search, Grid, HelpCircle, Bell, Settings, Plus, ChevronDown, CheckCircle2, Info, X, User, LogOut, ArrowRight, Menu, Phone, Sun, Moon, Loader2,
-  Globe
+  Home, Users, Package, Search, Grid, Bell, Settings, Plus, ChevronDown, CheckCircle2, Info, X, User, LogOut, ArrowRight, Menu, Phone, Sun, Moon, Loader2
 } from 'lucide-react';
 import { useDashboardData } from '../hooks/useDashboardData';
 import { useStaffData } from '../hooks/useStaffData';
@@ -15,13 +13,9 @@ const HomeView = lazy(() => import('./dashboard/HomeView'));
 const AgendaView = lazy(() => import('./dashboard/AgendaView'));
 const PatientsView = lazy(() => import('./dashboard/PatientsView'));
 const TreatmentsView = lazy(() => import('./dashboard/TreatmentsView'));
-const BillingView = lazy(() => import('./dashboard/BillingView'));
-const InsightsView = lazy(() => import('./dashboard/InsightsView'));
 const StaffView = lazy(() => import('./dashboard/StaffView'));
 const ConfigView = lazy(() => import('./dashboard/ConfigView'));
 const WhatsAppBotView = lazy(() => import('./dashboard/WhatsAppBotView'));
-const ConsentView = lazy(() => import('./dashboard/ConsentView'));
-const InventoryView = lazy(() => import('./dashboard/InventoryView'));
 
 function ViewLoader() {
   return (
@@ -47,7 +41,6 @@ export default function Dashboard() {
 
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isNexoraAiOpen, setIsNexoraAiOpen] = useState(false);
   const [isGlobalAddOpen, setIsGlobalAddOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
@@ -190,13 +183,9 @@ export default function Dashboard() {
       pacientes: <PatientsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
       historial_clinico: <div className="mx-auto max-w-3xl px-6 py-20 text-center"><h1 className="text-xl font-semibold text-slate-900 dark:text-white">Módulo no disponible</h1><p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">El historial clínico no forma parte del alcance actual de Nexora. Para esta versión, utiliza únicamente la información administrativa necesaria para gestionar la recepción y las citas.</p><button onClick={() => setActiveView("pacientes")} className="mt-6 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Volver a pacientes</button></div>,
       tratamientos: <TreatmentsView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
-      'facturación': <BillingView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
-      insights: <InsightsView isDarkMode={isDarkMode} />,
       staff: <StaffView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
       configuracion: <ConfigView isDarkMode={isDarkMode} onNavigate={handleNavigate} clinicConfig={clinicConfig} onUpdateConfig={updateClinicConfig} tenantConfig={tenantConfig ?? undefined} />,
       whatsapp_bot: <WhatsAppBotView isDarkMode={isDarkMode} clinicConfig={clinicConfig} />,
-      consentimientos: <ConsentView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
-      inventario: <InventoryView isDarkMode={isDarkMode} onNavigate={handleNavigate} />,
     };
 
 
@@ -330,105 +319,45 @@ export default function Dashboard() {
 
 
 
-            <div className={`mt-6 mb-2 px-3 text-[11px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-gray-500' : 'text-[#8792a2]'}`}>Gestión Principal</div>
+            <div className={`mt-7 mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.14em] ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>Operativa</div>
             {[
               { id: 'agenda', label: 'Agenda', icon: Grid },
-              { id: 'pacientes', label: 'Clientes / Pacientes', icon: Users },
+              { id: 'pacientes', label: 'Pacientes', icon: Users },
               { id: 'tratamientos', label: 'Servicios', icon: Package },
-              { id: 'staff', label: 'Personal y Turnos', icon: User },
-              { id: 'consentimientos', label: 'Consentimientos', icon: FileText },
+              { id: 'staff', label: 'Equipo', icon: User },
             ].map(item => (
               <button
                 key={item.id}
                 onClick={() => handleMenuClick(item.id)}
-                className={`w-full flex items-center justify-between px-3 py-1.5 rounded-[4px] font-medium text-[13px] transition-colors ${(activeView === item.id || (item.id === 'pacientes' && activeView === 'historial_clinico')) ? (isDarkMode ? 'bg-[#334155] text-white' : 'bg-[#e3e8ee] text-[#000000]') : (isDarkMode ? 'text-gray-400 hover:text-white hover:bg-[#334155]' : 'text-[#425466] hover:text-[#1a1f36] hover:bg-[#e3e8ee]')}`}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-[13px] transition-colors ${activeView === item.id ? (isDarkMode ? 'bg-teal-900/30 text-teal-100' : 'bg-teal-50 text-teal-800') : (isDarkMode ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100')}`}
               >
-                <div className="flex items-center gap-3">
-                  <item.icon className={`w-4 h-4 ${activeView === item.id || (item.id === 'pacientes' && activeView === 'historial_clinico') ? (isDarkMode ? 'text-blue-400' : 'text-[#5469d4]') : 'text-[#8792a2]'}`} />
-                  {item.label}
-                </div>
+                <item.icon className={`h-4 w-4 ${activeView === item.id ? 'text-teal-600' : 'text-slate-400'}`} />
+                {item.label}
               </button>
             ))}
 
-            <div className={`mt-8 mb-2 px-3 text-[11px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-gray-500' : 'text-[#8792a2]'}`}>Negocio</div>
-            {[
-              { id: 'facturación', label: 'Facturación', icon: CreditCard },
-            ].map(item => (
-              <button
-                key={item.id}
-                onClick={() => handleMenuClick(item.id)}
-                className={`w-full flex items-center justify-between px-3 py-1.5 rounded-[4px] font-medium text-[13px] transition-colors ${activeView === item.id ? (isDarkMode ? 'bg-[#334155] text-white' : 'bg-[#e3e8ee] text-[#000000]') : (isDarkMode ? 'text-gray-400 hover:text-white hover:bg-[#334155]' : 'text-[#425466] hover:text-[#1a1f36] hover:bg-[#e3e8ee]')}`}
-              >
-                <div className="flex items-center gap-3">
-                  <item.icon className={`w-4 h-4 ${activeView === item.id ? (isDarkMode ? 'text-blue-400' : 'text-[#5469d4]') : 'text-[#8792a2]'}`} />
-                  {item.label}
-                </div>
-              </button>
-            ))}
-
-            <div className={`mt-8 mb-2 px-3 text-[11px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-gray-500' : 'text-[#8792a2]'}`}>Plataforma</div>
-            {[
-              { id: 'whatsapp_bot', label: 'WhatsApp Bot', icon: Phone },
-              { id: 'inventario', label: 'Inventario', icon: Package },
-            ].map(item => (
-              <button
-                key={item.id}
-                onClick={() => handleMenuClick(item.id)}
-                className={`w-full flex items-center justify-between px-3 py-1.5 rounded-[4px] font-medium text-[13px] transition-colors ${activeView === item.id ? (isDarkMode ? 'bg-[#334155] text-white' : 'bg-[#e3e8ee] text-[#000000]') : (isDarkMode ? 'text-gray-400 hover:text-white hover:bg-[#334155]' : 'text-[#425466] hover:text-[#1a1f36] hover:bg-[#e3e8ee]')}`}
-              >
-                <div className="flex items-center gap-3">
-                  <item.icon className={`w-4 h-4 ${activeView === item.id ? (isDarkMode ? 'text-blue-400' : 'text-[#5469d4]') : 'text-[#8792a2]'}`} />
-                  {item.label}
-                </div>
-              </button>
-            ))}
-            <a
-              href="/soluciones/web-clinicas"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`w-full flex items-center justify-between px-3 py-1.5 rounded-[4px] font-medium text-[13px] transition-colors ${isDarkMode ? 'text-gray-400 hover:text-white hover:bg-[#334155]' : 'text-[#425466] hover:text-[#1a1f36] hover:bg-[#e3e8ee]'}`}
-            >
-              <div className="flex items-center gap-3">
-                <Globe className="w-4 h-4 text-[#8792a2]" />
-                Desarrollo Web
-              </div>
-            </a>
+            <div className={`mt-7 mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.14em] ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>Canales</div>
             <button
-              onClick={() => setIsNexoraAiOpen(!isNexoraAiOpen)}
-              aria-expanded={isNexoraAiOpen}
-              className={`w-full flex items-center justify-between px-3 py-1.5 rounded-[4px] font-medium text-[13px] transition-colors ${isDarkMode ? 'text-gray-400 hover:text-white hover:bg-[#334155]' : 'text-[#425466] hover:text-[#1a1f36] hover:bg-[#e3e8ee]'} ${isNexoraAiOpen ? (isDarkMode ? 'text-white' : 'text-[#1a1f36]') : ''}`}
+              onClick={() => handleMenuClick('whatsapp_bot')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-[13px] transition-colors ${activeView === 'whatsapp_bot' ? (isDarkMode ? 'bg-teal-900/30 text-teal-100' : 'bg-teal-50 text-teal-800') : (isDarkMode ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100')}`}
             >
-              <div className="flex items-center gap-3">
-                <HelpCircle className="w-4 h-4 text-[#8792a2]" />
-                Inteligencia {currentSpecialtyConfig.productName}
-              </div>
-              <ChevronDown className={`w-3.5 h-3.5 text-[#8792a2] transition-transform ${isNexoraAiOpen ? 'rotate-180' : ''}`} />
+              <Phone className="h-4 w-4 text-slate-400" />
+              Recepción por WhatsApp
+              <span className="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-bold text-amber-800">DEMO</span>
             </button>
 
-            {isNexoraAiOpen && (
-              <div className="flex flex-col gap-0.5 mt-0.5">
-                {[
-                  { id: 'insights', label: 'Insights Avanzados' },
-                ].map(item => (
-                  <button
-                    key={item.id}
-                    onClick={() => handleMenuClick(item.id)}
-                    className={`w-full flex items-center justify-between px-3 py-1.5 pl-10 rounded-[4px] font-medium text-[13px] transition-colors ${activeView === item.id ? (isDarkMode ? 'bg-[#334155] text-white border-l-2 border-blue-400' : 'bg-[#e3e8ee] text-[#1a1f36] border-l-2 border-[#5469d4]') : (isDarkMode ? 'text-gray-400 hover:text-white hover:bg-[#334155]' : 'text-[#425466] hover:text-[#1a1f36] hover:bg-[#e3e8ee]')}`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className={`mt-7 mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.14em] ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>Centro</div>
+            <button
+              onClick={() => handleMenuClick('configuracion')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-[13px] transition-colors ${activeView === 'configuracion' ? (isDarkMode ? 'bg-teal-900/30 text-teal-100' : 'bg-teal-50 text-teal-800') : (isDarkMode ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100')}`}
+            >
+              <Settings className="h-4 w-4 text-slate-400" />
+              Configuración
+            </button>
           </nav>
 
-          <div className="p-4 mt-auto">
-            <a href="/api/health" target="_blank" rel="noopener noreferrer" className={`w-full flex items-center justify-between px-2 py-1.5 font-medium text-[13px] transition-colors ${isDarkMode ? 'text-gray-400 hover:text-white' : 'text-[#425466] hover:text-[#1a1f36]'}`}>
-              <div className="flex items-center gap-3">
-                <Code className="w-4 h-4 text-[#8792a2]" />
-                API Status
-              </div>
-            </a>
+          <div className="mt-auto border-t border-slate-200/70 px-5 py-4 dark:border-slate-800">
+            <p className={`text-[11px] font-medium ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>Nexora · Gestión de clínica</p>
           </div>
         </aside>
 
