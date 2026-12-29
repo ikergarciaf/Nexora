@@ -147,7 +147,7 @@ export default function PatientsView({ isDarkMode }: DashboardViewProps) {
           <Search className="w-4 h-4 text-[#8792a2]" />
           <input
             type="text"
-            placeholder="Filtrar clientes por nombre, email o teléfono..."
+            placeholder="Filtrar pacientes por nombre, email o teléfono..."
             value={search}
             onChange={(e) => handleSearch(e.target.value)}
             className={`bg-transparent border-none outline-none w-full placeholder:text-[#8792a2] ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}
@@ -177,13 +177,13 @@ export default function PatientsView({ isDarkMode }: DashboardViewProps) {
                   <td colSpan={4} className="px-4 py-16 text-center">
                     <div className="flex flex-col items-center justify-center">
                       <Users className="w-8 h-8 text-[#8792a2] mb-3" />
-                      <h3 className={`text-[14px] font-medium mb-1 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>No hay clientes todavía</h3>
+                      <h3 className={`text-[14px] font-medium mb-1 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>No hay pacientes todavía</h3>
                       <p className={`text-[13px] mb-4 ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Empieza añadiendo tu primer paciente.</p>
                       <button 
                         onClick={() => setIsAddPatientModalOpen(true)}
                         className="text-[#5469d4] font-semibold text-[13px] hover:underline dark:text-[#a5b4fc]"
                       >
-                        Añadir cliente
+                        Añadir paciente
                       </button>
                     </div>
                   </td>
@@ -271,7 +271,7 @@ export default function PatientsView({ isDarkMode }: DashboardViewProps) {
         <div className="fixed inset-0 bg-[#1a1f36]/40 z-[200] flex items-center justify-center p-4">
           <div className="bg-white rounded-[8px] shadow-lg w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="px-6 py-4 border-b border-[#e3e8ee] flex items-center justify-between">
-              <h3 className="text-[16px] font-bold text-[#1a1f36]">Editar cliente</h3>
+              <h3 className="text-[16px] font-bold text-[#1a1f36]">Editar paciente</h3>
               <button onClick={() => { setIsEditPatientModalOpen(false); setEditingPatient(null); }} className="text-[#8792a2] hover:text-[#1a1f36]">
                 <X className="w-5 h-5" />
               </button>
