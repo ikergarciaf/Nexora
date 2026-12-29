@@ -13,9 +13,9 @@ interface HomeViewProps extends DashboardViewProps {
 
 export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, appointments, tenantConfig }: HomeViewProps) {
   const quickActions = [
-    { id: 'pacientes', label: 'Nuevo paciente', icon: Users, color: 'bg-blue-500', desc: 'Registrar un nuevo paciente en el sistema' },
-    { id: 'agenda', label: 'Nueva cita', icon: Calendar, color: 'bg-emerald-500', desc: 'Agendar una cita en la agenda' },
-    { id: 'tratamientos', label: 'Nuevo servicio', icon: Package, color: 'bg-amber-500', desc: 'Añadir un tratamiento o servicio' },
+    { id: 'pacientes', label: 'Pacientes', icon: Users, color: 'bg-blue-500', desc: 'Consultar y gestionar los registros administrativos' },
+    { id: 'agenda', label: 'Agenda', icon: Calendar, color: 'bg-emerald-500', desc: 'Consultar y organizar las citas del centro' },
+    { id: 'tratamientos', label: 'Servicios', icon: Package, color: 'bg-amber-500', desc: 'Consultar y configurar los servicios disponibles' },
   ];
   const configuredTimezone = typeof clinicConfig.timezone === 'string' ? clinicConfig.timezone : 'Europe/Madrid';
   const timezone = (() => {
