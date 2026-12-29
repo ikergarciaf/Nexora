@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Users, Package, FileText, Brain, Calendar, ChevronDown, Plus, Settings, Grid, Info, Loader2, Clock, AlertTriangle } from 'lucide-react';
+import { Users, Package, FileText, Calendar, ChevronDown, Plus, Settings, Grid, Info, Loader2, Clock, AlertTriangle } from 'lucide-react';
 import { useDashboardData } from '../../hooks/useDashboardData';
 import { DashboardViewProps, type ClinicConfig, type SpecialtyConfig, type SpecialtyKpi } from './types';
 import Dropdown, { DropdownItem } from '../../components/Dropdown';
