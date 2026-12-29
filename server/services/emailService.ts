@@ -24,7 +24,8 @@ interface EmailJob {
 
 const emailQueue: EmailJob[] = [];
 let processingQueue = false;
-const MAX_QUEUE_SIZE = parseInt(process.env.EMAIL_QUEUE_MAX || '100', 10);
+const configuredQueueSize = Number.parseInt(process.env.EMAIL_QUEUE_MAX || '100', 10);
+const MAX_QUEUE_SIZE = Number.isSafeInteger(configuredQueueSize) && configuredQueueSize > 0 ? Math.min(configuredQueueSize, 1000) : 100;
 const SEND_RETRY_ATTEMPTS = 3;
 
 async function sleep(ms: number): Promise<void> {
@@ -34,39 +35,49 @@ async function sleep(ms: number): Promise<void> {
 async function processQueue(): Promise<void> {
   if (processingQueue) return;
   processingQueue = true;
-  const from = process.env.SMTP_FROM || 'noreply@nexora.com';
-  const t = await getTransporter();
 
-  while (emailQueue.length > 0) {
-    const job = emailQueue.shift()!;
-    if (!t) {
-      logger.warn({ to: job.to, subject: job.subject }, 'Email queued but SMTP not configured');
-      job.resolve(false);
-      continue;
+  try {
+    const from = process.env.SMTP_FROM || 'noreply@nexora.com';
+    let t: Transporter | null = null;
+    try {
+      t = await getTransporter();
+    } catch (error) {
+      logger.error({ error }, 'Unable to initialize SMTP transport');
     }
 
-    let sent = false;
-    let lastErr: any = null;
-    for (let attempt = 1; attempt <= SEND_RETRY_ATTEMPTS; attempt++) {
-      try {
-        await t.sendMail({ from, to: job.to, subject: job.subject, text: job.text, html: job.html });
-        logger.info({ to: job.to, subject: job.subject }, 'Email sent from queue');
-        sent = true;
-        break;
-      } catch (err) {
-        lastErr = err;
-        logger.warn({ to: job.to, attempt }, 'Email send attempt failed, retrying');
-        const backoff = 500 * Math.pow(2, attempt - 1);
-        await sleep(backoff);
+    while (emailQueue.length > 0) {
+      const job = emailQueue.shift()!;
+      if (!t) {
+        logger.warn({ to: job.to, subject: job.subject }, 'Email skipped because SMTP is not configured');
+        job.resolve(false);
+        continue;
       }
-    }
 
-    if (!sent) {
-      logger.error({ error: lastErr, to: job.to }, 'Email from queue failed after retries');
+      let sent = false;
+      let lastErr: unknown = null;
+      for (let attempt = 1; attempt <= SEND_RETRY_ATTEMPTS; attempt++) {
+        try {
+          await t.sendMail({ from, to: job.to, subject: job.subject, text: job.text, html: job.html });
+          logger.info({ to: job.to, subject: job.subject }, 'Email sent from queue');
+          sent = true;
+          break;
+        } catch (err) {
+          lastErr = err;
+          logger.warn({ to: job.to, attempt }, 'Email send attempt failed, retrying');
+          if (attempt < SEND_RETRY_ATTEMPTS) {
+            await sleep(500 * Math.pow(2, attempt - 1));
+          }
+        }
+      }
+
+      if (!sent) {
+        logger.error({ error: lastErr, to: job.to }, 'Email from queue failed after retries');
+      }
+      job.resolve(sent);
     }
-    job.resolve(sent);
+  } finally {
+    processingQueue = false;
   }
-  processingQueue = false;
 }
 
 async function getTransporter(): Promise<Transporter | null> {
