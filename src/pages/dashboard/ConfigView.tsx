@@ -8,19 +8,13 @@ interface ExtendedClinicConfig {
   contactEmail?: string;
   logoUrl?: string;
   specialty: string;
+  appointmentInterval?: number;
+  timezone?: string;
   locale?: string;
   publicBookingEnabled?: boolean;
   aiEnabled?: boolean;
   autoSummaries?: boolean;
-  openingHours?: OpeningHour[];
   [key: string]: unknown;
-}
-
-interface OpeningHour {
-  day: string;
-  open: string;
-  close: string;
-  closed?: boolean;
 }
 import { User, Phone, Clock, Brain, Rocket, Package, Upload, Trash2, Download, AlertTriangle, X, Loader2, Check } from 'lucide-react';
 import { apiHeaders } from '../../services/httpClient';
@@ -44,9 +38,9 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
   const [planBilling, setPlanBilling] = useState<'monthly' | 'yearly'>('monthly');
 
   const PLANS = [
-    { key: 'STARTER', name: 'Starter', price: '29€', priceYearly: '24€', features: ['1 Profesional', 'Agenda inteligente', 'Historial clínico digital', 'Facturación básica', 'Dashboard básico'], popular: false },
-    { key: 'PRO', name: 'Pro', price: '59€', priceYearly: '49€', features: ['5 Profesionales', 'IA generativa', 'WhatsApp Automation', 'Firma digital', 'Gestión inventario', 'Campañas email'], popular: true },
-    { key: 'PREMIUM', name: 'Premium', price: '89€', priceYearly: '75€', features: ['Profesionales ilimitados', 'Portal paciente', 'Análisis avanzado', 'Soporte 24/7'], popular: false },
+    { key: 'STARTER', name: 'Starter', price: '29€', priceYearly: '24€', features: ['1 profesional', 'Agenda y gestión de citas', 'Gestión administrativa de pacientes', 'Servicios y configuración básica'], popular: false },
+    { key: 'PRO', name: 'Pro', price: '59€', priceYearly: '49€', features: ['Hasta 5 profesionales', 'Gestión de equipo y permisos', 'Reservas públicas configurables', 'Acompañamiento de puesta en marcha'], popular: true },
+    { key: 'PREMIUM', name: 'Premium', price: '89€', priceYearly: '75€', features: ['Todo lo incluido en Pro', 'Diseño web para clínica bajo proyecto', 'Configuración de solicitudes de cita', 'Soporte según propuesta'], popular: false },
   ];
 
   const handleUpgradePlan = async (planKey: string) => {
@@ -119,7 +113,9 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
       contactPhone: configData.contactPhone,
       contactEmail: configData.contactEmail,
       publicBookingEnabled: configData.publicBookingEnabled,
-      locale: configData.locale
+      locale: configData.locale,
+      appointmentInterval: configData.appointmentInterval,
+      timezone: configData.timezone
     });
     if (ok) {
       alert('Configuración guardada correctamente.');
@@ -243,7 +239,31 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                 <option value="Psicología">Psicología</option>
                 <option value="Estética">Estética</option>
               </select>
-              <p className="text-[11px] text-gray-500 mt-1">Este ajuste cambiará automáticamente el tipo de ficha médica que verás en cada paciente.</p>
+              <p className="text-[11px] text-gray-500 mt-1">La especialidad ayuda a identificar el tipo de centro; no activa funciones clínicas ni modifica registros médicos.</p>
+            </div>
+            <div className="space-y-1.5">
+              <label className={`text-[13px] font-bold ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Duración predeterminada de la cita (minutos)</label>
+              <input
+                type="number"
+                min={5}
+                max={240}
+                step={5}
+                value={configData.appointmentInterval ?? 30}
+                onChange={(e) => updateClinicConfig({ appointmentInterval: Math.min(240, Math.max(5, Number(e.target.value) || 30)) })}
+                className={`w-full px-4 py-2 rounded-[6px] border text-[14px] outline-none transition-all ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white focus:border-[#5469d4]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] focus:border-[#5469d4]'}`}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className={`text-[13px] font-bold ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Zona horaria</label>
+              <select
+                value={configData.timezone || 'Europe/Madrid'}
+                onChange={(e) => updateClinicConfig({ timezone: e.target.value })}
+                className={`w-full px-4 py-2 rounded-[6px] border text-[14px] outline-none transition-all ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white focus:border-[#5469d4]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] focus:border-[#5469d4]'}`}
+              >
+                <option value="Europe/Madrid">España peninsular (Europe/Madrid)</option>
+                <option value="Atlantic/Canary">Islas Canarias (Atlantic/Canary)</option>
+                <option value="UTC">UTC</option>
+              </select>
             </div>
             <div className="space-y-1.5">
               <label className={`text-[13px] font-bold ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Idioma</label>
@@ -260,55 +280,14 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
           </div>
         </div>
 
-        {/* Horarios de Apertura */}
+        {/* Disponibilidad de la agenda */}
         <div className={`rounded-[12px] border p-8 transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
-          <div className="flex items-center justify-between mb-6">
-            <h3 className={`text-[17px] font-bold flex items-center gap-2 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
-              <Clock className="w-5 h-5 text-[#5469d4]" /> Horarios de Apertura
-            </h3>
-          </div>
-          <div className="space-y-3">
-            {(configData.openingHours as OpeningHour[]).map((hour, idx) => (
-              <div key={hour.day} className="flex flex-wrap items-center gap-4 py-3 border-b border-gray-100 dark:border-gray-800 last:border-0">
-                <div className={`w-24 text-[14px] font-bold ${isDarkMode ? 'text-gray-300' : 'text-[#1a1f36]'}`}>{hour.day}</div>
-                <div className="flex items-center gap-3">
-                  <input 
-                    type="time" 
-                    value={hour.open}
-                    disabled={hour.closed}
-                    onChange={(e) => {
-                      const newHours = [...(configData.openingHours || [])];
-                      newHours[idx].open = e.target.value;
-                      updateClinicConfig({ openingHours: newHours });
-                    }}
-                    className={`px-3 py-1.5 rounded-[6px] border text-[13px] outline-none transition-all ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white disabled:opacity-30' : 'bg-[#f6f9fc] border-[#e3e8ee] text-[#1a1f36] disabled:opacity-40'}`}
-                  />
-                  <span className="text-gray-400">a</span>
-                  <input 
-                    type="time" 
-                    value={hour.close}
-                    disabled={hour.closed}
-                    onChange={(e) => {
-                      const newHours = [...(configData.openingHours || [])];
-                      newHours[idx].close = e.target.value;
-                      updateClinicConfig({ openingHours: newHours });
-                    }}
-                    className={`px-3 py-1.5 rounded-[6px] border text-[13px] outline-none transition-all ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white disabled:opacity-30' : 'bg-[#f6f9fc] border-[#e3e8ee] text-[#1a1f36] disabled:opacity-40'}`}
-                  />
-                </div>
-                <button 
-                  onClick={() => {
-                    const newHours = [...(configData.openingHours || [])];
-                    newHours[idx].closed = !newHours[idx].closed;
-                    updateClinicConfig({ openingHours: newHours });
-                  }}
-                  className={`ml-auto px-4 py-1.5 rounded-lg text-[12px] font-bold transition-all ${hour.closed ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}`}
-                >
-                  {hour.closed ? 'CERRADO' : 'ABIERTO'}
-                </button>
-              </div>
-            ))}
-          </div>
+          <h3 className={`text-[17px] font-bold mb-2 flex items-center gap-2 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
+            <Clock className="w-5 h-5 text-[#5469d4]" /> Disponibilidad de la agenda
+          </h3>
+          <p className={`text-sm leading-relaxed ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+            Puedes definir la duración predeterminada de las citas y la zona horaria del centro. La configuración semanal de apertura todavía no está disponible en esta versión; revisa manualmente la agenda antes de compartir el enlace de reservas.
+          </p>
         </div>
 
         {/* Public Links */}
