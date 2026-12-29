@@ -18,14 +18,8 @@ export const SPECIALTY_MAP: Record<string, SpecialtyConfig> = {
     secondaryColor: 'bg-[#008477]',
     accentColor: 'text-[#008477]',
     icon: <CheckCircle2 className="w-5 h-5" />,
-    specializedItems: [
-      { id: 'odontograma', label: 'Odontograma', icon: <Grid className="w-4 h-4" /> },
-      { id: 'presupuestos', label: 'Presupuestos', icon: <FileText className="w-4 h-4" /> }
-    ],
-    kpis: [
-      { label: 'Dientes Tratados', key: 'treated', suffix: '' },
-      { label: 'Presupuestos Aceptados', key: 'accepted', suffix: '%' }
-    ],
+    specializedItems: [],
+    kpis: [],
     patientModule: 'Odontogram'
   },
   'Nutrición': {
@@ -34,14 +28,8 @@ export const SPECIALTY_MAP: Record<string, SpecialtyConfig> = {
     secondaryColor: 'bg-[#059669]',
     accentColor: 'text-[#059669]',
     icon: <Sun className="w-5 h-5" />,
-    specializedItems: [
-      { id: 'dietas', label: 'Plan de Dietas', icon: <FileText className="w-4 h-4" /> },
-      { id: 'evolucion', label: 'Evolución Peso', icon: <BarChart className="w-4 h-4" /> }
-    ],
-    kpis: [
-      { label: 'Bajada Peso Media', key: 'avgWeight', suffix: 'kg' },
-      { label: 'Adherencia Plan', key: 'adherence', suffix: '%' }
-    ],
+    specializedItems: [],
+    kpis: [],
     patientModule: 'NutritionPlan'
   },
   'Fisioterapia': {
@@ -50,13 +38,8 @@ export const SPECIALTY_MAP: Record<string, SpecialtyConfig> = {
     secondaryColor: 'bg-slate-900',
     accentColor: 'text-slate-900',
     icon: <Map className="w-5 h-5" />,
-    specializedItems: [
-      { id: 'mapa_dolor', label: 'Mapa de Dolor', icon: <Settings className="w-4 h-4" /> }
-    ],
-    kpis: [
-      { label: 'Sesiones Restantes', key: 'sessions', suffix: '' },
-      { label: 'Mejoría Dolor', key: 'recovery', suffix: '%' }
-    ],
+    specializedItems: [],
+    kpis: [],
     patientModule: 'PainMap'
   },
   'Psicología': {
@@ -65,14 +48,8 @@ export const SPECIALTY_MAP: Record<string, SpecialtyConfig> = {
     secondaryColor: 'bg-[#7c3aed]',
     accentColor: 'text-[#7c3aed]',
     icon: <Brain className="w-5 h-5" />,
-    specializedItems: [
-      { id: 'sesiones', label: 'Diario de Sesiones', icon: <Clock className="w-4 h-4" /> },
-      { id: 'test', label: 'Tests Psicométricos', icon: <FileText className="w-4 h-4" /> }
-    ],
-    kpis: [
-      { label: 'Sesiones Activas', key: 'activeSessions', suffix: '' },
-      { label: 'Nivel Bienestar', key: 'wellbeing', suffix: '/10' }
-    ],
+    specializedItems: [],
+    kpis: [],
     patientModule: 'SessionDiary'
   },
   'Estética': {
@@ -81,14 +58,8 @@ export const SPECIALTY_MAP: Record<string, SpecialtyConfig> = {
     secondaryColor: 'bg-[#db2777]',
     accentColor: 'text-[#db2777]',
     icon: <Sparkles className="w-5 h-5" />,
-    specializedItems: [
-      { id: 'galeria', label: 'Galería Antes/Desc', icon: <Grid className="w-4 h-4" /> },
-      { id: 'stock_estetica', label: 'Control VIALES', icon: <Package className="w-4 h-4" /> }
-    ],
-    kpis: [
-      { label: 'Retoques Pendientes', key: 'refill', suffix: '' },
-      { label: 'Satisfacción Glow', key: 'glowScore', suffix: '%' }
-    ],
+    specializedItems: [],
+    kpis: [],
     patientModule: 'AestheticGal'
   },
   'Medicina General': {
