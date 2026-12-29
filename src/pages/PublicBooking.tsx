@@ -42,6 +42,7 @@ export default function PublicBooking() {
     if (!form.phone.trim()) errs.phone = 'El teléfono es obligatorio';
     else if (form.phone.replace(/[\s+\-]/g, '').length < 9) errs.phone = 'El teléfono debe tener al menos 9 dígitos';
     if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = 'Email inválido';
+    if (!privacyAccepted) errs.privacyNoticeAccepted = 'Debes confirmar que has leído la información de privacidad.';
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
