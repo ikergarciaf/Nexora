@@ -157,6 +157,7 @@ export default function PublicBooking() {
               <CheckCircle2 className="w-16 h-16 text-[#008477] mx-auto mb-4" />
               <h2 className="text-xl font-bold text-gray-700 mb-2">Solicitud recibida</h2>
               <p className="text-gray-500 mb-1">La clínica revisará tu solicitud y te confirmará la cita.</p>
+              {selectedSlot && <p className="text-sm font-medium text-gray-700">Fecha solicitada: {formatDate(new Date(selectedSlot))} · {formatTime(selectedSlot)}</p>}
               {form.email && emailSent && <p className="text-sm text-gray-400">Te hemos enviado un correo con el enlace para gestionar tu solicitud.</p>}
               {form.email && !emailSent && <p className="text-sm text-amber-700">No hemos podido enviar el correo. Guarda el enlace de gestión que aparece debajo.</p>}
               {portalUrl && (
