@@ -96,6 +96,14 @@ La última pasada de estabilización y diseño ha reducido el mensaje comercial 
 - Los paneles ya no precargan datos personales ficticios como si fueran los datos de una clínica real.
 - Se han desactivado en la navegación del MVP las herramientas clínicas específicas y el historial clínico. La lista de pacientes queda enfocada en datos administrativos.
 
+## Endurecimiento adicional de la API
+
+- La API de pacientes acepta únicamente campos administrativos y devuelve respuestas limitadas a esos campos.
+- Los endpoints de historia clínica, documentos clínicos, consentimientos, recetas y análisis clínico con IA no están montados en la API del MVP.
+- La agenda valida que el paciente, profesional y sala pertenezcan a la clínica seleccionada; las operaciones de escritura requieren un rol operativo autorizado.
+- Las subidas de logotipo se limitan a OWNER/ADMIN, validan el tamaño y la firma del archivo y se sirven mediante una ruta pública limitada a ficheros de logotipo. El directorio de documentos no se expone como contenido estático.
+- La demo conversacional usa el endpoint de demostración, no consulta teléfonos de pacientes, no envía mensajes y no crea ni confirma citas.
+
 ## Dependencias y auditoría
 
 Se han actualizado las dependencias directas afectadas por la auditoría de seguridad y se ha regenerado el lockfile en la rama de estabilización. El salto de versión de Nodemailer y Zod ha requerido adaptar el tipo del transporte de correo; el chequeo TypeScript completo y la auditoría de producción deben volver a ejecutarse sobre el último commit.
