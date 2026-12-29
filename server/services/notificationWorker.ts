@@ -52,7 +52,7 @@ export async function sendAppointmentReminders(): Promise<number> {
       const ok = await sendEmail({
         to: appointment.patient.email,
         subject: `Recordatorio de cita — ${appointment.tenant.name}`,
-        text: `Hola ${appointment.patient.fullName},\\n\\nTe recordamos tu cita en ${appointment.tenant.name} el ${dateText} a las ${timeText}.\\n\\nSi necesitas cambiarla o cancelarla, contacta directamente con la clínica.\\n\\n— ${appointment.tenant.name}`,
+        text: `Hola ${appointment.patient.fullName},\n\nTe recordamos tu cita en ${appointment.tenant.name} el ${dateText} a las ${timeText}.\n\nSi necesitas cambiarla o cancelarla, contacta directamente con la clínica.\n\n— ${appointment.tenant.name}`,
         html: `<p>Hola <strong>${escapeHtml(appointment.patient.fullName)}</strong>,</p><p>Te recordamos tu cita en <strong>${escapeHtml(appointment.tenant.name)}</strong> el <strong>${dateText}</strong> a las <strong>${timeText}</strong>.</p><p>Si necesitas cambiarla o cancelarla, contacta directamente con la clínica.</p><p>— ${escapeHtml(appointment.tenant.name)}</p>`,
       });
 
