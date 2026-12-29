@@ -133,16 +133,16 @@ export default function PatientsView({ isDarkMode }: DashboardViewProps) {
         </div>
       )}
       <div className="flex items-center justify-between mb-8">
-        <h1 className={`text-[24px] font-bold tracking-tight ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Clientes / Pacientes</h1>
+        <h1 className={`text-[24px] font-bold tracking-tight ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Pacientes</h1>
         <button 
           onClick={() => setIsAddPatientModalOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#5469d4] text-white rounded-[4px] font-semibold text-[13px] hover:opacity-90 transition-opacity shadow-sm"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#008477] text-white rounded-xl font-semibold text-[13px] hover:bg-[#006f65] transition-colors shadow-sm"
         >
-          <Plus className="w-4 h-4" /> Añadir
+          <Plus className="w-4 h-4" /> Añadir paciente
         </button>
       </div>
 
-      <div className={`border rounded-[8px] overflow-hidden shadow-sm transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
+      <div className={`border rounded-2xl overflow-hidden shadow-sm transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
         <div className={`flex items-center gap-3 px-4 py-3 border-b relative text-[13px] font-medium transition-colors focus-within:border-[#5469d4] focus-within:ring-1 focus-within:ring-[#5469d4] ${isDarkMode ? 'bg-[#0f172a] border-[#334155]' : 'bg-[#f6f9fc] border-[#e3e8ee]'}`}>
           <Search className="w-4 h-4 text-[#8792a2]" />
           <input
@@ -385,7 +385,7 @@ export default function PatientsView({ isDarkMode }: DashboardViewProps) {
                   disabled={isSubmittingPatient}
                   className="px-4 py-2 bg-[#5469d4] text-white rounded-[4px] font-semibold text-[13px] hover:opacity-90 transition-opacity shadow-sm disabled:opacity-50"
                 >
-                  {isSubmittingPatient ? 'Guardando...' : 'Guardar cliente'}
+                  {isSubmittingPatient ? 'Guardando...' : 'Guardar paciente'}
                 </button>
               </div>
             </form>
