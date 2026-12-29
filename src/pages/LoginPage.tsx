@@ -9,7 +9,6 @@ import { setTokens } from '../services/httpClient';
 export default function LoginPage() {
   const navigate = useNavigate();
   const { openModal } = useModal();
-  const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -44,10 +43,8 @@ export default function LoginPage() {
     setError('');
 
     try {
-      const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
-      const body = isLogin
-        ? { email: formData.email, password: formData.password }
-        : formData;
+      const endpoint = '/api/auth/login';
+      const body = { email: formData.email, password: formData.password };
 
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -97,10 +94,10 @@ export default function LoginPage() {
           <NexoraLogo size={48} />
         </div>
         <h2 className="mt-6 text-center text-3xl font-bold tracking-tight text-slate-900">
-          {isLogin ? 'Inicia sesión' : 'Crea tu cuenta'}
+          Inicia sesión
         </h2>
         <p className="mt-2 text-center text-sm text-slate-500">
-          {isLogin ? 'Accede a tu panel de gestión clínica' : 'Verifica tu correo y crea tu clínica para empezar'}
+          Accede a tu panel de gestión clínica
         </p>
       </div>
 
@@ -113,20 +110,6 @@ export default function LoginPage() {
           )}
 
           <form className="space-y-5" onSubmit={handleSubmit}>
-            {!isLogin && (
-              <div>
-                <label className="block text-sm font-medium text-slate-700">Nombre completo</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.name}
-                  onChange={(e) => setFormData({...formData, name: e.target.value})}
-                  className="mt-1 block w-full px-3 py-2.5 border border-slate-300 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#008477] focus:border-[#008477] text-sm transition-shadow"
-                  placeholder="Dr. García"
-                />
-              </div>
-            )}
-
             <div>
               <label className="block text-sm font-medium text-slate-700">Correo electrónico</label>
               <input
@@ -142,7 +125,7 @@ export default function LoginPage() {
             <div>
               <div className="flex items-center justify-between">
                 <label className="block text-sm font-medium text-slate-700">Contraseña</label>
-                {isLogin && (
+                {(
                   <button
                     type="button"
                     onClick={() => openModal('forgot-password')}
@@ -167,7 +150,7 @@ export default function LoginPage() {
               disabled={loading}
               className="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-lg shadow-sm text-sm font-semibold text-white bg-[#008477] hover:bg-[#007066] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#008477] disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
             >
-              {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : (isLogin ? 'Entrar' : 'Crear cuenta')}
+              {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Entrar'}
             </button>
           </form>
 
@@ -188,7 +171,7 @@ export default function LoginPage() {
                   onError={() => setError('Error al iniciar sesión con Google')}
                   theme="outline"
                   size="large"
-                  text={isLogin ? 'signin_with' : 'signup_with'}
+                  text="signin_with"
                   shape="rectangular"
                   width="100%"
                 />
@@ -196,12 +179,15 @@ export default function LoginPage() {
             </div>
           )}
 
-          <div className="mt-6 text-center">
+          <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4 text-center">
+            <p className="text-sm font-medium text-slate-700">¿Quieres conocer Nexora para tu clínica?</p>
+            <p className="mt-1 text-xs leading-5 text-slate-500">Las altas nuevas están temporalmente desactivadas. Puedes solicitar una propuesta y revisar el producto con nosotros.</p>
             <button
-              onClick={() => { setIsLogin(!isLogin); setError(''); }}
-              className="text-sm font-medium text-[#008477] hover:text-[#007066]"
+              type="button"
+              onClick={() => openModal('demo', { type: 'quote' })}
+              className="mt-3 text-sm font-semibold text-[#008477] hover:text-[#007066]"
             >
-              {isLogin ? '¿No tienes cuenta? Regístrate' : '¿Ya tienes cuenta? Inicia sesión'}
+              Solicitar una demostración
             </button>
           </div>
         </div>
