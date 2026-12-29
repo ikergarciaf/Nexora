@@ -115,7 +115,7 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
               <div>
                 <h4 className={`text-sm font-semibold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Pacientes sin visita reciente</h4>
                 <p className={`text-sm mt-1 ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
-                  Hay {stats?.patientsNeedingFollowUp ?? 0} pacientes cuya última cita completada fue hace seis meses o más. Revisa si necesitan seguimiento.
+                  Hay {stats?.patientsNeedingFollowUp ?? 0} pacientes sin una cita completada en los últimos seis meses. Revisa si corresponde contactarles según el procedimiento administrativo de tu centro.
                 </p>
               </div>
             </div>
