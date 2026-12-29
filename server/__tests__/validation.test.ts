@@ -254,6 +254,27 @@ describe('publicBookingSchema', () => {
   it('requires explicit privacy notice acknowledgement', () => {
     expect(publicBookingSchema.safeParse({ startTime: '2026-05-14T10:00:00.000Z', fullName: 'John', privacyNoticeAccepted: false }).success).toBe(false);
   });
+  it('trims contact details and rejects whitespace-only names', () => {
+    const result = publicBookingSchema.safeParse({
+      startTime: '2026-05-14T10:00:00.000Z',
+      fullName: '  John Doe  ',
+      email: '  john@example.com  ',
+      phone: '  +34 600 000 000  ',
+      privacyNoticeAccepted: true,
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.fullName).toBe('John Doe');
+      expect(result.data.email).toBe('john@example.com');
+      expect(result.data.phone).toBe('+34 600 000 000');
+    }
+    expect(publicBookingSchema.safeParse({
+      startTime: '2026-05-14T10:00:00.000Z',
+      fullName: '   ',
+      privacyNoticeAccepted: true,
+    }).success).toBe(false);
+  });
+
   it('rejects missing fullName', () => {
     expect(publicBookingSchema.safeParse({ startTime: '2026-05-14T10:00:00.000Z' }).success).toBe(false);
   });
