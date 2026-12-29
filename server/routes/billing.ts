@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth, getTenantId } from '../middlewares/auth.ts';
+import { requireAuth, getTenantId, requireRole } from '../middlewares/auth.ts';
 import { getStripe, PRICING_PLANS, BillingInterval } from '../services/stripeService.ts';
 import prisma from '../db.ts';
 import logger from '../services/logger.ts';
@@ -9,7 +9,7 @@ export const billingRouter = Router();
 
 billingRouter.use(requireAuth);
 
-billingRouter.post('/checkout', validate(checkoutSchema), async (req, res) => {
+billingRouter.post('/checkout', requireRole(['OWNER', 'ADMIN']), validate(checkoutSchema), async (req, res) => {
   try {
     const { planKey, interval = 'month' } = req.body;
     let tenantId: string;
@@ -121,7 +121,7 @@ billingRouter.post('/checkout', validate(checkoutSchema), async (req, res) => {
   }
 });
 
-billingRouter.post('/portal', async (req, res) => {
+billingRouter.post('/portal', requireRole(['OWNER', 'ADMIN']), async (req, res) => {
   try {
     let tenantId: string;
     try { tenantId = getTenantId(req); } catch {
@@ -151,7 +151,7 @@ billingRouter.post('/portal', async (req, res) => {
   }
 });
 
-billingRouter.get('/subscription', async (req, res) => {
+billingRouter.get('/subscription', requireRole(['OWNER', 'ADMIN']), async (req, res) => {
   try {
     let tenantId: string;
     try { tenantId = getTenantId(req); } catch {
@@ -177,7 +177,7 @@ billingRouter.get('/subscription', async (req, res) => {
   }
 });
 
-billingRouter.get('/invoices', async (req, res) => {
+billingRouter.get('/invoices', requireRole(['OWNER', 'ADMIN']), async (req, res) => {
   try {
     const tenantId = getTenantId(req);
     const invoices = await prisma.invoice.findMany({
