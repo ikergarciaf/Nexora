@@ -18,7 +18,15 @@ export default function HomeView({ isDarkMode, onNavigate, clinicConfig, stats, 
     { id: 'agenda', label: 'Nueva cita', icon: Calendar, color: 'bg-emerald-500', desc: 'Agendar una cita en la agenda' },
     { id: 'tratamientos', label: 'Nuevo servicio', icon: Package, color: 'bg-amber-500', desc: 'Añadir un tratamiento o servicio' },
   ];
-  const timezone = typeof clinicConfig.timezone === 'string' ? clinicConfig.timezone : 'Europe/Madrid';
+  const configuredTimezone = typeof clinicConfig.timezone === 'string' ? clinicConfig.timezone : 'Europe/Madrid';
+  const timezone = (() => {
+    try {
+      new Intl.DateTimeFormat('es-ES', { timeZone: configuredTimezone });
+      return configuredTimezone;
+    } catch {
+      return 'Europe/Madrid';
+    }
+  })();
   const trialStatus = typeof tenantConfig?.subscriptionStatus === 'string' ? tenantConfig.subscriptionStatus : null;
   const trialEndsAt = typeof tenantConfig?.trialEndsAt === 'string' ? tenantConfig.trialEndsAt : null;
 
