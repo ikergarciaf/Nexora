@@ -52,7 +52,7 @@ export default function SpecialtyLanding() {
               <h1 className="text-4xl font-semibold leading-tight tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">{title}</h1>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600">{description}</p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <button onClick={() => openModal('demo', { specialty })} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-slate-950 px-6 text-sm font-semibold text-white shadow-lg shadow-slate-900/10 transition hover:bg-teal-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
+                <button onClick={() => openModal('demo', { type: 'quote', specialty })} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-slate-950 px-6 text-sm font-semibold text-white shadow-lg shadow-slate-900/10 transition hover:bg-teal-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
                   Solicitar una demostración <ArrowRight className="h-4 w-4" />
                 </button>
                 <a href="/#precios" className="inline-flex h-12 items-center justify-center rounded-xl bg-white px-6 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-50">Consultar planes</a>
