@@ -105,8 +105,6 @@ jobs:
           tags: ghcr.io/${{ steps.repo.outputs.name }}:latest,ghcr.io/${{ steps.repo.outputs.name }}:${{ github.sha }}
 
   security-audit:
-    permissions:
-      contents: write
     runs-on: ubuntu-latest
     needs: lint-and-typecheck
     steps:
@@ -120,15 +118,16 @@ jobs:
       - name: Refresh vulnerable dependencies (temporary)
         if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'stabilize/clinic-mvp'
         run: |
-          git fetch origin "${{ github.head_ref }}"
-          git checkout -B "${{ github.head_ref }}" "origin/${{ github.head_ref }}"
           npm install --package-lock-only nodemailer@^11.4.1 zod@^4.6.7
           npm install --package-lock-only --save-dev @types/nodemailer@latest
           npm audit fix || true
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package.json package-lock.json
-          git commit -m "fix: refresh vulnerable dependencies" || true
-          git push origin "HEAD:refs/heads/${{ github.head_ref }}"
+
+      - name: Upload refreshed dependency files (temporary)
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-dependency-refresh
+          path: |
+            package.json
+            package-lock.json
 
       - run: npm audit --omit=dev --audit-level=high
