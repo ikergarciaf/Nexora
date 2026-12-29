@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Users, Package, Calendar, Loader2, Clock, AlertTriangle } from 'lucide-react';
+import { Users, Package, Calendar, Clock, AlertTriangle } from 'lucide-react';
 import type { Appointment, DashboardStats, Patient } from '../../hooks/useDashboardData';
 import { DashboardViewProps, type ClinicConfig, type SpecialtyConfig } from './types';
 
