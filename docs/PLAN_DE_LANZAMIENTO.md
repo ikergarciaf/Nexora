@@ -126,3 +126,20 @@ Se ha implementado el trabajador de recordatorios por correo con:
 - Formato de fecha y hora según la zona horaria de la clínica.
 
 La función requiere SMTP válido en el servicio web y en el servicio Cron, la migración 0007_add_appointment_reminder_tracking y una prueba real de entrega en el despliegue. No se ha habilitado el envío por WhatsApp ni SMS. La presencia del worker en el repositorio no acredita que el proveedor de correo esté conectado en producción.
+
+
+## Arquitectura de despliegue y variables obligatorias
+
+La configuración actual de producción está definida en `render.yaml`: el servicio web de Render ejecuta Express, sirve el build de Vite y aplica las migraciones Prisma al arrancar. El proceso Cron separado ejecuta los recordatorios. **Este es el destino previsto para una instalación funcional completa.**
+
+La vista previa automática de Vercel compila el frontend estático de Vite. El repositorio no incluye una función serverless ni una regla de proxy para trasladar las rutas `/api` al backend de Render; por tanto, una vista previa de Vercel puede servir para revisar el aspecto, pero no acredita que el inicio de sesión, la agenda, las reservas ni los paneles funcionen. No utilizarla como entorno de producción.
+
+Antes de habilitar una clínica real, configurar y probar:
+- `APP_URL`: URL pública HTTPS del servicio web de Render. Es necesaria para verificación de correo, recuperación de contraseña, enlaces del portal y retorno de Stripe.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` y `SMTP_FROM`: el remitente debe estar verificado por el proveedor. Sin esta configuración no se aceptan registros por contraseña y no se entregan recordatorios.
+- `CORS_ORIGIN`: únicamente los orígenes frontend que realmente vayan a utilizarse.
+- `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` y los seis identificadores de precio mensuales/anuales si se van a aceptar suscripciones. Registrar el webhook en `/api/webhooks/stripe` y probar primero en modo test.
+- Confirmar que el servicio Cron tiene las mismas credenciales SMTP y acceso a la base de datos.
+- Verificar el disco persistente para logotipos y una copia de seguridad/restauración real de PostgreSQL.
+
+No considerar producción validada hasta probar el flujo completo desde la URL pública de Render con una cuenta y una clínica de prueba.
