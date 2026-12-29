@@ -5,7 +5,7 @@ import prisma from '../db.ts';
 import logger from '../services/logger.ts';
 import { sendEmail, escapeHtml } from '../services/emailService.ts';
 import { sendAppointmentReminders } from '../services/notificationWorker.ts';
-import { validate, publicBookingSchema } from '../validation.ts';
+import { validate, publicBookingSchema, demoRequestSchema } from '../validation.ts';
 import { getAppUrl } from '../utils/appUrl.ts';
 
 export const publicRouter = Router();
@@ -60,6 +60,14 @@ const bookingLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Demasiadas reservas. Inténtalo más tarde.' },
+});
+
+const leadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Has enviado demasiadas solicitudes. Inténtalo más tarde.' },
 });
 
 const portalLimiter = rateLimit({
@@ -137,6 +145,40 @@ function getSlotsForDay(
   }
   return slots;
 }
+
+publicRouter.post('/demo-request', leadLimiter, validate(demoRequestSchema), async (req, res) => {
+  try {
+    const salesEmail = process.env.SALES_EMAIL;
+    if (!salesEmail) {
+      return res.status(503).json({ error: 'El canal de solicitudes comerciales no está configurado. Inténtalo más tarde.' });
+    }
+
+    const { name, email, phone, clinicType, clinicName } = req.body;
+    const sent = await sendEmail({
+      to: salesEmail,
+      subject: 'Nueva solicitud de demostración — Nexora',
+      text: [
+        'Se ha recibido una nueva solicitud desde la web de Nexora.',
+        '',
+        `Contacto: ${name}`,
+        `Email: ${email}`,
+        `Teléfono: ${phone}`,
+        `Tipo de centro: ${clinicType}`,
+        `Nombre del centro: ${clinicName}`,
+        '',
+        'La persona ha aceptado la política de privacidad para que Nexora pueda responder a esta solicitud.',
+      ].join('\\n'),
+      html: `<h2>Nueva solicitud de demostración</h2><p><strong>Contacto:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><p><strong>Teléfono:</strong> ${escapeHtml(phone)}</p><p><strong>Tipo de centro:</strong> ${escapeHtml(clinicType)}</p><p><strong>Centro:</strong> ${escapeHtml(clinicName)}</p><p>La persona ha aceptado la política de privacidad para que Nexora pueda responder a esta solicitud.</p>`,
+    });
+
+    if (!sent) return res.status(503).json({ error: 'No se pudo enviar tu solicitud en este momento. Inténtalo más tarde.' });
+    logger.info({ event: 'demo_request_received' }, 'Public demo request delivered');
+    res.status(201).json({ success: true });
+  } catch (error) {
+    logger.error({ error }, 'Public demo request failed');
+    res.status(500).json({ error: 'No se pudo procesar la solicitud. Inténtalo más tarde.' });
+  }
+});
 
 publicRouter.get('/:slug/slots', async (req, res) => {
   try {
