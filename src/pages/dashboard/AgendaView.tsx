@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Grid, Plus, Search, CheckCircle2, MoreHorizontal, Pencil, Trash2, X } from 'lucide-react';
 import { useDashboardData, createAppointmentApi, updateAppointmentApi, deleteAppointmentApi, Appointment } from '../../hooks/useDashboardData';
-import { DashboardViewProps } from './types';
+import { DashboardViewProps, type ClinicConfig } from './types';
 import { useStaffData } from '../../hooks/useStaffData';
 
 interface AppointmentData {
@@ -21,6 +21,69 @@ interface AppointmentData {
   roomId?: string;
   aiAlert?: boolean;
   aiScore?: number;
+}
+
+function getSafeTimeZone(value: unknown): string {
+  if (typeof value !== 'string') return 'Europe/Madrid';
+  try {
+    new Intl.DateTimeFormat('es-ES', { timeZone: value });
+    return value;
+  } catch {
+    return 'Europe/Madrid';
+  }
+}
+
+function getClinicDateTimeInputs(value: string, timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(value));
+  const part = (type: string) => parts.find(item => item.type === type)?.value || '';
+  return {
+    date: `${part('year')}-${part('month')}-${part('day')}`,
+    time: `${part('hour')}:${part('minute')}`,
+  };
+}
+
+function parseClinicDateTime(dateValue: string, timeValue: string, timeZone: string): Date {
+  const [year, month, day] = dateValue.split('-').map(Number);
+  const [hour, minute] = timeValue.split(':').map(Number);
+  const localAsUtc = Date.UTC(year, month - 1, day, hour, minute);
+
+  const getOffset = (instant: number) => {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(new Date(instant));
+    const part = (type: string) => Number(parts.find(item => item.type === type)?.value || 0);
+    const representedAsUtc = Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute'), part('second'));
+    return representedAsUtc - instant;
+  };
+
+  let utc = localAsUtc - getOffset(localAsUtc);
+  utc = localAsUtc - getOffset(utc);
+  return new Date(utc);
+}
+
+function formatClinicDateTime(value: string, timeZone: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('es-ES', { dateStyle: 'short', timeStyle: 'short', timeZone }).format(date);
+}
+
+interface AgendaViewProps extends DashboardViewProps {
+  clinicConfig: ClinicConfig;
 }
 
 const APPOINTMENT_STATUS_LABELS: Record<string, string> = {
@@ -48,7 +111,8 @@ interface EditAppointmentForm {
   roomId: string;
 }
 
-export default function AgendaView({ isDarkMode }: DashboardViewProps) {
+export default function AgendaView({ isDarkMode, clinicConfig }: AgendaViewProps) {
+  const timeZone = getSafeTimeZone(clinicConfig.timezone);
   const { appointments, patients, refreshData } = useDashboardData();
   const { users, rooms } = useStaffData();
 
@@ -83,9 +147,7 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
     setIsSubmittingAppointment(true);
     setErrorMessage('');
     try {
-      const [year, month, day] = newAppointmentForm.date.split('-');
-      const [hours, minutes] = newAppointmentForm.time.split(':');
-      const startDateTime = new Date(parseInt(year), parseInt(month) - 1, parseInt(day), parseInt(hours), parseInt(minutes));
+      const startDateTime = parseClinicDateTime(newAppointmentForm.date, newAppointmentForm.time, timeZone);
       await createAppointmentApi({
         patientId: newAppointmentForm.patientId,
         doctorId: newAppointmentForm.doctorId || undefined,
@@ -117,9 +179,7 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
         roomId: editingAppointment.roomId || null
       };
       if (editingAppointment.date && editingAppointment.time) {
-        const [year, month, day] = editingAppointment.date.split('-');
-        const [hours, minutes] = editingAppointment.time.split(':');
-        const startDateTime = new Date(parseInt(year), parseInt(month) - 1, parseInt(day), parseInt(hours), parseInt(minutes));
+        const startDateTime = parseClinicDateTime(editingAppointment.date, editingAppointment.time, timeZone);
         updateData.startTime = startDateTime.toISOString();
       }
       await updateAppointmentApi(editingAppointment.id, updateData as Partial<Appointment>);
@@ -235,7 +295,7 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
                     <td className="px-4 py-3">
                       <div className="flex flex-col">
                         <span className={`text-[13px] font-medium ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{apt.date}</span>
-                        <span className={`text-[12px] ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>{apt.startTime}</span>
+                        <span className={`text-[12px] ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>{formatClinicDateTime(apt.startTime, timeZone)}</span>
                       </div>
                     </td>
                     <td className={`px-4 py-3 text-[13px] font-medium ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
@@ -266,9 +326,7 @@ export default function AgendaView({ isDarkMode }: DashboardViewProps) {
                             <button onClick={(e) => {
                               e.stopPropagation();
                               setActiveDropdown(null);
-                              const appointmentDate = new Date(apt.startTime);
-                              const dateStr = `${appointmentDate.getFullYear()}-${String(appointmentDate.getMonth() + 1).padStart(2, '0')}-${String(appointmentDate.getDate()).padStart(2, '0')}`;
-                              const timeStr = `${String(appointmentDate.getHours()).padStart(2, '0')}:${String(appointmentDate.getMinutes()).padStart(2, '0')}`;
+                              const { date: dateStr, time: timeStr } = getClinicDateTimeInputs(apt.startTime, timeZone);
                               setEditingAppointment({
                                 id: apt.id,
                                 patientId: apt.patientId,
