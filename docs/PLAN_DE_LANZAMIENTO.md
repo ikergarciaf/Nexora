@@ -82,3 +82,26 @@ Cada clínica debe tener un proceso de incorporación: configuración, formació
 ## Regla de lanzamiento
 
 No se declara Nexora «listo para clínicas» por tener un build correcto. Solo se considera listo cuando los flujos críticos se han probado en un entorno desplegado, las integraciones anunciadas funcionan, la separación de clínicas está verificada y los requisitos de privacidad y operación están resueltos.
+
+
+## Cambios de producto y presentación — diciembre de 2026
+
+La última pasada de estabilización y diseño ha reducido el mensaje comercial al alcance operativo verificable:
+
+- La web pública ya no utiliza logotipos o testimonios ficticios como prueba social.
+- Se han retirado promesas no verificadas sobre cifrado, alojamiento, cumplimiento normativo, sincronizaciones, automatizaciones y resultados comerciales.
+- Las páginas por especialidad presentan los mismos procesos administrativos, sin prometer módulos clínicos específicos que no están listos para producción.
+- Los planes y sus botones conducen a una solicitud de información/demo; no se presenta el formulario como una compra o alta de pago completada.
+- La demostración de WhatsApp se identifica como simulación interna.
+- Los paneles ya no precargan datos personales ficticios como si fueran los datos de una clínica real.
+- Se han desactivado en la navegación del MVP las herramientas clínicas específicas y el historial clínico. La lista de pacientes queda enfocada en datos administrativos.
+
+## Bloqueo de dependencias detectado
+
+La auditoría de dependencias de producción se ha hecho obligatoria en CI. La primera ejecución ha detectado vulnerabilidades críticas y altas en dependencias directas y transitivas, entre ellas paquetes relacionados con correo, validación y componentes de red. No se ha rebajado el umbral para ocultar el resultado.
+
+**Pendiente:** actualizar las dependencias afectadas de forma compatible, regenerar el lockfile, ejecutar pruebas de regresión y repetir `npm audit --omit=dev --audit-level=high`. No fusionar la rama mientras este control falle.
+
+## Validación de esta pasada
+
+El chequeo TypeScript de una ejecución reciente ha pasado después de las correcciones visuales y de alcance. El build, los tests y la auditoría de dependencias de la ejecución más reciente todavía deben terminar y revisarse. Un chequeo de tipos correcto no acredita por sí solo el aislamiento multi-tenant ni la preparación para producción.
