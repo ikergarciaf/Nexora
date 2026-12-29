@@ -167,7 +167,7 @@ publicRouter.post('/demo-request', leadLimiter, validate(demoRequestSchema), asy
         `Nombre del centro: ${clinicName}`,
         '',
         'La persona ha aceptado la política de privacidad para que Nexora pueda responder a esta solicitud.',
-      ].join('\\n'),
+      ].join('\n'),
       html: `<h2>Nueva solicitud de demostración</h2><p><strong>Contacto:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><p><strong>Teléfono:</strong> ${escapeHtml(phone)}</p><p><strong>Tipo de centro:</strong> ${escapeHtml(clinicType)}</p><p><strong>Centro:</strong> ${escapeHtml(clinicName)}</p><p>La persona ha aceptado la política de privacidad para que Nexora pueda responder a esta solicitud.</p>`,
     });
 
