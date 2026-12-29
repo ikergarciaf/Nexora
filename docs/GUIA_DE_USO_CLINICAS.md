@@ -88,7 +88,9 @@ El apartado **Recepción por WhatsApp** permite abrir una simulación para revis
 
 - La demostración no equivale a una conexión con WhatsApp Business.
 - No recibe mensajes de un número externo.
-- No envía confirmaciones ni recordatorios reales.
+- No solicita ni consulta el teléfono de pacientes.
+- No crea ni confirma citas.
+- No envía mensajes, confirmaciones ni recordatorios reales.
 - No debe utilizarse para gestionar conversaciones reales con pacientes.
 
 La conexión real requiere configurar WhatsApp Business Platform, verificar las credenciales, registrar y validar el webhook y probar el flujo de recepción y envío. También requiere definir los textos, horarios, límites y procedimiento de derivación a una persona.
