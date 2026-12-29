@@ -17,8 +17,8 @@ interface AppointmentData {
   endTime?: string;
   room: string;
   status: string;
-  doctorId?: string;
-  roomId?: string;
+  doctorId?: string | null;
+  roomId?: string | null;
   aiAlert?: boolean;
   aiScore?: number;
 }
