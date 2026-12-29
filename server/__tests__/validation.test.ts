@@ -3,7 +3,7 @@ import {
   registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema,
   patientSchema, patientUpdateSchema, appointmentSchema, appointmentUpdateSchema,
   tenantConfigSchema, checkoutSchema, demoRegisterSchema, createTenantSchema,
-  publicBookingSchema, treatmentSchema, treatmentUpdateSchema, validate,
+  publicBookingSchema, demoRequestSchema, treatmentSchema, treatmentUpdateSchema, validate,
 } from '../validation';
 
 describe('registerSchema', () => {
@@ -248,5 +248,30 @@ describe('validate middleware', () => {
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Validation failed' }));
     expect(next).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('demoRequestSchema', () => {
+  const validRequest = {
+    name: 'Iker García',
+    email: 'contacto@clinica.example',
+    phone: '+34 600 123 456',
+    clinicType: 'Fisioterapia',
+    clinicName: 'Clínica Demo',
+    acceptPrivacy: true,
+  };
+
+  it('accepts a complete request with privacy consent', () => {
+    expect(demoRequestSchema.safeParse(validRequest).success).toBe(true);
+  });
+
+  it('requires explicit privacy consent', () => {
+    expect(demoRequestSchema.safeParse({ ...validRequest, acceptPrivacy: false }).success).toBe(false);
+  });
+
+  it('rejects invalid email and unexpected fields', () => {
+    expect(demoRequestSchema.safeParse({ ...validRequest, email: 'bad' }).success).toBe(false);
+    expect(demoRequestSchema.safeParse({ ...validRequest, password: 'should-not-be-sent' }).success).toBe(false);
   });
 });
