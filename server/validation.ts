@@ -41,8 +41,8 @@ const appointmentStatuses = ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED
 
 export const appointmentUpdateSchema = z.object({
   patientId: z.string().uuid().optional(),
-  doctorId: z.string().optional(),
-  roomId: z.string().optional(),
+  doctorId: z.string().uuid().optional(),
+  roomId: z.string().uuid().optional(),
   startTime: z.string().datetime().optional(),
   durationMinutes: z.number().int().min(5).max(480).optional(),
   status: z.enum(appointmentStatuses).optional(),
