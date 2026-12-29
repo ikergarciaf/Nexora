@@ -37,8 +37,11 @@ const csrfLimiter = rateLimit({
 
 authRouter.get('/csrf', csrfLimiter, (_req, res) => {
   const token = generateCsrfToken();
+  // Remove the previous path-scoped cookie before issuing a root-scoped token
+  // so browser clients can read it and attach the matching request header.
+  res.clearCookie('nexora_csrf', { path: '/api/auth' });
   res.cookie('nexora_csrf', token, {
-    path: '/api/auth',
+    path: '/',
     sameSite: 'strict',
     secure: process.env.NODE_ENV === 'production',
     maxAge: 3600000,
