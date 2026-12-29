@@ -12,6 +12,7 @@ export default function PublicBooking() {
   const [selectedSlot, setSelectedSlot] = useState('');
   const [step, setStep] = useState<'slots' | 'form' | 'done'>('slots');
   const [form, setForm] = useState({ fullName: '', email: '', phone: '' });
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [portalUrl, setPortalUrl] = useState('');
@@ -58,6 +59,7 @@ export default function PublicBooking() {
           fullName: form.fullName,
           email: form.email,
           phone: form.phone,
+          privacyNoticeAccepted: true,
         }),
       });
       if (!res.ok) { const err = await res.json(); setErrors({ _form: err.error || 'Error al reservar' }); setSubmitting(false); return; }
@@ -142,6 +144,24 @@ export default function PublicBooking() {
                 <label className="block text-sm font-medium text-gray-600 mb-1"><Phone className="w-3.5 h-3.5 inline mr-1" />Teléfono *</label>
                 <input value={form.phone} onChange={e => { setForm({ ...form, phone: e.target.value }); setErrors({ ...errors, phone: '' }); }} className={`w-full border rounded-lg p-3 text-sm focus:ring-2 focus:ring-[#008477] focus:border-transparent outline-none ${errors.phone ? 'border-red-400' : 'border-gray-300'}`} placeholder="+34 600 000 000" />
                 {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <label className="flex items-start gap-3 text-sm leading-5 text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={privacyAccepted}
+                    onChange={event => {
+                      setPrivacyAccepted(event.target.checked);
+                      setErrors(current => ({ ...current, privacyNoticeAccepted: '' }));
+                    }}
+                    className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 text-[#008477] focus:ring-[#008477]"
+                    aria-invalid={Boolean(errors.privacyNoticeAccepted)}
+                  />
+                  <span>
+                    He leído la <a href="/privacidad" target="_blank" rel="noreferrer" className="font-semibold text-[#008477] underline underline-offset-2">información de privacidad</a> y entiendo que mis datos de contacto se utilizarán para gestionar esta solicitud de cita.
+                  </span>
+                </label>
+                {errors.privacyNoticeAccepted && <p role="alert" className="mt-2 text-xs text-red-600">{errors.privacyNoticeAccepted}</p>}
               </div>
               <div className="flex gap-3 pt-2">
                 <button onClick={() => setStep('slots')} className="flex-1 py-3 border border-gray-300 rounded-lg text-gray-600 font-medium hover:bg-gray-50">Atrás</button>
