@@ -84,16 +84,28 @@ appointmentRouter.post('/', requireRole(['OWNER', 'ADMIN', 'STAFF']), validate(a
     const end = new Date(start.getTime() + (durationMinutes || 30) * 60000);
 
     const result = await prisma.$transaction(async (tx) => {
-      const conflict = await tx.appointment.findFirst({
-        where: {
-          tenantId,
-          startTime: { lt: end },
-          endTime: { gt: start },
-          status: { notIn: ['CANCELLED', 'NO_SHOW'] },
-          ...(doctorId ? { doctorId } : {}),
-          ...(roomId ? { roomId } : {}),
-        },
-      });
+      const [doctorConflict, roomConflict] = await Promise.all([
+        doctorId ? tx.appointment.findFirst({
+          where: {
+            tenantId,
+            doctorId,
+            startTime: { lt: end },
+            endTime: { gt: start },
+            status: { notIn: ['CANCELLED', 'NO_SHOW'] },
+          },
+          select: { id: true },
+        }) : Promise.resolve(null),
+        roomId ? tx.appointment.findFirst({
+          where: {
+            tenantId,
+            roomId,
+            startTime: { lt: end },
+            endTime: { gt: start },
+            status: { notIn: ['CANCELLED', 'NO_SHOW'] },
+          },
+          select: { id: true },
+        }) : Promise.resolve(null),
+      ]);
 
       const createData: AppointmentUncheckedCreateInput = {
         tenantId,
@@ -106,16 +118,9 @@ appointmentRouter.post('/', requireRole(['OWNER', 'ADMIN', 'STAFF']), validate(a
       if (roomId) createData.roomId = roomId;
 
       const reasons: string[] = [];
-      if (conflict) {
-        if (doctorId && conflict.doctorId === doctorId) {
-          reasons.push('El doctor ya tiene una cita en este horario');
-        }
-        if (roomId && conflict.roomId === roomId) {
-          reasons.push('La sala ya está ocupada en este horario');
-        }
-        if (reasons.length === 0) {
-          reasons.push('Posible conflicto de horario detectado');
-        }
+      if (doctorConflict) reasons.push('El profesional ya tiene una cita en este horario');
+      if (roomConflict) reasons.push('La sala ya está ocupada en este horario');
+      if (reasons.length > 0) {
         createData.aiConflictScore = 0.8;
         createData.aiAlertReason = reasons.join('. ');
       }
