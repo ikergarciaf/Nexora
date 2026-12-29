@@ -131,12 +131,27 @@ appointmentRouter.post('/', requireRole(['OWNER', 'ADMIN', 'STAFF']), validate(a
     });
 
     if (result.patient?.email) {
+      let timeZone = 'Europe/Madrid';
+      try {
+        const tenantSettings = await prisma.tenant.findUnique({
+          where: { id: tenantId },
+          select: { timezone: true },
+        });
+        if (tenantSettings?.timezone) {
+          new Intl.DateTimeFormat('es-ES', { timeZone: tenantSettings.timezone });
+          timeZone = tenantSettings.timezone;
+        }
+      } catch {
+        // Keep the safe default if tenant settings cannot be read.
+      }
+      const appointmentDate = new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeZone }).format(start);
+      const appointmentTime = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit', timeZone }).format(start);
       sendEmail({
         to: result.patient.email,
         subject: 'Cita registrada — Nexora',
-        text: `Hola ${result.patient.fullName},\n\nTu cita ha sido registrada para el ${start.toLocaleDateString('es-ES')} a las ${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}. Si la clínica necesita confirmar algún detalle, se pondrá en contacto contigo.\n\n— Nexora`,
-        html: `<p>Hola <strong>${escapeHtml(result.patient.fullName)}</strong>,</p><p>Tu cita ha sido registrada para el <strong>${start.toLocaleDateString('es-ES')}</strong> a las <strong>${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</strong>. Si la clínica necesita confirmar algún detalle, se pondrá en contacto contigo.</p><p>— Nexora</p>`,
-      }).catch(err => logger.error({ error: err }, 'Failed to send confirmation email'));
+        text: `Hola ${result.patient.fullName},\n\nTu cita ha sido registrada para el ${appointmentDate} a las ${appointmentTime}. Si la clínica necesita confirmar algún detalle, se pondrá en contacto contigo.\n\n— Nexora`,
+        html: `<p>Hola <strong>${escapeHtml(result.patient.fullName)}</strong>,</p><p>Tu cita ha sido registrada para el <strong>${appointmentDate}</strong> a las <strong>${appointmentTime}</strong>. Si la clínica necesita confirmar algún detalle, se pondrá en contacto contigo.</p><p>— Nexora</p>`,
+      }).catch(err => logger.error({ error: err }, 'Failed to send appointment email'));
     }
 
     clearStatsCache(tenantId);
