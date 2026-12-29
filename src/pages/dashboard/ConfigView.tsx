@@ -429,7 +429,15 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
 
         {/* Plan Upgrade Modal */}
         {showPlanModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => { if (!planLoading) { setShowPlanModal(false); setBillingError(''); } }}}>
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm"
+            onClick={() => {
+              if (!planLoading) {
+                setShowPlanModal(false);
+                setBillingError('');
+              }
+            }}
+          >
             <div className={`relative w-full max-w-lg rounded-[16px] border shadow-2xl p-8 transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`} onClick={(e) => e.stopPropagation()}>
               <button onClick={() => { setShowPlanModal(false); setBillingError(''); }} className="absolute top-4 right-4 p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
                 <X className="w-5 h-5 text-gray-400" />
