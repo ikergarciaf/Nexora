@@ -1,604 +1,115 @@
-import React, { useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useModal } from '../components/ModalContext';
-import {
-  ArrowRight,
-  Brain,
-  Calendar,
-  Check,
-  Database,
-  Globe,
-  Heart,
-  Smile,
-  Apple,
-  Activity,
-  Monitor,
-  Sparkles,
-  Stethoscope,
-  Camera,
-  Shield,
-  Play,
-  FileText,
-  Quote,
-  Zap,
-} from 'lucide-react';
-import { motion } from 'motion/react';
-import { NexoraLogo } from '../components/NexoraLogo';
 import { FrontendNavbar } from '../components/FrontendNavbar';
+import { CalendarDays, Users, ClipboardList, Globe, ArrowRight, CheckCircle2 } from 'lucide-react';
 
-const WEB_CLINICAS_PLANS = [
-  {
-    name: 'Básico',
-    desc: 'Perfecto para profesionales que empiezan o quieren una presencia digital profesional.',
-    features: [
-      'Landing page 1 sección',
-      'Diseño responsive',
-      'Reserva online integrada',
-      'Formulario de contacto',
-      'Certificado SSL',
-      'Hosting 6 meses',
-    ],
-  },
-  {
-    name: 'Profesional',
-    desc: 'Lo más elegido. Web completa con blog y SEO para atraer pacientes de forma orgánica.',
-    features: [
-      'Hasta 5 páginas',
-      'Blog de salud integrado',
-      'SEO On-page completo',
-      'Reserva online integrada',
-      'Galería de imágenes',
-      'Hosting 12 meses',
-      'Google My Business',
-      'Formulario inteligente',
-    ],
-    featured: true,
-  },
-  {
-    name: 'Premium',
-    desc: 'Solución integral con SEO continuo, mantenimiento y prioridad absoluta en soporte.',
-    features: [
-      'Web ilimitada en páginas',
-      'SEO Local + Maps',
-      'Blog + calendario editorial',
-      'Mantenimiento 12 meses',
-      'Hosting 12 meses',
-      'Dominio .es/.com 1 año',
-      'Analítica y reportes',
-      'Soporte prioritario 24/7',
-      'Copywriting profesional',
-    ],
-  },
-];
-
-const WEB_CLINICAS_PROCESS = [
-  { step: '01', title: 'Análisis', desc: 'Estudiamos tu clínica, competencia y objetivos para definir la estrategia digital.' },
-  { step: '02', title: 'Diseño', desc: 'Creamos el mockup y lo revisamos contigo hasta que esté perfecto.' },
-  { step: '03', title: 'Desarrollo', desc: 'Maquetamos, integramos reserva online y optimizamos para velocidad y SEO.' },
-  { step: '04', title: 'Publicación', desc: 'Subimos la web, configuramos dominio y te formamos para gestionarla.' },
-];
-
-interface SpecialtyData {
-  brandName?: string;
-  title: string;
-  subtitle: string;
-  description: string;
-  image: string;
-  features: {
-    title: string;
-    description: string;
-    icon: React.ReactNode;
-  }[];
-  benefits: string[];
-  testimonial?: { quote: string; name: string; role: string };
-}
-
-const specialties: Record<string, SpecialtyData> = {
-  dental: {
-    brandName: 'Nexora Dental',
-    title: 'Software para clínicas dentales',
-    subtitle: 'Odontograma digital y presupuestos por fases',
-    description:
-      'Plataforma diseñada para odontología, con herramientas específicas y datos aislados de otras especialidades.',
-    image: '/images/specialties/dental.jpg',
-    testimonial: {
-      quote:
-        'Pasamos de Excel a Nexora en una semana. Las cancelaciones se cubren solas y mi equipo recupera horas cada día.',
-      name: 'Dra. Marta Rivas',
-      role: 'Directora · Clínica Dental Rivas',
-    },
-    features: [
-      {
-        title: 'Odontograma digital',
-        description:
-          'Notación FDI 11-48 para marcar caries, ausencias y tratamientos en segundos.',
-        icon: <Smile className="w-5 h-5" />,
-      },
-      {
-        title: 'Presupuestos por fases',
-        description:
-          'Agrupa tratamientos, aplica descuentos y envíalos al móvil del paciente para firma digital.',
-        icon: <FileText className="w-5 h-5" />,
-      },
-      {
-        title: 'IA de huecos en agenda',
-        description:
-          'Detecta cancelaciones y sugiere pacientes en lista de espera para cubrirlas.',
-        icon: <Brain className="w-5 h-5" />,
-      },
-    ],
-    benefits: ['Sincronización con rayos X', 'Firma SEPA digital', 'Gestión de laboratorios'],
-  },
-  nutricion: {
-    brandName: 'Nexora Nutrición',
-    title: 'Software para nutricionistas',
-    subtitle: 'Planes de dieta y seguimiento antropométrico',
-    description:
-      'Un entorno enfocado en métricas corporales y planes nutricionales, sin funciones que no usarás.',
-    image: '/images/specialties/nutricion.jpg',
-    testimonial: {
-      quote:
-        'El portal de recetas y la báscula sincronizada hacen que el paciente vea su evolución y se enganche al plan.',
-      name: 'Sofía Martínez',
-      role: 'Nutricionista clínica',
-    },
-    features: [
-      {
-        title: 'Diseñador de dietas IA',
-        description: 'Propuestas de menús equilibrados según preferencias y alergias del paciente.',
-        icon: <Apple className="w-5 h-5" />,
-      },
-      {
-        title: 'Bioimpedancia integrada',
-        description: 'Importa datos de básculas inteligentes y visualiza la evolución corporal.',
-        icon: <Activity className="w-5 h-5" />,
-      },
-      {
-        title: 'Portal de recetas',
-        description: 'Tus pacientes acceden a una biblioteca de recetas y lista de la compra.',
-        icon: <Monitor className="w-5 h-5" />,
-      },
-    ],
-    benefits: ['Base de datos USDA/Atwater', 'Exportación PDF premium', 'Recordatorios de hidratación'],
-  },
-  fisioterapia: {
-    brandName: 'Nexora Fisioterapia',
-    title: 'Software para fisioterapia',
-    subtitle: 'Mapa de dolor y pautas de rehabilitación',
-    description:
-      'Plataforma dedicada a la rehabilitación: tu equipo trabaja sin distracciones de otras especialidades.',
-    image: '/images/specialties/fisioterapia.jpg',
-    testimonial: {
-      quote:
-        'El mapa de dolor es brutal. Los pacientes ven la evolución sesión a sesión y la adherencia sube muchísimo.',
-      name: 'Iván López',
-      role: 'Fisioterapeuta · Centro Movimiento',
-    },
-    features: [
-      {
-        title: 'Mapa de dolor',
-        description: 'Localiza el origen del dolor y registra la intensidad en cada sesión.',
-        icon: <Heart className="w-5 h-5" />,
-      },
-      {
-        title: 'Prescripción de ejercicio',
-        description: 'Envía rutinas con vídeos en HD para que el paciente entrene en casa.',
-        icon: <Play className="w-5 h-5" />,
-      },
-      {
-        title: 'Bonos de sesiones',
-        description: 'Gestión automática de sesiones restantes con avisos de agotamiento.',
-        icon: <Database className="w-5 h-5" />,
-      },
-    ],
-    benefits: ['Informes biomecánicos', 'Recordatorios automáticos', 'Facturación adaptada'],
-  },
-  psicologos: {
-    brandName: 'Nexora Psicología',
-    title: 'Software para psicólogos',
-    subtitle: 'Confidencialidad absoluta y notas dinámicas',
-    description:
-      'Entorno blindado y aislado para que tus notas terapéuticas vivan en una instancia separada.',
-    image: '/images/specialties/psicologos.jpg',
-    testimonial: {
-      quote:
-        'Las notas cifradas y el doble factor me dan tranquilidad absoluta con datos tan sensibles como los que manejo.',
-      name: 'Carla Domínguez',
-      role: 'Psicóloga clínica',
-    },
-    features: [
-      {
-        title: 'Notas cifradas',
-        description: 'Separación clara entre notas clínicas y personales bajo doble factor.',
-        icon: <Shield className="w-5 h-5" />,
-      },
-      {
-        title: 'Teleconsulta HD',
-        description: 'Sala de vídeo cifrada de extremo a extremo, sin instalar nada.',
-        icon: <Monitor className="w-5 h-5" />,
-      },
-      {
-        title: 'Auto-registro del paciente',
-        description: 'Escalas de ansiedad y ánimo que el paciente completa entre sesiones.',
-        icon: <Brain className="w-5 h-5" />,
-      },
-    ],
-    benefits: ['Cifrado AES-256', 'Gestión de grupos y talleres', 'Plantillas DSM-V'],
-  },
-  estetica: {
-    brandName: 'Nexora Estética',
-    title: 'Software para medicina estética',
-    subtitle: 'Control de tratamientos y galería fotográfica',
-    description:
-      'Plataforma para flujos de estética, con base de datos propia para fotos evolutivas e inventario.',
-    image: '/images/specialties/estetica.jpg',
-    testimonial: {
-      quote:
-        'El antes/después alineado y el control de viales son justo lo que pedíamos. Profesional y bonito.',
-      name: 'Dra. Patricia Soler',
-      role: 'Clínica Estética Soler',
-    },
-    features: [
-      {
-        title: 'Tracking fotográfico',
-        description: 'Comparativa antes/después con herramientas de alineación profesionales.',
-        icon: <Camera className="w-5 h-5" />,
-      },
-      {
-        title: 'Trazabilidad de productos',
-        description: 'Control de lotes y caducidades de viales y aparatología.',
-        icon: <Database className="w-5 h-5" />,
-      },
-      {
-        title: 'CRM de fidelización',
-        description: 'Sugerencias automáticas de retoques y campañas según historial del cliente.',
-        icon: <Sparkles className="w-5 h-5" />,
-      },
-    ],
-    benefits: ['Firma de consentimientos', 'Venta online', 'Control de aparatología'],
-  },
-  general: {
-    brandName: 'Nexora Clinical',
-    title: 'Software para policlínicas',
-    subtitle: 'Un sistema universal para múltiples especialidades',
-    description:
-      'Plataforma multi-especialidad modular para centros que combinan varias ramas clínicas.',
-    image: '/images/specialties/general.jpg',
-    testimonial: {
-      quote:
-        'Tenemos pediatría, ginecología y medicina interna en el mismo centro. Nexora se adapta a cada uno sin pelearse.',
-      name: 'Dr. Andrés Quevedo',
-      role: 'Director médico · Centro Vital',
-    },
-    features: [
-      {
-        title: 'Historia clínica universal',
-        description: 'Estructura SOAP configurable para pediatría, ginecología o medicina interna.',
-        icon: <Stethoscope className="w-5 h-5" />,
-      },
-      {
-        title: 'Receta electrónica',
-        description: 'Recetas privadas válidas en todas las farmacias del territorio nacional.',
-        icon: <FileText className="w-5 h-5" />,
-      },
-      {
-        title: 'Interoperabilidad',
-        description: 'Sincroniza con aseguradoras y laboratorios para resultados.',
-        icon: <Globe className="w-5 h-5" />,
-      },
-    ],
-    benefits: ['Codificación CIE-10', 'Gestión mutualidades', 'Módulo de enfermería'],
-  },
-  'web-clinicas': {
-    brandName: 'Nexora Web',
-    title: 'Desarrollo Web Premium para Clínicas',
-    subtitle: 'Sitio profesional + reserva online 24/7',
-    description:
-      'Creamos páginas web profesionales para clínicas y centros de salud. Diseño moderno, velocidad extrema y sincronización total con tu agenda Nexora para que conviertas más visitas en pacientes sin esfuerzo.',
-    image: '/images/specialties/web-clinicas.jpg',
-    testimonial: {
-      quote:
-        'Desde que lanzamos la nueva web con reserva online integrada, las citas de nuevos pacientes han subido un 40% y recepción ha dejado de atender llamadas repetitivas. Se paga sola cada mes.',
-      name: 'Dr. Julián Castro',
-      role: 'Director · Centro Médico Avanzado',
-    },
-    features: [
-      {
-        title: 'Reserva online integrada',
-        description: 'El paciente elige día y hora desde la web. La cita aparece al instante en tu agenda Nexora, sin intervención de recepción.',
-        icon: <Calendar className="w-5 h-5" />,
-      },
-      {
-        title: 'SEO Médico Local',
-        description: 'Posicionamos tu clínica en Google Maps y búsquedas locales para que te encuentren justo cuando te buscan en tu ciudad.',
-        icon: <Globe className="w-5 h-5" />,
-      },
-      {
-        title: 'Landing por servicio',
-        description: 'Páginas individuales para cada tratamiento con formulario de contacto, galería y llamada a la acción directa.',
-        icon: <FileText className="w-5 h-5" />,
-      },
-      {
-        title: 'Diseño ultrarrápido',
-        description: 'Carga en menos de 1 segundo. Mejora experiencia de usuario, reduce rebote y sube posiciones en Google.',
-        icon: <Zap className="w-5 h-5" />,
-      },
-      {
-        title: 'Blog de salud profesional',
-        description: 'Artículos optimizados para atraer pacientes orgánicos y posicionarte como referente en tu especialidad.',
-        icon: <Globe className="w-5 h-5" />,
-      },
-      {
-        title: 'Panel de analítica',
-        description: 'Métricas claras de visitas, procedencia, reservas y conversiones para saber qué funciona.',
-        icon: <Monitor className="w-5 h-5" />,
-      },
-    ],
-    benefits: ['Dominio .es/.com 1 año gratis', 'Hosting ultrarrápido incluido', 'Certificado SSL', 'Mantenimiento mensual', 'Formulario inteligente', 'Galería antes/después'],
-  },
+const SPECIALTY_LABELS: Record<string, string> = {
+  dental: 'clínicas dentales',
+  fisioterapia: 'centros de fisioterapia',
+  psicologos: 'centros de psicología',
+  nutricion: 'centros de nutrición',
+  estetica: 'clínicas de medicina estética',
+  general: 'policlínicas y centros médicos',
 };
 
+const CORE_FEATURES = [
+  { icon: CalendarDays, title: 'Agenda y citas', description: 'Consulta la planificación, registra solicitudes y mantén el estado de cada cita actualizado.' },
+  { icon: Users, title: 'Gestión administrativa', description: 'Organiza los datos de contacto y la información necesaria para el trabajo diario de recepción.' },
+  { icon: ClipboardList, title: 'Servicios y horarios', description: 'Configura los servicios del centro y los datos básicos que necesita el equipo.' },
+  { icon: Globe, title: 'Solicitudes online', description: 'Ofrece un formulario de solicitud de cita cuando el flujo esté configurado y validado.' },
+];
+
 export default function SpecialtyLanding() {
-  const { specialty } = useParams();
-  const navigate = useNavigate();
+  const { specialty = 'general' } = useParams<{ specialty: string }>();
   const { openModal } = useModal();
-  const data = specialties[specialty || 'general'];
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [specialty]);
-
-  if (!data) {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-slate-500">
-        Especialidad no encontrada
-      </div>
-    );
-  }
+  const isWebService = specialty === 'web-clinicas';
+  const label = SPECIALTY_LABELS[specialty] || 'clínicas y centros de salud';
+  const title = isWebService ? 'Una web profesional para tu clínica' : `Organiza la recepción de tu ${label}`;
+  const description = isWebService
+    ? 'Diseñamos una presencia web clara y adaptable a móviles para presentar tu centro y facilitar el contacto. El alcance, las integraciones y el mantenimiento se definen contigo antes de empezar.'
+    : 'Nexora reúne la agenda, las solicitudes de cita y la gestión administrativa en un panel sencillo. Configura el entorno de tu centro y trabaja con una visión más clara del día a día.';
+  const features = isWebService
+    ? [
+        { icon: Globe, title: 'Diseño adaptable', description: 'Una web clara y funcional para ordenador, tablet y móvil.' },
+        { icon: ClipboardList, title: 'Información del centro', description: 'Presenta servicios, horarios, ubicación y formas de contacto.' },
+        { icon: CalendarDays, title: 'Contacto y solicitudes', description: 'Incluye formularios o enlaces de reserva según el alcance acordado.' },
+        { icon: CheckCircle2, title: 'Puesta en marcha', description: 'Revisamos contigo contenido, dominio, publicación y mantenimiento.' },
+      ]
+    : CORE_FEATURES;
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 font-sans antialiased selection:bg-[#008477]/15 selection:text-[#008477]">
-      <FrontendNavbar brandName={data.brandName} />
-
-      {/* Hero */}
-      <section className="pt-32 pb-16 lg:pt-40 lg:pb-24">
-        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
-          <motion.button
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            onClick={() => navigate('/')}
-            className="text-[12.5px] text-slate-500 hover:text-slate-700 mb-6"
-          >
-            ← Volver a Nexora
-          </motion.button>
-
-          <div className="grid lg:grid-cols-[1.15fr_1fr] gap-12 lg:gap-16 items-center">
-            <div>
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4 }}
-                className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#008477]/8 text-[#008477] text-[12px] font-medium mb-6"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#008477]" />
-                {data.subtitle}
-              </motion.div>
-              <motion.h1
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.05 }}
-                className="text-[36px] sm:text-[44px] lg:text-[52px] leading-[1.05] font-semibold tracking-tight text-slate-900"
-              >
-                {data.title}
-              </motion.h1>
-              <motion.p
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.1 }}
-                className="mt-6 text-lg text-slate-600 leading-relaxed"
-              >
-                {data.description}
-              </motion.p>
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.15 }}
-                className="mt-8 flex flex-col sm:flex-row gap-3"
-              >
-                {specialty === 'web-clinicas' && (
-                  <>
-                    <button
-                      onClick={() => openModal('demo', { type: 'quote', specialty: specialty || '' })}
-                      className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-lg bg-slate-900 text-white text-[15px] font-medium hover:bg-[#008477] transition-colors"
-                    >
-                      Solicitar presupuesto sin compromiso
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </>
-                )}
-              </motion.div>
-            </div>
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6, delay: 0.15 }}
-              className="relative"
-            >
-              <div className="relative overflow-hidden rounded-2xl bg-slate-100">
-                <img
-                  src={data.image}
-                  alt={data.title}
-                  className="w-full h-[300px] lg:h-[420px] object-cover"
-                />
-                <div className="absolute inset-0 ring-1 ring-inset ring-black/5 rounded-2xl" />
+    <div className="min-h-screen bg-white text-slate-900">
+      <FrontendNavbar />
+      <main>
+        <section className="relative overflow-hidden bg-gradient-to-br from-slate-50 via-white to-teal-50/70 pt-32 pb-20 lg:pt-40 lg:pb-28">
+          <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-teal-200/30 blur-3xl" />
+          <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 lg:grid-cols-[1.1fr_.9fr] lg:px-8">
+            <div className="max-w-2xl">
+              <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 ring-1 ring-teal-100">
+                <span className="h-1.5 w-1.5 rounded-full bg-teal-600" />
+                {isWebService ? 'Servicio de diseño web' : 'Gestión para clínicas'}
               </div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {data.testimonial && (
-        <section className="py-20 lg:py-24">
-          <div className="max-w-3xl mx-auto px-6">
-            <div className="p-8 lg:p-10 rounded-2xl bg-white ring-1 ring-slate-200/70">
-              <Quote className="w-6 h-6 text-[#008477] mb-4" />
-              <p className="text-[18px] lg:text-[20px] leading-relaxed text-slate-800 font-medium">
-                “{data.testimonial.quote}”
-              </p>
-              <div className="mt-6 pt-6 border-t border-slate-100 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-slate-100 text-[13px] font-semibold text-slate-600 flex items-center justify-center">
-                  {data.testimonial.name
-                    .split(' ')
-                    .map((p) => p[0])
-                    .slice(0, 2)
-                    .join('')}
+              <h1 className="text-4xl font-semibold leading-tight tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">{title}</h1>
+              <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600">{description}</p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <button onClick={() => openModal('demo', { specialty })} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-slate-950 px-6 text-sm font-semibold text-white shadow-lg shadow-slate-900/10 transition hover:bg-teal-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
+                  Solicitar una demostración <ArrowRight className="h-4 w-4" />
+                </button>
+                <a href="/#precios" className="inline-flex h-12 items-center justify-center rounded-xl bg-white px-6 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-50">Consultar planes</a>
+              </div>
+              <p className="mt-4 text-xs leading-relaxed text-slate-500">La disponibilidad de cada función y de las integraciones se confirma durante la puesta en marcha.</p>
+            </div>
+            <div className="relative">
+              <div className="absolute -inset-5 rounded-[2rem] bg-gradient-to-br from-teal-200/50 to-sky-100/40 blur-2xl" />
+              <div className="relative rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_30px_80px_-40px_rgba(15,23,42,.35)]">
+                <div className="mb-6 flex items-center justify-between">
+                  <div><p className="text-xs font-semibold uppercase tracking-[.16em] text-slate-400">Panel de clínica</p><h2 className="mt-1 text-lg font-semibold text-slate-900">Vista general</h2></div>
+                  <span className="rounded-full bg-teal-50 px-3 py-1 text-[11px] font-semibold text-teal-700">Demo visual</span>
                 </div>
-                <div>
-                  <div className="text-[14px] font-semibold text-slate-900">
-                    {data.testimonial.name}
-                  </div>
-                  <div className="text-[13px] text-slate-500">{data.testimonial.role}</div>
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    { label: 'Agenda', value: 'Citas y horarios', icon: CalendarDays },
+                    { label: 'Pacientes', value: 'Datos administrativos', icon: Users },
+                    { label: 'Servicios', value: 'Catálogo del centro', icon: ClipboardList },
+                    { label: 'Reservas', value: 'Solicitudes online', icon: Globe },
+                  ].map((item) => (
+                    <div key={item.label} className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
+                      <div className="mb-5 flex h-9 w-9 items-center justify-center rounded-xl bg-white text-teal-700 shadow-sm ring-1 ring-slate-200/70"><item.icon className="h-4 w-4" /></div>
+                      <p className="text-sm font-semibold text-slate-900">{item.label}</p>
+                      <p className="mt-1 text-xs text-slate-500">{item.value}</p>
+                    </div>
+                  ))}
                 </div>
+                <p className="mt-4 text-center text-[11px] text-slate-400">Ejemplo ilustrativo · No representa datos reales de una clínica</p>
               </div>
             </div>
           </div>
         </section>
-      )}
-
-      {specialty === 'web-clinicas' && (
-        <>
-          {/* Planes */}
-          <section id="planes-web" className="py-20 lg:py-24 bg-slate-50/60 border-y border-slate-200/70">
-            <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
-              <div className="max-w-2xl mb-12">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#008477] mb-3">
-                  Planes de desarrollo
-                </p>
-                <h2 className="text-3xl lg:text-4xl font-semibold tracking-tight text-slate-900">
-                  Elige el plan que mejor se adapte a tu clínica
-                </h2>
-              </div>
-              <div className="grid md:grid-cols-3 gap-6">
-                {WEB_CLINICAS_PLANS.map((plan) => (
-                  <div
-                    key={plan.name}
-                    className={`relative p-6 rounded-xl bg-white ring-1 transition-all hover:shadow-lg ${
-                      (plan as any).featured ? 'ring-2 ring-[#008477] shadow-md scale-[1.02]' : 'ring-slate-200/70'
-                    }`}
-                  >
-                    {(plan as any).featured && (
-                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-[#008477] text-white text-[11px] font-bold uppercase tracking-wider rounded-full">
-                        Más popular
-                      </div>
-                    )}
-                    <h3 className="text-lg font-semibold text-slate-900 mt-1">{plan.name}</h3>
-                    <p className="mt-3 text-[13px] text-slate-500 leading-relaxed">{plan.desc}</p>
-                    <ul className="mt-5 space-y-2.5">
-                      {plan.features.map((f) => (
-                        <li key={f} className="flex items-start gap-2 text-[13px] text-slate-600">
-                          <Check className="w-4 h-4 text-[#008477] shrink-0 mt-0.5" />
-                          {f}
-                        </li>
-                      ))}
-                    </ul>
-                    <button
-                      onClick={() => openModal('demo', { type: 'quote', specialty: specialty || 'fisioterapia' })}
-                      className={`mt-6 w-full h-11 rounded-lg text-[14px] font-medium transition-colors ${(plan as any).featured ? 'bg-[#008477] text-white hover:bg-[#006b61]' : 'bg-slate-900 text-white hover:bg-slate-800'}`}
-                    >
-                      Solicitar presupuesto
-                    </button>
-                  </div>
-                ))}
-              </div>
+        <section className="py-20 lg:py-24">
+          <div className="mx-auto max-w-7xl px-6 lg:px-8">
+            <div className="mb-12 max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-[.16em] text-teal-700">Qué puedes organizar</p>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">Un flujo de trabajo más claro</h2>
+              <p className="mt-4 leading-relaxed text-slate-600">Empieza por las tareas administrativas y valida cada proceso con tu equipo antes de usarlo en el día a día.</p>
             </div>
-          </section>
-
-          {/* Proceso */}
-          <section className="py-20 lg:py-24">
-            <div className="max-w-4xl mx-auto px-6">
-              <div className="max-w-2xl mb-14">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#008477] mb-3">
-                  Cómo trabajamos
-                </p>
-                <h2 className="text-3xl lg:text-4xl font-semibold tracking-tight text-slate-900">
-                  De la idea a tu web funcionando en 7 días
-                </h2>
-              </div>
-              <div className="grid md:grid-cols-4 gap-6">
-                {WEB_CLINICAS_PROCESS.map((p) => (
-                  <div key={p.step} className="text-center">
-                    <div className="w-12 h-12 rounded-full bg-[#008477]/10 text-[#008477] text-lg font-bold flex items-center justify-center mx-auto mb-4">
-                      {p.step}
-                    </div>
-                    <h3 className="font-semibold text-[15px] text-slate-900 mb-1.5">{p.title}</h3>
-                    <p className="text-[13px] text-slate-500 leading-relaxed">{p.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        </>
-      )}
-
-      {/* CTA */}
-      <section className="py-20 lg:py-28">
-        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
-          <div className="rounded-2xl bg-slate-900 px-8 py-14 lg:px-14 lg:py-20 text-center">
-            <h2 className="text-3xl lg:text-4xl font-semibold tracking-tight text-white">
-              {specialty === 'web-clinicas' ? '¿Listo para digitalizar tu clínica?' : `Empieza con ${data.brandName} hoy`}
-            </h2>
-            <p className="mt-3 text-slate-300 max-w-xl mx-auto">
-              {specialty === 'web-clinicas'
-                ? 'Solicita una consultoría gratuita sin compromiso. Te explicamos cómo podemos ayudarte a atraer más pacientes.'
-                : '14 días gratis, sin tarjeta. Si no encaja, te ayudamos a exportar tus datos.'}
-            </p>
-            <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-              {specialty === 'web-clinicas' ? (
-                <>
-                    <button
-                      onClick={() => openModal('demo', { type: 'quote', specialty: specialty })}
-                      className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-lg bg-white text-slate-900 text-[15px] font-medium hover:bg-slate-100 transition-colors"
-                    >
-                      Solicitar consultoría <ArrowRight className="w-4 h-4" />
-                    </button>
-                  <button
-                    onClick={() => navigate('/')}
-                    className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-lg ring-1 ring-white/20 text-white text-[15px] font-medium hover:bg-white/5 transition-colors"
-                  >
-                    Ver otros servicios
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    onClick={() => openModal('contract', { specialty: specialty || 'fisioterapia' })}
-                    className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-lg bg-white text-slate-900 text-[15px] font-medium hover:bg-slate-100 transition-colors"
-                  >
-                    Ver planes y contratar <ArrowRight className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => navigate('/')}
-                    className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-lg ring-1 ring-white/20 text-white text-[15px] font-medium hover:bg-white/5 transition-colors"
-                  >
-                    Ver todas las especialidades
-                  </button>
-                </>
-              )}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {features.map((feature) => (
+                <article key={feature.title} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg hover:shadow-slate-900/5">
+                  <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><feature.icon className="h-5 w-5" /></div>
+                  <h3 className="text-base font-semibold text-slate-900">{feature.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{feature.description}</p>
+                </article>
+              ))}
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-slate-200/70 bg-white">
-        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-10 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12.5px] text-slate-500">
-          <button onClick={() => navigate('/')} className="flex items-center gap-2">
-            <NexoraLogo size={20} />
-            <span className="font-medium text-slate-700">{data.brandName || 'Nexora'}</span>
-          </button>
-          <span>© {new Date().getFullYear()} Nexora · Datos en la UE · RGPD</span>
-        </div>
-      </footer>
+        </section>
+        <section className="bg-slate-950 py-16 text-white">
+          <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-6 md:flex-row md:items-center lg:px-8">
+            <div><h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">¿Lo revisamos con tu clínica?</h2><p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">Cuéntanos cómo trabajáis y te mostraremos qué partes de Nexora encajan con vuestro proceso.</p></div>
+            <button onClick={() => openModal('demo', { specialty })} className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-semibold text-slate-950 transition hover:bg-teal-50">Solicitar demostración <ArrowRight className="h-4 w-4" /></button>
+          </div>
+        </section>
+      </main>
     </div>
   );
 }
