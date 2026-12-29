@@ -18,7 +18,7 @@ interface ExtendedClinicConfig {
   autoSummaries?: boolean;
   [key: string]: unknown;
 }
-import { User, Phone, Clock, Brain, Rocket, Package, Upload, Trash2, Download, AlertTriangle, X, Loader2, Check } from 'lucide-react';
+import { User, Phone, Clock, Brain, Rocket, Package, Upload, Trash2, Download, X, Loader2, Check } from 'lucide-react';
 import { apiHeaders, apiFetch } from '../../services/httpClient';
 import { updateTenantConfigApi } from '../../hooks/useDashboardData';
 import { DashboardViewWithConfigProps } from './types';
