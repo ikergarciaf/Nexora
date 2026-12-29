@@ -85,6 +85,7 @@ function safeUser(user: { id: string; email: string; name: string; isSuperAdmin:
 authRouter.post('/register', registrationLimiter, validate(registerSchema), async (req, res) => {
   try {
     const { name, email, password } = req.body;
+    if (process.env.REGISTRATION_ENABLED !== 'true') return res.status(503).json({ error: 'El registro de nuevas cuentas está desactivado hasta completar la configuración legal y de privacidad.' });
     if (!APP_URL) return res.status(503).json({ error: 'El servicio de correo no está configurado correctamente. Inténtalo más tarde.' });
     const cleanEmail = sanitize(email).toLowerCase();
 
@@ -242,6 +243,9 @@ authRouter.post('/google', authMutationLimiter, async (req, res) => {
       let tenant = null;
 
       if (!user) {
+        if (process.env.REGISTRATION_ENABLED !== 'true') {
+          return res.status(503).json({ error: 'El registro de nuevas cuentas está desactivado hasta completar la configuración legal y de privacidad.' });
+        }
         user = await prisma.user.create({
           data: {
             email: cleanEmail,
@@ -413,6 +417,7 @@ authRouter.get('/tenants', requireAuth, async (req, res) => {
 authRouter.post('/demo-register', registrationLimiter, validate(demoRegisterSchema), async (req, res) => {
   try {
     const { name, email, phone, clinicType, clinicName, password } = req.body;
+    if (process.env.REGISTRATION_ENABLED !== 'true') return res.status(503).json({ error: 'El registro de nuevas cuentas está desactivado hasta completar la configuración legal y de privacidad.' });
     if (!APP_URL) return res.status(503).json({ error: 'El servicio de correo no está configurado correctamente. Inténtalo más tarde.' });
     const cleanEmail = sanitize(email).toLowerCase();
 
@@ -481,6 +486,7 @@ authRouter.post('/demo-register', registrationLimiter, validate(demoRegisterSche
 
 authRouter.post('/tenants', requireAuth, validate(createTenantSchema), async (req, res) => {
   try {
+    if (process.env.REGISTRATION_ENABLED !== 'true') return res.status(503).json({ error: 'La creación de nuevas clínicas está desactivada hasta completar la configuración legal y de privacidad.' });
     const user = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { emailVerifiedAt: true } });
     if (!user?.emailVerifiedAt) {
       return res.status(403).json({ error: 'Debes verificar tu email antes de crear una clínica. Revisa tu bandeja de entrada.' });
