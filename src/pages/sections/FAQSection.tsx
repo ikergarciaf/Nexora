@@ -58,7 +58,7 @@ function FooterColumn({
 function FloatingContact({ openModal }: { openModal: (type: 'demo' | 'contract' | 'forgot-password' | null, data?: Record<string, string>) => void }) {
   const [open, setOpen] = useState(false);
 
-  const handleDemoClick = () => openModal('demo');
+  const handleDemoClick = () => openModal('demo', { type: 'quote' });
 
   return (
     <div className="fixed bottom-5 right-5 z-[90]">
