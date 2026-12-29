@@ -31,6 +31,8 @@ interface ConfigViewProps extends DashboardViewWithConfigProps {
 export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }: ConfigViewProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [savingConfig, setSavingConfig] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [exporting, setExporting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
@@ -123,31 +125,42 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
   };
 
   const handleLogoDelete = async () => {
-    const res = await apiFetch('/api/upload/logo', { method: 'DELETE' });
-    if (res.ok) updateClinicConfig({ logoUrl: '' });
+    try {
+      const response = await apiFetch('/api/upload/logo', { method: 'DELETE' });
+      if (!response.ok) throw new Error('No se pudo eliminar el logotipo.');
+      updateClinicConfig({ logoUrl: '' });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Error al eliminar el logotipo.');
+    }
   };
 
   const handleSaveConfig = async () => {
-    const ok = await updateTenantConfigApi({ 
-      name: configData.name, 
-      slug: configData.slug,
-      address: configData.address,
-      owner: configData.owner,
-      specialty: configData.specialty,
-      description: configData.description,
-      themeColor: configData.themeColor,
-      logoUrl: configData.logoUrl,
-      contactPhone: configData.contactPhone,
-      contactEmail: configData.contactEmail,
-      publicBookingEnabled: configData.publicBookingEnabled,
-      locale: configData.locale,
-      appointmentInterval: configData.appointmentInterval,
-      timezone: configData.timezone
-    });
-    if (ok) {
-      alert('Configuración guardada correctamente.');
-    } else {
-      alert('Hubo un error al guardar la configuración.');
+    setSavingConfig(true);
+    setSaveMessage(null);
+    try {
+      const ok = await updateTenantConfigApi({
+        name: configData.name,
+        slug: configData.slug,
+        address: configData.address,
+        owner: configData.owner,
+        specialty: configData.specialty,
+        description: configData.description,
+        themeColor: configData.themeColor,
+        logoUrl: configData.logoUrl,
+        contactPhone: configData.contactPhone,
+        contactEmail: configData.contactEmail,
+        publicBookingEnabled: configData.publicBookingEnabled,
+        locale: configData.locale,
+        appointmentInterval: configData.appointmentInterval,
+        timezone: configData.timezone,
+      });
+      setSaveMessage(ok
+        ? { type: 'success', text: 'Los cambios se han guardado correctamente.' }
+        : { type: 'error', text: 'No se pudieron guardar los cambios. Revisa los datos e inténtalo de nuevo.' });
+    } catch {
+      setSaveMessage({ type: 'error', text: 'No se pudo conectar con el servidor. Inténtalo de nuevo.' });
+    } finally {
+      setSavingConfig(false);
     }
   };
 
@@ -158,12 +171,21 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
           <h1 className={`text-[28px] font-bold tracking-tight ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Configuración</h1>
           <p className={`text-[14px] ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Gestiona los detalles de tu clínica y las preferencias del sistema.</p>
         </div>
-        <button 
-          onClick={handleSaveConfig}
-          className="px-6 py-2.5 bg-[#5469d4] text-white rounded-xl font-bold shadow-md hover:bg-[#4c5ed1] transition-colors"
-        >
-          Guardar Configuración
-        </button>
+        <div className="flex flex-col items-end gap-2">
+          <button
+            onClick={handleSaveConfig}
+            disabled={savingConfig}
+            className="px-6 py-2.5 bg-[#5469d4] text-white rounded-xl font-bold shadow-md hover:bg-[#4c5ed1] transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
+          >
+            {savingConfig && <Loader2 className="w-4 h-4 animate-spin" />}
+            {savingConfig ? 'Guardando...' : 'Guardar configuración'}
+          </button>
+          {saveMessage && (
+            <p role="status" className={`text-xs ${saveMessage.type === 'success' ? 'text-emerald-600' : 'text-red-600'}`}>
+              {saveMessage.text}
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="space-y-8">
