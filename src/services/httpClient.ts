@@ -219,7 +219,7 @@ export async function apiFetch(url: string, options: RequestInit = {}): Promise<
   const method = (options.method || 'GET').toUpperCase();
   const unsafe = !['GET', 'HEAD', 'OPTIONS'].includes(method);
   const csrfToken = unsafe ? await ensureCsrfToken() : '';
-  const headers = {
+  const headers: Record<string, string> = {
     ...buildHeaders(),
     ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
     ...(options.headers as Record<string, string> || {}),
