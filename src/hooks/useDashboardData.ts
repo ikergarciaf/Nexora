@@ -18,8 +18,8 @@ export interface Appointment {
   type: string;
   startTime: string;
   durationMinutes: number;
-  doctorId?: string;
-  roomId?: string;
+  doctorId?: string | null;
+  roomId?: string | null;
   room: string;
   status: string;
   aiAlert?: boolean;
