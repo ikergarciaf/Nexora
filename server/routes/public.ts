@@ -268,16 +268,20 @@ publicRouter.post('/:slug/book', bookingLimiter, validate(publicBookingSchema), 
     const appUrl = process.env.APP_URL || 'http://localhost:3000';
     const portalToken = generatePortalToken(patientId);
     const portalLink = `${appUrl}/portal/${slug}/${patientId}?token=${portalToken}`;
+    let emailSent = false;
     if (email) {
-      sendEmail({
+      emailSent = await sendEmail({
         to: email,
         subject: 'Solicitud de cita recibida — Nexora',
         text: `Hola ${fullName},\\n\\nHemos recibido tu solicitud de cita para el ${start.toLocaleDateString('es-ES', { timeZone })} a las ${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone })}. La clínica revisará la solicitud y te confirmará la reserva.\\n\\nPuedes consultar tu solicitud aquí: ${portalLink}\\n\\n— Nexora`,
         html: `<p>Hola <strong>${escapeHtml(fullName)}</strong>,</p><p>Hemos recibido tu solicitud de cita para el <strong>${start.toLocaleDateString('es-ES', { timeZone })}</strong> a las <strong>${start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone })}</strong>. La clínica revisará la solicitud y te confirmará la reserva.</p><p>Puedes consultar tu solicitud: <a href="${portalLink}">Gestionar mi solicitud</a></p><p>— Nexora</p>`,
-      }).catch(err => logger.error({ error: err }, 'Failed to send booking request email'));
+      }).catch(error => {
+        logger.error({ error }, 'Failed to send booking request email');
+        return false;
+      });
     }
 
-    res.status(201).json({ success: true, appointment, portalUrl: portalLink });
+    res.status(201).json({ success: true, appointment, portalUrl: portalLink, emailSent });
   } catch (error) {
     logger.error({ error }, 'Public booking error');
     res.status(500).json({ error: 'Error al reservar cita' });
