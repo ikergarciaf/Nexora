@@ -141,7 +141,7 @@ export default function HeroSection({ openModal }: HeroSectionProps) {
             className="mt-8 flex flex-col sm:flex-row gap-3"
           >
             <button
-              onClick={() => openModal('demo')}
+              onClick={() => openModal('demo', { type: 'quote' })}
               className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-lg bg-slate-900 text-white text-[15px] font-medium hover:bg-[#008477] transition-colors"
             >
               Solicitar una demo
