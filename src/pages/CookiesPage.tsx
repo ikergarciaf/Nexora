@@ -2,49 +2,19 @@ import { FrontendNavbar } from '../components/FrontendNavbar';
 
 export default function CookiesPage() {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-slate-50">
       <FrontendNavbar />
-      <div className="max-w-3xl mx-auto px-6 pt-32 pb-20">
-        <h1 className="text-3xl font-bold text-slate-900 mb-8">Política de Cookies</h1>
-        <div className="prose prose-slate max-w-none space-y-6 text-[15px] text-slate-600 leading-relaxed">
-          <p><strong>Última actualización:</strong> 1 de mayo de 2026</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">1. ¿Qué son las cookies?</h2>
-          <p>Las cookies son pequeños archivos de texto que se almacenan en tu navegador cuando visitas un sitio web. Se utilizan para recordar preferencias, mejorar la experiencia de navegación y obtener estadísticas de uso.</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">2. Cookies que utilizamos</h2>
-          <table className="w-full text-left text-[14px] border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200">
-                <th className="py-2 pr-4 font-semibold text-slate-900">Tipo</th>
-                <th className="py-2 pr-4 font-semibold text-slate-900">Finalidad</th>
-                <th className="py-2 font-semibold text-slate-900">Duración</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-b border-slate-100">
-                <td className="py-2 pr-4">Token de sesión (JWT)</td>
-                <td className="py-2 pr-4">Mantener la sesión iniciada</td>
-                <td className="py-2">Persistente (localStorage)</td>
-              </tr>
-              <tr className="border-b border-slate-100">
-                <td className="py-2 pr-4">Preferencias de UI</td>
-                <td className="py-2 pr-4">Recordar tema oscuro/claro</td>
-                <td className="py-2">Persistente (localStorage)</td>
-              </tr>
-              <tr className="border-b border-slate-100">
-                <td className="py-2 pr-4">Cookie de consentimiento</td>
-                <td className="py-2 pr-4">Recordar tu aceptación de cookies</td>
-                <td className="py-2">1 año</td>
-              </tr>
-            </tbody>
-          </table>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">3. Cookies de Terceros</h2>
-          <p>Utilizamos Stripe como pasarela de pago, que puede establecer cookies propias durante el proceso de pago. No utilizamos cookies de tracking, publicitarias ni de redes sociales.</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">4. Gestión de Cookies</h2>
-          <p>Puedes gestionar las cookies desde la configuración de tu navegador. También puedes rechazar las cookies no esenciales mediante el banner de consentimiento que aparece al acceder a la plataforma.</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">5. Contacto</h2>
-          <p>Si tienes dudas sobre nuestra política de cookies, escríbenos a <a href="mailto:hola@nexora.co" className="text-[#008477] underline">hola@nexora.co</a>.</p>
+      <main className="mx-auto max-w-3xl px-6 pb-20 pt-32">
+        <p className="mb-3 inline-flex rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">Inventario pendiente de verificación</p>
+        <h1 className="text-3xl font-semibold tracking-tight text-slate-950">Cookies y almacenamiento local</h1>
+        <p className="mt-4 text-sm leading-relaxed text-slate-600">La lista definitiva debe basarse en una inspección técnica de la web y de todos los servicios externos que se activen en producción. No se debe declarar que se utilizan o no cookies de terceros sin comprobarlo.</p>
+        <div className="mt-8 space-y-7 rounded-2xl border border-slate-200 bg-white p-6 text-sm leading-relaxed text-slate-600 shadow-sm">
+          <section><h2 className="text-base font-semibold text-slate-900">1. Qué son las cookies</h2><p className="mt-2">Son pequeños datos que un sitio web puede almacenar en el navegador para mantener sesiones, recordar preferencias o realizar otras funciones.</p></section>
+          <section><h2 className="text-base font-semibold text-slate-900">2. Almacenamiento utilizado por la aplicación</h2><p className="mt-2">El código de la aplicación utiliza almacenamiento local del navegador para algunas preferencias y datos de sesión. El inventario debe identificar cada clave, su finalidad, duración, datos almacenados y mecanismo de borrado. El almacenamiento local no es necesariamente una cookie, pero también debe analizarse desde el punto de vista de privacidad y consentimiento cuando corresponda.</p></section>
+          <section><h2 className="text-base font-semibold text-slate-900">3. Servicios de terceros</h2><p className="mt-2">Los proveedores externos, analítica, pasarelas de pago, mapas, vídeos o herramientas de soporte solo deben listarse cuando estén realmente habilitados. Debe documentarse qué datos reciben y qué tecnologías almacenan.</p></section>
+          <section><h2 className="text-base font-semibold text-slate-900">4. Preferencias y consentimiento</h2><p className="mt-2">Antes de producción debe verificarse el banner de consentimiento, las categorías de almacenamiento, la posibilidad de rechazar opciones no necesarias y la persistencia de las preferencias.</p></section>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
