@@ -117,7 +117,7 @@ export default function SubscriptionPage() {
                 Estado {subscription.subscriptionStatus === 'active' ? 'activo' : subscription.subscriptionStatus === 'trialing' ? 'de prueba' : subscription.subscriptionStatus}
                 {subscription.trialEndsAt && subscription.subscriptionStatus === 'trialing' && ` · Fin de prueba ${new Date(subscription.trialEndsAt).toLocaleDateString('es-ES')}`}
               </p>}
-              {params.get('purchase') === 'success' && <p role="status" className="text-sm text-teal-800">Pago finalizado en el proveedor. El estado se actualizará cuando se procese la confirmación.</p>}
+              {params.get('purchase') === 'success' && <p role="status" className="text-sm text-teal-800">Has vuelto del proceso de pago. Actualiza el estado para consultar si la suscripción está confirmada.</p>}
               {params.get('purchase') === 'canceled' && <p role="status" className="text-sm text-slate-600">Has vuelto del pago. Puedes revisar tu selección.</p>}
               {!enabled && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">La contratación automática aún no está disponible en este entorno.</p>}
               {plans.length > 0 && <>
