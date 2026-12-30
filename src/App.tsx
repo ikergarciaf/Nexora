@@ -29,6 +29,7 @@ const ContractPage = lazy(() => import('./pages/ContractPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
 const CookiesPage = lazy(() => import('./pages/CookiesPage'));
+const LegalNoticePage = lazy(() => import('./pages/LegalNoticePage'));
 
 function PageLoader() {
   return (
@@ -168,6 +169,7 @@ export default function App() {
             <Route path="/privacidad" element={<PrivacyPage />} />
             <Route path="/terminos" element={<TermsPage />} />
             <Route path="/cookies" element={<CookiesPage />} />
+            <Route path="/aviso-legal" element={<LegalNoticePage />} />
 
             <Route element={<GuestGuard />}>
               <Route path="/login" element={<LoginPage />} />

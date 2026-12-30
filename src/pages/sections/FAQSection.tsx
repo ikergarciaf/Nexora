@@ -250,6 +250,7 @@ export default function FAQSection({ navigate, openModal }: FAQSectionProps) {
             <FooterColumn
               title="Legal"
               items={[
+                { label: 'Aviso legal', onClick: () => navigate('/aviso-legal') },
                 { label: 'Política de privacidad', onClick: () => navigate('/privacidad') },
                 { label: 'Términos y condiciones', onClick: () => navigate('/terminos') },
                 { label: 'Política de cookies', onClick: () => navigate('/cookies') },
