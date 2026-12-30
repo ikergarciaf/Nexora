@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, getToken } from '../services/httpClient';
 import { FrontendNavbar } from '../components/FrontendNavbar';
-import { PlanSummary } from '../components/PlanSummary';
-import { COMMERCIAL_PLAN_KEYS } from '../../shared/commercialPlans';
 
 type Interval = 'month' | 'year';
 type Price = { amount: number; currency: string };
@@ -72,7 +70,6 @@ export default function SubscriptionPage() {
   }, [clinicId, refresh]);
 
   const selected = plans.find(item => item.key === plan);
-  const commercialPlan = COMMERCIAL_PLAN_KEYS.find(key => key === plan);
   const price = selected?.prices[interval];
   const startCheckout = async () => {
     if (!clinicId || !enabled || !price) return;
@@ -135,7 +132,6 @@ export default function SubscriptionPage() {
                   </select>
                 </label>
                 <p className="text-lg font-semibold">{price ? `${formatPrice(price)} / ${interval === 'month' ? 'mes' : 'año'}` : 'Precio no disponible'}</p>
-                {commercialPlan && <PlanSummary plan={commercialPlan} />}
                 {plan !== 'STARTER' && <p className="text-sm text-slate-600">Los servicios de acompañamiento o diseño web requieren acordar su alcance y entrega con Nexora.</p>}
                 <p className="text-sm text-slate-600">Al confirmar el pago, la suscripción comienza de inmediato y se renueva según el periodo elegido. Revisa las condiciones en el proveedor de pago.</p>
                 <button disabled={!enabled || !price || busy || subscription?.subscriptionStatus === 'active'} onClick={startCheckout} className="w-full rounded-xl bg-teal-700 px-5 py-3 font-semibold text-white disabled:opacity-50">

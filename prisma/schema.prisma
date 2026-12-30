@@ -1,0 +1,424 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider      = "postgresql"
+  url           = env("DATABASE_URL")
+  directUrl     = env("DATABASE_URL_DIRECT")
+  relationMode  = "prisma"
+}
+
+model Tenant {
+  id                   String        @id @default(uuid())
+  name                 String
+  slug                 String        @unique
+  taxId                String?
+  stripeCustomerId     String?
+  stripeSubscriptionId String?
+  stripePriceId        String?
+  subscriptionStatus   String        @default("trialing")
+  subscriptionPlan     String        @default("STARTER")
+  trialEndsAt          DateTime?
+
+  logoUrl              String?
+  address              String?
+  ownerName            String?
+  specialty            String        @default("Fisioterapia")
+  description          String?
+  themeColor           String?       @default("#008477")
+  contactPhone         String?
+  contactEmail         String?
+  publicBookingEnabled Boolean       @default(false)
+  appointmentInterval  Int           @default(30)
+  locale               String        @default("es")
+  timezone             String        @default("Europe/Madrid")
+  onboardingCompleted  Boolean       @default(false)
+
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  appointments         Appointment[]
+  invoices             Invoice[]
+  patients             Patient[]
+  treatments           Treatment[]
+  memberships          TenantUser[]
+  rooms                Room[]
+  shifts               Shift[]
+  consents             Consent[]
+  inventoryItems       InventoryItem[]
+  campaigns            Campaign[]
+  pushSubscriptions    PushSubscription[]
+  patientDocuments     PatientDocument[]
+  prescriptions        Prescription[]
+
+  @@index([subscriptionStatus])
+  @@index([subscriptionPlan])
+  @@index([slug])
+}
+
+model User {
+  id                    String        @id @default(uuid())
+  email                 String        @unique
+  passwordHash          String?
+  googleId              String?
+  name                  String
+  isActive              Boolean       @default(true)
+  isSuperAdmin          Boolean       @default(false)
+  emailVerifiedAt       DateTime?
+  emailVerificationToken String?
+  loginAttempts         Int           @default(0)
+  lockedUntil           DateTime?
+  lastLoginAt           DateTime?
+  refreshTokenVersion   Int           @default(0)
+  resetToken            String?       @unique
+  resetTokenExpiresAt   DateTime?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  memberships           TenantUser[]
+  shifts                Shift[]
+  createdPatients       Patient[]
+  createdTreatments     Treatment[]
+  createdInvoices       Invoice[]
+  prescriptions         Prescription[]
+
+  @@index([googleId])
+  @@index([emailVerificationToken])
+  @@index([isActive])
+}
+
+model TenantUser {
+  id       String @id @default(uuid())
+  userId   String
+  tenantId String
+  role     String @default("OWNER")
+
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tenantId])
+  @@index([tenantId])
+  @@index([userId])
+  @@index([role])
+}
+
+model Patient {
+  id                  String        @id @default(uuid())
+  tenantId            String
+  fullName            String
+  dob                 DateTime?
+  phone               String?
+  email               String?
+  medicalHistoryNotes String?
+  tags                Json          @default("[]")
+  aiSummary           String?
+  cachedAt            DateTime?
+  lastVisit           DateTime?
+  nutritionalPlan     Json?         @default("{}")
+  medicalRecord       Json?         @default("{}")
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  createdById         String?
+  createdBy           User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  appointments        Appointment[]
+  invoices            Invoice[]
+  consents            Consent[]
+  documents           PatientDocument[]
+  prescriptions       Prescription[]
+  tenant              Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([id, tenantId])
+  @@index([tenantId])
+  @@index([tenantId, fullName])
+  @@index([phone])
+  @@index([email])
+}
+
+model WebhookEvent {
+  id          String   @id
+  processedAt DateTime @default(now())
+
+  @@index([processedAt])
+}
+
+model Appointment {
+  id              String      @id @default(uuid())
+  tenantId        String
+  patientId       String
+  doctorId        String?
+  roomId          String?
+  startTime       DateTime
+  endTime         DateTime
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  type            String?
+  status          String      @default("SCHEDULED")
+  treatmentId     String?
+  aiConflictScore Float?
+  aiAlertReason   String?
+  reminderSentAt  DateTime?
+  reminderClaimedAt DateTime?
+  privacyNoticeAcceptedAt DateTime?
+  privacyNoticeVersion String?
+  whatsappDraft   String?
+  internalNotes   String?
+  patient         Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  treatment       Treatment?  @relation(fields: [treatmentId], references: [id], onDelete: SetNull)
+  tenant          Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([id, tenantId])
+  @@index([tenantId])
+  @@index([tenantId, startTime])
+  @@index([tenantId, status])
+  @@index([tenantId, startTime, status])
+  @@index([startTime])
+  @@index([status])
+  @@index([patientId])
+  @@index([doctorId])
+  @@index([roomId])
+  @@index([tenantId, patientId, startTime])
+  @@index([reminderSentAt, startTime])
+}
+
+model Treatment {
+  id          String        @id @default(uuid())
+  tenantId    String
+  name        String
+  description String?
+  category    String        @default("General")
+  duration    Int           @default(30)
+  price       Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  createdById String?
+  createdBy   User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  tenant      Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@unique([id, tenantId])
+  @@index([tenantId])
+  @@index([tenantId, category])
+}
+
+model Invoice {
+  id              String        @id @default(uuid())
+  tenantId        String
+  patientId       String?
+  number          String?
+  amount          Int
+  currency        String        @default("EUR")
+  status          String        @default("PENDING")
+  description     String?
+  serviceDate     DateTime?
+  dueDate         DateTime?
+  issuedDate      DateTime      @default(now())
+  paidAt          DateTime?
+  stripeInvoiceId String?       @unique
+  disputeStatus   String?
+  disputeReason   String?
+  createdById     String?
+  createdBy       User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  patient         Patient?      @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  tenant          Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([id, tenantId])
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, issuedDate])
+  @@index([status])
+  @@index([issuedDate])
+  @@index([stripeInvoiceId])
+  @@index([number])
+  @@index([tenantId, patientId])
+}
+
+model Room {
+  id        String   @id @default(uuid())
+  tenantId  String
+  name      String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  shifts    Shift[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([id, tenantId])
+  @@index([tenantId])
+}
+
+model Shift {
+  id        String   @id @default(uuid())
+  tenantId  String
+  userId    String
+  roomId    String?
+  startTime DateTime
+  endTime   DateTime
+  type      String   @default("WORK")
+  notes     String?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room      Room?    @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([id, tenantId])
+  @@index([tenantId])
+  @@index([tenantId, startTime])
+  @@index([userId])
+  @@index([roomId])
+}
+
+model Consent {
+  id              String    @id @default(uuid())
+  tenantId        String
+  patientId       String
+  title           String
+  content         String
+  signatureDataUrl String?
+  signedAt        DateTime?
+  status          String    @default("draft")
+  expiresAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  patient         Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  tenant          Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([id, tenantId])
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([patientId])
+}
+
+model InventoryItem {
+  id            String    @id @default(uuid())
+  tenantId      String
+  name          String
+  description   String?
+  category      String    @default("General")
+  quantity      Int       @default(0)
+  minStock      Int       @default(5)
+  price         Int       @default(0)
+  supplier      String?
+  batch         String?
+  expiresAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  tenant        Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([id, tenantId])
+  @@index([tenantId])
+  @@index([tenantId, category])
+  @@index([expiresAt])
+  @@index([tenantId, quantity])
+}
+
+model Campaign {
+  id         String    @id @default(uuid())
+  tenantId   String
+  name       String
+  subject    String
+  body       String
+  segment    String    @default("ALL")
+  status     String    @default("DRAFT")
+  sentAt     DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  recipients CampaignRecipient[]
+
+  @@unique([id, tenantId])
+  @@index([tenantId])
+  @@index([tenantId, status])
+}
+
+model CampaignRecipient {
+  id         String   @id @default(uuid())
+  campaignId String
+  patientId  String?
+  email      String
+  sentAt     DateTime?
+  openedAt   DateTime?
+  failed     Boolean  @default(false)
+  error      String?
+  createdAt  DateTime @default(now())
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+  @@index([email])
+  @@index([campaignId, failed])
+}
+
+model PatientDocument {
+  id           String   @id @default(uuid())
+  tenantId     String
+  patientId    String
+  filePath     String
+  originalName String
+  mimeType     String
+  fileSize     Int
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  patient      Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([id, tenantId])
+  @@index([tenantId])
+  @@index([patientId])
+  @@index([tenantId, patientId])
+}
+
+model Prescription {
+  id            String    @id @default(uuid())
+  tenantId      String
+  patientId     String
+  doctorId      String?
+  medication    String
+  dosage        String
+  frequency     String
+  duration      String?
+  notes         String?
+  status        String    @default("active")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  patient       Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor        User?     @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  tenant        Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([id, tenantId])
+  @@index([tenantId])
+  @@index([patientId])
+  @@index([tenantId, status])
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid())
+  tenantId  String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([id, tenantId])
+  @@index([tenantId])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  tenantId  String
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([tenantId])
+  @@index([tenantId, createdAt])
+  @@index([userId])
+  @@index([action])
+  @@index([entity, entityId])
+}
