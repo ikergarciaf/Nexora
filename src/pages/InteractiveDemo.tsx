@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, Check, RotateCcw, Users, Layers } from 'lucide-react';
 import { FrontendNavbar } from '../components/FrontendNavbar';
+import { useCommercialAvailability } from '../hooks/useCommercialAvailability';
 
 const patients = ['Ana Torres', 'Daniel Pérez', 'Lucía Vega'];
 const services = ['Primera visita', 'Revisión', 'Sesión'];
@@ -12,6 +13,7 @@ const initialAppointments = [
 ];
 
 export default function InteractiveDemo() {
+  const availability = useCommercialAvailability();
   const [tab, setTab] = useState<'agenda' | 'patients' | 'services'>('agenda');
   const [appointments, setAppointments] = useState(initialAppointments);
   const [adding, setAdding] = useState(false);
@@ -32,7 +34,7 @@ export default function InteractiveDemo() {
       <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Explora Nexora</h1>
       <p className="mt-3 max-w-2xl text-slate-600">Prueba la recepción con datos ficticios. Los cambios solo duran mientras esta página está abierta.</p>
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <Link to="/prueba" className="rounded-xl bg-teal-700 px-5 py-3 font-semibold text-white">Probar 14 días gratis</Link>
+        <Link to={availability?.trial ? '/prueba' : '/pricing'} className="rounded-xl bg-teal-700 px-5 py-3 font-semibold text-white">{availability?.trial ? 'Probar 14 días gratis' : 'Consultar planes'}</Link>
         <button onClick={reset} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold"><RotateCcw size={16} /> Reiniciar demo</button>
       </div>
       <section className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

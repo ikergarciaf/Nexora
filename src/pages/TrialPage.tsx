@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import { FrontendNavbar } from '../components/FrontendNavbar';
 import DemoForm from '../components/forms/DemoForm';
 
 export default function TrialPage() {
+  const [params] = useSearchParams();
   const [state, setState] = useState<'loading' | 'available' | 'unavailable'>('loading');
   const [proposals, setProposals] = useState(false);
   const [connectionError, setConnectionError] = useState(false);
@@ -44,7 +45,7 @@ export default function TrialPage() {
         </section>
         <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
           {state === 'loading' ? <p role="status" className="p-8">Consultando disponibilidad…</p>
-            : state === 'available' ? <DemoForm initialData={{ type: 'trial' }} onSuccess={() => {}} />
+            : state === 'available' ? <DemoForm initialData={{ type: 'trial', specialty: params.get('especialidad') || '' }} onSuccess={() => {}} />
             : <div className="p-8">
                 <h2 className="text-xl font-semibold">{connectionError ? 'No se pudo consultar la disponibilidad' : 'El registro de prueba aún no está disponible'}</h2>
                 <p className="mt-3 text-sm text-slate-600">{connectionError ? 'Comprueba tu conexión e inténtalo de nuevo.' : proposals ? 'Puedes solicitar una demostración guiada para conocer el producto.' : 'El alta autónoma todavía no está habilitada en este entorno.'}</p>

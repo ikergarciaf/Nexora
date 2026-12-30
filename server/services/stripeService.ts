@@ -1,3 +1,4 @@
+import { COMMERCIAL_PLANS, COMMERCIAL_PLAN_KEYS } from '../../shared/commercialPlans.ts';
 import Stripe from 'stripe';
 import logger from './logger.ts';
 
@@ -41,48 +42,16 @@ export interface PlanConfig {
   features: string[];
 }
 
-export const PRICING_PLANS: Record<string, PlanConfig> = {
-  STARTER: {
-    name: 'Starter',
+export const PRICING_PLANS: Record<string, PlanConfig> = Object.fromEntries(
+  COMMERCIAL_PLAN_KEYS.map(key => [key, {
+    name: COMMERCIAL_PLANS[key].name,
     priceIds: {
-      month: process.env.STRIPE_PRICE_STARTER || '',
-      year: process.env.STRIPE_PRICE_STARTER_YEAR || '',
+      month: process.env['STRIPE_PRICE_' + key] || '',
+      year: process.env['STRIPE_PRICE_' + key + '_YEAR'] || '',
     },
-    features: [
-      'Agenda y gestión de citas',
-      'Datos administrativos de pacientes',
-      'Servicios y preferencias del centro',
-      'Gestión de equipo y permisos',
-      'Panel de actividad',
-    ],
-  },
-  PRO: {
-    name: 'Pro',
-    priceIds: {
-      month: process.env.STRIPE_PRICE_PRO || '',
-      year: process.env.STRIPE_PRICE_PRO_YEAR || '',
-    },
-    features: [
-      'Todo lo incluido en Starter',
-      'Gestión de equipo y permisos',
-      'Herramientas de seguimiento administrativo',
-            'Acompañamiento de puesta en marcha',
-    ],
-  },
-  PREMIUM: {
-    name: 'Premium',
-    priceIds: {
-      month: process.env.STRIPE_PRICE_PREMIUM || '',
-      year: process.env.STRIPE_PRICE_PREMIUM_YEAR || '',
-    },
-    features: [
-      'Todo lo incluido en Pro',
-      'Diseño web para clínica bajo proyecto',
-            'Acompañamiento de configuración',
-      'Soporte según propuesta',
-    ],
-  },
-};
+    features: [...COMMERCIAL_PLANS[key].features],
+  }]),
+);
 
 export function getPlanByPriceId(priceId: string): string | null {
   for (const [key, plan] of Object.entries(PRICING_PLANS)) {

@@ -1,51 +1,10 @@
+import { COMMERCIAL_PLANS, COMMERCIAL_PLAN_KEYS } from '../../../shared/commercialPlans';
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-const PLANS = [
-  {
-    name: 'Starter',
-    description: 'Para profesionales que quieren organizar su agenda y recepción.',
-    monthly: 29,
-    yearly: 24,
-    features: [
-      'Agenda y gestión de citas',
-      'Datos administrativos de pacientes',
-      'Servicios y preferencias del centro',
-      'Gestión de equipo y permisos',
-      'Panel de actividad',
-    ],
-    highlighted: false,
-  },
-  {
-    name: 'Pro',
-    description: 'Para centros que trabajan con varios miembros del equipo.',
-    monthly: 59,
-    yearly: 49,
-    features: [
-      'Todo lo incluido en Starter',
-      'Gestión de equipo y permisos',
-            'Herramientas de seguimiento administrativo',
-      'Acompañamiento de puesta en marcha',
-    ],
-    highlighted: true,
-  },
-  {
-    name: 'Premium',
-    description: 'Para centros que también necesitan presencia web.',
-    monthly: 89,
-    yearly: 75,
-    features: [
-      'Todo lo incluido en Pro',
-      'Diseño web para clínica bajo proyecto',
-            'Revisión inicial de presencia local',
-      'Acompañamiento de configuración',
-      'Alcance y soporte definidos en propuesta',
-    ],
-    highlighted: false,
-  },
-];
+const PLANS = COMMERCIAL_PLAN_KEYS.map(key => ({ key, ...COMMERCIAL_PLANS[key], highlighted: COMMERCIAL_PLANS[key].popular }));
 
 function BillingToggle({
   billing,
@@ -94,7 +53,7 @@ export default function PricingSection({ openModal }: PricingSectionProps) {
               Tarifas simples, sin sorpresas
             </h2>
             <p className="mt-4 text-slate-600 leading-relaxed">
-              Precios de referencia. La propuesta final, los servicios incluidos y las condiciones se confirman antes de contratar.
+              Los planes comparten las funciones del panel. Pro y Premium añaden servicios acordados mediante propuesta. Precios de referencia.
             </p>
           </div>
 

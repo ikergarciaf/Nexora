@@ -1,3 +1,4 @@
+import { COMMERCIAL_PLANS, COMMERCIAL_PLAN_KEYS } from '../../shared/commercialPlans';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -5,35 +6,8 @@ import { Check, ArrowRight, Sparkles, Zap, CalendarDays, Users, Globe, ChevronDo
 import { FrontendNavbar } from '../components/FrontendNavbar';
 import { useModal } from '../components/ModalContext';
 
-const PLANS = [
-  {
-    name: 'Starter',
-    description: 'Para profesionales que quieren organizar su agenda y recepción.',
-    monthly: 29,
-    yearly: 24,
-    features: ['Agenda y gestión de citas', 'Datos administrativos de pacientes', 'Servicios y preferencias del centro', 'Gestión de equipo y permisos', 'Panel de actividad'],
-    popular: false,
-    icon: CalendarDays,
-  },
-  {
-    name: 'Pro',
-    description: 'Para centros que trabajan con varios miembros del equipo.',
-    monthly: 59,
-    yearly: 49,
-    features: ['Todo lo incluido en Starter', 'Puesta en marcha asistida', 'Revisión del flujo de recepción', 'Sesión de configuración del equipo'],
-    popular: true,
-    icon: Users,
-  },
-  {
-    name: 'Premium',
-    description: 'Para centros que también necesitan presencia web.',
-    monthly: 89,
-    yearly: 75,
-    features: ['Todo lo incluido en Pro', 'Diseño web para clínica bajo proyecto', 'Preparación de contenidos y publicación', 'Alcance y soporte definidos en propuesta'],
-    popular: false,
-    icon: Globe,
-  },
-];
+const PLANS = COMMERCIAL_PLAN_KEYS.map(key => ({ key, ...COMMERCIAL_PLANS[key] }));
+const PLAN_ICONS = { STARTER: CalendarDays, PRO: Users, PREMIUM: Globe };
 
 const FAQ = [
   { question: '¿Cómo puedo empezar?', answer: 'Solicita una demostración. Revisaremos cómo trabaja tu clínica y prepararemos una propuesta con las funciones y el alcance que realmente necesites.' },
@@ -78,7 +52,7 @@ export default function PricingPage() {
 
             <div className="grid gap-5 lg:grid-cols-3">
               {PLANS.map((plan, index) => {
-                const Icon = plan.icon;
+                const Icon = PLAN_ICONS[plan.key];
                 const price = billing === 'yearly' ? plan.yearly : plan.monthly;
                 return (
                   <motion.article key={plan.name} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.08 }} className={`relative flex flex-col rounded-2xl border bg-white p-7 shadow-sm transition hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/5 ${plan.popular ? 'border-teal-300 ring-1 ring-teal-200' : 'border-slate-200'}`}>
@@ -92,7 +66,7 @@ export default function PricingPage() {
                       <span className="text-4xl font-semibold tracking-tight text-slate-950">{price}€</span>
                       <span className="text-sm text-slate-500">/mes {billing === 'yearly' ? 'equivalente' : ''}</span>
                     </div>
-                    <p className="mt-1 text-xs text-slate-400">{billing === 'yearly' ? 'Modalidad anual · importe total a confirmar' : 'Modalidad mensual · importe de referencia'}</p>
+                    <p className="mt-1 text-xs text-slate-400">{billing === 'yearly' ? `Facturación anual · ${plan.yearly * 12}€ de referencia` : 'Modalidad mensual · importe de referencia'}</p>
                     <Link to={`/suscripcion?plan=${plan.name.toUpperCase()}&interval=${billing === 'yearly' ? 'year' : 'month'}`} className={`mt-7 inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${plan.popular ? 'bg-teal-700 text-white hover:bg-teal-800' : 'bg-slate-950 text-white hover:bg-teal-700'}`}>
                       Revisar contratación <ArrowRight className="h-4 w-4" />
                     </Link>
@@ -104,7 +78,7 @@ export default function PricingPage() {
               })}
             </div>
             <p className="mx-auto mt-8 max-w-3xl text-center text-xs leading-relaxed text-slate-500">
-              Los importes y prestaciones de esta página son orientativos. No se realiza ningún cargo al solicitar información o una demostración. La oferta contractual confirmará los servicios, impuestos, periodicidad, soporte y condiciones.
+              Los planes comparten las funciones de gestión del panel. Pro y Premium añaden servicios que se acuerdan con Nexora. Los importes son orientativos y la oferta confirmará el alcance, los impuestos y la periodicidad.
             </p>
           </div>
         </section>

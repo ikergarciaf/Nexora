@@ -2,6 +2,8 @@ import { useParams } from 'react-router-dom';
 import { useModal } from '../components/ModalContext';
 import { FrontendNavbar } from '../components/FrontendNavbar';
 import { CalendarDays, Users, ClipboardList, Globe, ArrowRight, CheckCircle2, Activity } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useCommercialAvailability } from '../hooks/useCommercialAvailability';
 
 const SPECIALTY_LABELS: Record<string, string> = {
   dental: 'clínicas dentales',
@@ -19,12 +21,28 @@ const CORE_FEATURES = [
   { icon: Activity, title: 'Panel de actividad', description: 'Consulta las citas, los pacientes y la actividad reciente del centro.' },
 ];
 
+const RECEPTION_GUIDES: Record<string, { title: string; steps: string[] }> = {
+  dental: {
+    title: 'Un día en recepción dental',
+    steps: ['Configura los servicios habituales, como primera visita y revisión.', 'Organiza las citas de cada profesional desde la agenda.', 'Consulta los datos de contacto y actualiza el estado de cada cita.'],
+  },
+  fisioterapia: {
+    title: 'Un día en recepción de fisioterapia',
+    steps: ['Define los servicios que ofrece el centro, como valoración y sesión.', 'Consulta la agenda del equipo para organizar las próximas visitas.', 'Localiza el contacto administrativo y actualiza las citas del día.'],
+  },
+  estetica: {
+    title: 'Un día en recepción de estética',
+    steps: ['Prepara el catálogo de servicios que gestiona recepción.', 'Organiza las citas por profesional y consulta la planificación.', 'Revisa los datos de contacto y mantén actualizado el estado de las citas.'],
+  },
+};
+
 export default function SpecialtyLanding() {
   const { specialty = 'general' } = useParams<{ specialty: string }>();
   const { openModal } = useModal();
+  const availability = useCommercialAvailability();
   const isWebService = specialty === 'web-clinicas';
   const label = SPECIALTY_LABELS[specialty] || 'clínicas y centros de salud';
-  const title = isWebService ? 'Una web profesional para tu clínica' : `Organiza la recepción de tu ${label}`;
+  const title = isWebService ? 'Una web profesional para tu clínica' : `Gestión diaria para ${label}`;
   const description = isWebService
     ? 'Diseñamos una presencia web clara y adaptable a móviles para presentar tu centro y facilitar el contacto. El alcance, las integraciones y el mantenimiento se definen contigo antes de empezar.'
     : 'Nexora reúne la agenda, las solicitudes de cita y la gestión administrativa en un panel sencillo. Configura el entorno de tu centro y trabaja con una visión más clara del día a día.';
@@ -52,6 +70,7 @@ export default function SpecialtyLanding() {
               <h1 className="text-4xl font-semibold leading-tight tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">{title}</h1>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600">{description}</p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                {!isWebService && availability?.trial && <Link to={`/prueba?especialidad=${encodeURIComponent(specialty)}`} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-teal-700 px-6 text-sm font-semibold text-white transition hover:bg-teal-800">Probar 14 días gratis <ArrowRight className="h-4 w-4" /></Link>}
                 <button onClick={() => openModal('demo', { type: 'quote', specialty })} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-slate-950 px-6 text-sm font-semibold text-white shadow-lg shadow-slate-900/10 transition hover:bg-teal-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
                   Solicitar una demostración <ArrowRight className="h-4 w-4" />
                 </button>
@@ -85,6 +104,22 @@ export default function SpecialtyLanding() {
             </div>
           </div>
         </section>
+        {!isWebService && RECEPTION_GUIDES[specialty] && (
+          <section className="border-y border-slate-200 bg-slate-50 py-14">
+            <div className="mx-auto max-w-7xl px-6 lg:px-8">
+              <p className="text-xs font-semibold uppercase tracking-[.16em] text-teal-700">Guía de inicio</p>
+              <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">{RECEPTION_GUIDES[specialty].title}</h2>
+              <ol className="mt-6 grid gap-4 md:grid-cols-3">
+                {RECEPTION_GUIDES[specialty].steps.map((step, index) => (
+                  <li key={step} className="rounded-2xl border border-slate-200 bg-white p-5 text-sm leading-relaxed text-slate-700">
+                    <span className="mb-3 block font-semibold text-teal-700">Paso {index + 1}</span>{step}
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-4 text-xs text-slate-500">Guía administrativa. Nexora no almacena historias clínicas ni diagnósticos.</p>
+            </div>
+          </section>
+        )}
         <section className="py-20 lg:py-24">
           <div className="mx-auto max-w-7xl px-6 lg:px-8">
             <div className="mb-12 max-w-2xl">

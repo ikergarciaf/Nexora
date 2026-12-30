@@ -1,3 +1,4 @@
+import { COMMERCIAL_PLANS, type CommercialPlanKey } from '../../../shared/commercialPlans';
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Loader2, CheckCircle, CreditCard, Lock } from 'lucide-react';
@@ -26,26 +27,15 @@ const SPECIALTY_TO_CLINIC_TYPE: Record<string, string> = {
   general: 'Medicina General',
 };
 
-const PLAN_LABELS: Record<string, string> = {
-  STARTER: 'Starter',
-  PRO: 'Pro',
-  PREMIUM: 'Premium',
-};
-
-const PLAN_PRICES: Record<string, { monthly: number; yearly: number }> = {
-  STARTER: { monthly: 29, yearly: 24 },
-  PRO: { monthly: 59, yearly: 49 },
-  PREMIUM: { monthly: 89, yearly: 75 },
-};
-
 export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps) {
   const navigate = useNavigate();
   const isQuote = initialData.type === 'quote' || (initialData.type !== 'trial' && Boolean(initialData.plan));
   const plan = (initialData.plan || '').toUpperCase();
   const intervalParam = initialData.interval || 'month';
   const isAnnual = intervalParam === 'year';
-  const planLabel = PLAN_LABELS[plan] || '';
-  const planPrice = PLAN_PRICES[plan];
+  const selectedPlan = Object.hasOwn(COMMERCIAL_PLANS, plan) ? COMMERCIAL_PLANS[plan as CommercialPlanKey] : undefined;
+  const planLabel = selectedPlan?.name || '';
+  const planPrice = selectedPlan;
   const price = planPrice ? (isAnnual ? planPrice.yearly : planPrice.monthly) : 0;
 
   const [step, setStep] = useState<'form' | 'success'>('form');

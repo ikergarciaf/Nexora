@@ -15,6 +15,7 @@ COPY package*.json ./
 RUN npm ci --omit=optional --omit=dev && npm cache clean --force
 COPY --from=builder --chown=node:node /app/dist ./dist
 COPY --from=builder --chown=node:node /app/server ./server
+COPY --from=builder --chown=node:node /app/shared ./shared
 COPY --from=builder --chown=node:node /app/prisma ./prisma
 COPY --from=builder --chown=node:node /app/server.ts ./server.ts
 COPY --from=builder --chown=node:node /app/package.json ./package.json
