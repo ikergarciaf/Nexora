@@ -42,11 +42,18 @@ beforeEach(() => {
     return row as never;
   });
   vi.mocked(api.put).mockImplementation(async (url: string, data: Record<string, unknown> = {}) => {
-    const list = url.startsWith('/api/patients/') ? patients : url.startsWith('/api/appointments/') ? appointments : null;
+    const list = url.startsWith('/api/patients/') ? patients : url.startsWith('/api/appointments/') ? appointments : url.startsWith('/api/treatments/') ? services : null;
     const row = list?.find(item => item.id === url.split('/').pop());
     if (!row) throw new Error('Registro de prueba no encontrado');
     Object.assign(row, data);
     return row as never;
+  });
+  vi.mocked(api.delete).mockImplementation(async (url: string) => {
+    const list = url.startsWith('/api/patients/') ? patients : url.startsWith('/api/appointments/') ? appointments : url.startsWith('/api/treatments/') ? services : null;
+    const index = list?.findIndex(item => item.id === url.split('/').pop()) ?? -1;
+    if (!list || index < 0) throw new Error('Registro de prueba no encontrado');
+    list.splice(index, 1);
+    return {} as never;
   });
 });
 
@@ -103,5 +110,20 @@ describe('Recorrido de recepción con datos ficticios', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar servicio' }));
     await screen.findByText('Sesión inicial');
     expect(services[0].name).toBe('Sesión inicial');
+  });
+
+  it('elimina un paciente ficticio solo después de confirmar', async () => {
+    patients.push({ id: '1', fullName: 'Paciente de prueba' });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    render(<PatientsView isDarkMode={false} onNavigate={vi.fn()} />);
+    await screen.findByRole('button', { name: 'Acciones para Paciente de prueba' });
+    fireEvent.click(screen.getByRole('button', { name: 'Acciones para Paciente de prueba' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Eliminar' }).at(-1)!);
+    expect(patients).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Acciones para Paciente de prueba' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Eliminar' }).at(-1)!);
+    await screen.findByText('No hay pacientes todavía');
+    expect(patients).toHaveLength(0);
+    expect(confirm).toHaveBeenCalledTimes(2);
   });
 });
