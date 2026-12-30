@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import prisma from '../db.ts';
 import logger from '../services/logger.ts';
-import { requireAuth } from '../middlewares/auth.ts';
+import { requireAuth, requireRole } from '../middlewares/auth.ts';
 import { validate, tenantConfigSchema } from '../validation.ts';
 
 const router = Router();
@@ -42,17 +42,18 @@ router.get('/config', async (req, res) => {
     if (!tenant) return res.status(404).json({ error: 'Tenant not found' });
 
     res.json({
+      id: tenant.id,
       name: tenant.name,
       slug: tenant.slug || tenant.id,
       address: tenant.address || '',
       owner: tenant.ownerName || '',
-      specialty: tenant.specialty || 'Fisioterapia',
+      specialty: tenant.specialty || 'Medicina General',
       description: tenant.description || '',
       themeColor: tenant.themeColor || '#008477',
       logoUrl: tenant.logoUrl || '',
       contactPhone: tenant.contactPhone || '',
       contactEmail: tenant.contactEmail || '',
-      aiEnabled: true,
+      aiEnabled: false,
       autoSummaries: false,
       publicBookingEnabled: tenant.publicBookingEnabled,
       appointmentInterval: tenant.appointmentInterval,
@@ -68,7 +69,7 @@ router.get('/config', async (req, res) => {
   }
 });
 
-router.post('/config', validate(tenantConfigSchema), async (req, res) => {
+router.post('/config', requireRole(['OWNER', 'ADMIN']), validate(tenantConfigSchema), async (req, res) => {
   try {
     const tenantId = await resolveTenantId(req);
     if (!tenantId) return res.status(401).json({ error: 'Missing or invalid tenant id' });
@@ -96,6 +97,12 @@ router.post('/config', validate(tenantConfigSchema), async (req, res) => {
         ...(appointmentInterval !== undefined && { appointmentInterval }),
         ...(locale !== undefined && { locale }),
         ...(timezone !== undefined && { timezone }),
+      },
+      select: {
+        id: true, name: true, slug: true, address: true, ownerName: true,
+        specialty: true, description: true, themeColor: true, logoUrl: true,
+        contactPhone: true, contactEmail: true, publicBookingEnabled: true,
+        appointmentInterval: true, locale: true, timezone: true,
       },
     });
 

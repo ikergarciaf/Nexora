@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import prisma from '../db.ts';
-import { requireAuth, getTenantId } from '../middlewares/auth.ts';
+import { requireAuth, getTenantId, requireRole, validateUuidParam } from '../middlewares/auth.ts';
+import { validate, treatmentSchema, treatmentUpdateSchema } from '../validation.ts';
 import logger from '../services/logger.ts';
 
 export const treatmentRouter = Router();
@@ -21,33 +22,33 @@ treatmentRouter.get('/', async (req, res) => {
   }
 });
 
-treatmentRouter.post('/', async (req, res) => {
+treatmentRouter.post('/', requireRole(['OWNER', 'ADMIN']), validate(treatmentSchema), async (req, res) => {
   try {
     const { name, description, category, duration, price } = req.body;
-    const tenantId = getTenantId(req);
-    if (!name) return res.status(400).json({ error: 'Name is required' });
-
     const treatment = await prisma.treatment.create({
-      data: { tenantId, name, description, category: category || 'General', duration: duration || 30, price: price ? Math.round(parseFloat(price) * 100) : 0 },
+      data: { tenantId: getTenantId(req), name, description, category, duration, price: Math.round(price * 100) },
     });
-
-    res.status(201).json(treatment);
+    res.status(201).json({ ...treatment, price: treatment.price / 100 });
   } catch (error) {
     logger.error({ error }, 'Failed to create treatment');
     res.status(500).json({ error: 'Failed to create treatment' });
   }
 });
 
-treatmentRouter.put('/:id', async (req, res) => {
+treatmentRouter.put('/:id', validateUuidParam('id'), requireRole(['OWNER', 'ADMIN']), validate(treatmentUpdateSchema), async (req, res) => {
   try {
-    const { id } = req.params;
     const { name, description, category, duration, price } = req.body;
-
+    const data = {
+      ...(name !== undefined && { name }),
+      ...(description !== undefined && { description }),
+      ...(category !== undefined && { category }),
+      ...(duration !== undefined && { duration }),
+      ...(price !== undefined && { price: Math.round(price * 100) }),
+    };
     const updated = await prisma.treatment.update({
-      where: { id, tenantId: getTenantId(req) },
-      data: { name, description, category, duration, price: price ? Math.round(parseFloat(price) * 100) : 0 },
+      where: { id: req.params.id, tenantId: getTenantId(req) },
+      data,
     });
-
     res.json({ ...updated, price: updated.price / 100 });
   } catch (error) {
     logger.error({ error }, 'Failed to update treatment');
@@ -55,11 +56,10 @@ treatmentRouter.put('/:id', async (req, res) => {
   }
 });
 
-treatmentRouter.delete('/:id', async (req, res) => {
+treatmentRouter.delete('/:id', validateUuidParam('id'), requireRole(['OWNER', 'ADMIN']), async (req, res) => {
   try {
-    const { id } = req.params;
     await prisma.treatment.delete({
-      where: { id, tenantId: getTenantId(req) },
+      where: { id: req.params.id, tenantId: getTenantId(req) },
     });
     res.json({ success: true });
   } catch (error) {

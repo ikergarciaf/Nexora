@@ -30,6 +30,21 @@ function getCsrfToken(): string {
   return getCookieValue(CSRF_COOKIE_NAME);
 }
 
+async function ensureCsrfToken(): Promise<string> {
+  const existing = getCsrfToken();
+  if (existing) return existing;
+
+  const response = await fetch('/api/auth/csrf', { credentials: 'include' });
+  if (!response.ok) {
+    throw new ApiError('No se pudo preparar la protección de la sesión.', response.status);
+  }
+
+  const data = await response.json() as { csrfToken?: string };
+  const token = typeof data.csrfToken === 'string' ? data.csrfToken : getCsrfToken();
+  if (!token) throw new ApiError('No se pudo obtener el token de seguridad de la sesión.', 403);
+  return token;
+}
+
 function clearInflightRequests(): void {
   inflightRequests.clear();
 }
@@ -54,10 +69,11 @@ function clearTokens(): void {
 
 async function attemptTokenRefresh(): Promise<boolean> {
   try {
+    const csrfToken = await ensureCsrfToken();
     const res = await fetch('/api/auth/refresh', {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrfToken },
     });
     if (!res.ok) {
       clearTokens();
@@ -111,10 +127,16 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
 
   const doFetch = async (attempt: number): Promise<T> => {
     try {
+      const method = (options.method || 'GET').toUpperCase();
+      const csrfToken = !['GET', 'HEAD', 'OPTIONS'].includes(method) ? await ensureCsrfToken() : '';
       const res = await fetch(url, {
         credentials: 'include',
         ...options,
-        headers: { ...buildHeaders(), ...(options.headers as Record<string, string> || {}) },
+        headers: {
+          ...buildHeaders(),
+          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+          ...(options.headers as Record<string, string> || {}),
+        },
       });
 
       if (!res.ok) {
@@ -134,6 +156,7 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
 
             if (refreshed) {
               const retryRes = await fetch(url, {
+                credentials: 'include',
                 ...options,
                 headers: { ...buildHeaders(), ...(options.headers as Record<string, string> || {}) },
               });
@@ -190,6 +213,26 @@ export const api = {
   }),
   delete: <T = unknown>(url: string) => request<T>(url, { method: 'DELETE' }),
 };
+
+
+export async function apiFetch(url: string, options: RequestInit = {}): Promise<Response> {
+  const method = (options.method || 'GET').toUpperCase();
+  const unsafe = !['GET', 'HEAD', 'OPTIONS'].includes(method);
+  const csrfToken = unsafe ? await ensureCsrfToken() : '';
+  const headers: Record<string, string> = {
+    ...buildHeaders(),
+    ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+    ...(options.headers as Record<string, string> || {}),
+  };
+  if (typeof FormData !== 'undefined' && options.body instanceof FormData) {
+    delete headers['Content-Type'];
+  }
+  return fetch(url, {
+    credentials: 'include',
+    ...options,
+    headers,
+  });
+}
 
 export function apiHeaders() {
   return buildHeaders();

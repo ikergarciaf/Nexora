@@ -6,34 +6,39 @@ export interface Patient {
   fullName: string;
   email: string;
   phone?: string;
-  tags: string;
+  tags: string[];
+  lastVisit?: string | null;
+  createdAt?: string;
 }
 
 export interface Appointment {
   id: string;
   patientName: string;
+  patientId: string;
   type: string;
   startTime: string;
+  endTime: string;
+  durationMinutes: number;
+  doctorId?: string | null;
+  roomId?: string | null;
   room: string;
   status: string;
   aiAlert?: boolean;
   aiScore?: number;
+  aiAlertReason?: string | null;
   patient?: { id: string; fullName: string; email?: string; phone?: string };
   treatment?: { id: string; name: string; duration?: number; price?: number };
 }
 
 export interface DashboardStats {
-  monthlyRevenue: number;
-  revenueGrowth: number;
   appointmentsThisWeek: number;
   activePatients: number;
   noShowRate: number;
   todayAppointments: number;
+  patientsNeedingFollowUp: number;
 }
 
 export function useDashboardData() {
-  const [patients, setPatients] = useState<Patient[]>([]);
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [tenantConfig, setTenantConfig] = useState<Record<string, unknown> | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -43,32 +48,14 @@ export function useDashboardData() {
     setIsLoading(true);
     setError(null);
     try {
-      const [patientsRes, appointmentsRes, statsRes, configRes] = await Promise.all([
-        api.get<Patient[] | { data: Patient[] }>('/api/patients'),
-        api.get<Appointment[] | { data: Appointment[] }>('/api/appointments?limit=50'),
+      const [statsRes, configRes] = await Promise.allSettled([
         api.get<DashboardStats>('/api/dashboard/stats'),
         api.get<Record<string, unknown>>('/api/tenant/config'),
       ]);
-
-      if (patientsRes) setPatients(Array.isArray(patientsRes) ? patientsRes : (patientsRes as { data: Patient[] }).data || []);
-      if (appointmentsRes) {
-        const rawAppointments = Array.isArray(appointmentsRes) ? appointmentsRes : (appointmentsRes as { data: Appointment[] }).data || [];
-        const mapped = (rawAppointments as unknown as Array<Record<string, unknown>>).map((apt) => ({
-          id: apt.id as string,
-          patientName: (apt.patient as { fullName?: string } | undefined)?.fullName || (apt.patientName as string) || '',
-          type: (apt.treatment as { name?: string } | undefined)?.name || (apt.type as string) || '',
-          startTime: apt.startTime as string,
-          room: (apt.room as { name?: string } | undefined)?.name || (apt.room as string) || '',
-          status: apt.status as string,
-          aiAlert: apt.aiAlert as boolean | undefined,
-          aiScore: apt.aiScore as number | undefined,
-          patient: apt.patient as Appointment['patient'],
-          treatment: apt.treatment as Appointment['treatment'],
-        }));
-        setAppointments(mapped);
-      }
-      if (statsRes) setStats(statsRes as DashboardStats);
-      if (configRes) setTenantConfig(configRes as Record<string, unknown>);
+      if (configRes.status === 'fulfilled') setTenantConfig(configRes.value);
+      if (statsRes.status === 'fulfilled') setStats(statsRes.value);
+      const failure = configRes.status === 'rejected' ? configRes : statsRes.status === 'rejected' ? statsRes : null;
+      if (failure) setError(failure.reason instanceof Error ? failure.reason.message : 'No se pudieron cargar todos los datos del panel.');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error al cargar los datos del dashboard');
     } finally {
@@ -80,7 +67,7 @@ export function useDashboardData() {
     fetchData();
   }, [fetchData]);
 
-  return { patients, appointments, stats, tenantConfig, isLoading, error, refreshData: fetchData };
+  return { stats, tenantConfig, isLoading, error, refreshData: fetchData };
 }
 
 export async function createPatientApi(data: { fullName: string, email?: string, phone?: string }): Promise<Patient | null> {
@@ -113,61 +100,5 @@ export async function updateAppointmentApi(id: string, data: Partial<Appointment
 
 export async function deleteAppointmentApi(id: string): Promise<boolean> {
   const res = await api.delete(`/api/appointments/${id}`);
-  return res !== null;
-}
-
-export async function fetchPatientRecordApi(id: string): Promise<Record<string, unknown> | null> {
-  return api.get<Record<string, unknown>>(`/api/patients/${id}`);
-}
-
-export async function savePatientRecordApi(id: string, record: Record<string, unknown>): Promise<boolean> {
-  const res = await api.put(`/api/patients/${id}`, {
-    medicalRecord: record,
-    nutritionalPlan: (record as Record<string, unknown>).nutritionPlan,
-  } as Record<string, unknown>);
-  return res !== null;
-}
-
-export async function generatePatientSummary(notes: string) {
-  try {
-    const { aiService } = await import('../services/aiService');
-    return await aiService.summarizePatientHistory(notes);
-  } catch {
-    return null;
-  }
-}
-
-export interface PatientDocument {
-  id: string;
-  originalName: string;
-  mimeType: string;
-  fileSize: number;
-  filePath: string;
-  createdAt: string;
-}
-
-export async function fetchPatientDocumentsApi(patientId: string): Promise<PatientDocument[]> {
-  const res = await api.get<PatientDocument[]>(`/api/patients/${patientId}/documents`);
-  return Array.isArray(res) ? res : [];
-}
-
-export async function uploadPatientDocumentApi(patientId: string, file: File): Promise<PatientDocument | null> {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const base64 = reader.result as string;
-      const doc = await api.post<PatientDocument>(`/api/patients/${patientId}/documents`, {
-        file: base64,
-        fileName: file.name,
-      });
-      resolve(doc);
-    };
-    reader.onerror = () => resolve(null);
-    reader.readAsDataURL(file);
-  });
-}
-
-export async function deletePatientDocumentApi(patientId: string, docId: string): Promise<boolean> {
-  const res = await api.delete(`/api/patients/${patientId}/documents/${docId}`);
   return res !== null;
 }

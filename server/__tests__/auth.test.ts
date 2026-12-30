@@ -62,6 +62,7 @@ vi.mock('../services/logger.ts', () => ({
 
 vi.mock('../services/emailService.ts', () => ({
   sendEmail: vi.fn().mockResolvedValue(true),
+  verifySmtpConnection: vi.fn().mockResolvedValue(true),
 }));
 
 describe('Auth Middleware', () => {

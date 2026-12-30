@@ -160,32 +160,32 @@ export default function StaffView({ isDarkMode }: DashboardViewProps) {
         </div>
       )}
 
-      <div className="flex items-center justify-between mb-8">
+      <div className="nx-workspace-heading flex items-center justify-between mb-8">
         <div>
-          <h1 className={`text-[24px] font-bold tracking-tight ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Personal y Turnos</h1>
-          <p className={`text-[14px] mt-1 ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Gestiona la disponibilidad, vacaciones y asignación de salas de tu equipo médico.</p>
+          <h1 className={`text-2xl font-semibold tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Equipo</h1>
+          <p className={`mt-1 text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>Consulta los turnos, las salas y los miembros del centro.</p>
         </div>
       </div>
 
       {/* Tab Selection */}
-      <div className={`flex items-center border-b mb-6 transition-colors ${isDarkMode ? 'border-[#334155]' : 'border-[#e3e8ee]'}`}>
+      <div className={`nx-workspace-tabs flex items-center border-b mb-6 transition-colors ${isDarkMode ? 'border-[#334155]' : 'border-[#e3e8ee]'}`}>
         <button
           onClick={() => setActiveStaffTab('cuadrante')}
           className={`px-4 py-2 text-[14px] font-semibold border-b-2 transition-colors ${activeStaffTab === 'cuadrante' ? (isDarkMode ? 'border-blue-400 text-white' : 'border-[#5469d4] text-[#5469d4]') : (isDarkMode ? 'border-transparent text-gray-500 hover:text-gray-300' : 'border-transparent text-[#8792a2] hover:text-[#4f566b]')}`}
         >
-          Cuadrante Semanal
+          Turnos
         </button>
         <button
           onClick={() => setActiveStaffTab('salas')}
           className={`px-4 py-2 text-[14px] font-semibold border-b-2 transition-colors ${activeStaffTab === 'salas' ? (isDarkMode ? 'border-blue-400 text-white' : 'border-[#5469d4] text-[#5469d4]') : (isDarkMode ? 'border-transparent text-gray-500 hover:text-gray-300' : 'border-transparent text-[#8792a2] hover:text-[#4f566b]')}`}
         >
-          Equipos y Salas
+          Salas
         </button>
         <button
           onClick={() => setActiveStaffTab('usuarios')}
           className={`px-4 py-2 text-[14px] font-semibold border-b-2 transition-colors ${activeStaffTab === 'usuarios' ? (isDarkMode ? 'border-blue-400 text-white' : 'border-[#5469d4] text-[#5469d4]') : (isDarkMode ? 'border-transparent text-gray-500 hover:text-gray-300' : 'border-transparent text-[#8792a2] hover:text-[#4f566b]')}`}
         >
-          Usuarios
+          Miembros
         </button>
       </div>
 
@@ -193,7 +193,7 @@ export default function StaffView({ isDarkMode }: DashboardViewProps) {
 
         {activeStaffTab === 'cuadrante' && (
           <>
-            <h3 className={`text-[16px] font-bold mb-4 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Planificación de {new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</h3>
+            <h3 className={`mb-4 text-base font-semibold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Planificación de turnos</h3>
 
             {/* Shifts Logic Iteration */}
             <div className="space-y-4">
@@ -216,7 +216,7 @@ export default function StaffView({ isDarkMode }: DashboardViewProps) {
                       {/* Let's render the upcoming shifts or vacations */}
                       {userShifts.length === 0 ? (
                         <div className="col-span-full flex items-center text-[12px] text-gray-500 italic">
-                          Sin turnos asignados esta semana
+                          Sin turnos asignados
                         </div>
                       ) : (
                         userShifts.map((shift) => {
@@ -224,14 +224,16 @@ export default function StaffView({ isDarkMode }: DashboardViewProps) {
                            const formattedDate = `${String(shiftDate.getDate()).padStart(2, '0')}/${String(shiftDate.getMonth() + 1).padStart(2, '0')}`;
                            return (
                              <div key={shift.id} className={`relative p-3 border-l-4 rounded-r-[4px] shadow-sm ${shift.type === 'VACATION' ? (isDarkMode ? 'border-orange-500 bg-orange-900/20' : 'border-[#e65100] bg-[#fff3e0]') : (isDarkMode ? 'border-blue-500 bg-[#1e293b]' : 'border-[#5469d4] bg-white')}`}>
-                               <div className="absolute top-2 right-2 flex opacity-0 group-hover:opacity-100 transition-opacity gap-0.5">
+                               <div className="absolute top-2 right-2 flex gap-0.5">
                                  <button
+                                   aria-label="Editar turno"
                                    onClick={(e) => { e.stopPropagation(); handleEditShift(shift); }}
                                    className={`p-1 rounded-[3px] transition-colors ${isDarkMode ? 'text-gray-400 hover:text-white hover:bg-[#334155]' : 'text-[#8792a2] hover:text-[#5469d4] hover:bg-[#e3e8ee]'}`}
                                  >
                                    <Pencil className="w-3 h-3" />
                                  </button>
                                  <button
+                                   aria-label="Eliminar turno"
                                    onClick={(e) => { e.stopPropagation(); handleDeleteShift(shift.id); }}
                                    className={`p-1 rounded-[3px] text-red-500 transition-colors ${isDarkMode ? 'hover:bg-red-900/20' : 'hover:bg-[#ffebee]'}`}
                                  >

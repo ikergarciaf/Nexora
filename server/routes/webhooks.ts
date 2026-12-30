@@ -13,7 +13,7 @@ async function isEventProcessed(eventId: string): Promise<boolean> {
     const prismaErr = err as { code?: string };
     if (prismaErr.code === 'P2002') return true;
     logger.error({ error: err, eventId }, 'WebhookEvent dedup error');
-    return false;
+    throw err;
   }
 }
 
@@ -48,7 +48,14 @@ webhookRouter.post('/stripe', raw({ type: 'application/json' }), async (req, res
     return res.status(400).send(`Error de webhook: ${stripeErr.message}`);
   }
 
-  if (await isEventProcessed(event.id)) {
+  let alreadyProcessed: boolean;
+  try {
+    alreadyProcessed = await isEventProcessed(event.id);
+  } catch (error) {
+    logger.error({ error, eventId: event.id }, 'Unable to claim Stripe webhook event');
+    return res.status(500).send('Webhook event could not be claimed');
+  }
+  if (alreadyProcessed) {
     logger.info({ eventId: event.id, type: event.type }, 'Webhook already processed, skipping');
     return res.json({ received: true, deduplicated: true });
   }
@@ -254,6 +261,9 @@ webhookRouter.post('/stripe', raw({ type: 'application/json' }), async (req, res
     res.json({ received: true });
   } catch (dbError) {
     logger.error({ error: dbError, eventId: event.id, type: event.type }, 'Webhook DB sync error');
+    await prisma.webhookEvent.delete({ where: { id: event.id } }).catch((cleanupError: unknown) => {
+      logger.error({ error: cleanupError, eventId: event.id }, 'Failed to release webhook event for retry');
+    });
     res.status(500).send('Error interno de sincronización');
   }
 });

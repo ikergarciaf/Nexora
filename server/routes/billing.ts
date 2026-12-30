@@ -1,15 +1,20 @@
 import { Router } from 'express';
-import { requireAuth, getTenantId } from '../middlewares/auth.ts';
+import crypto from 'crypto';
+import { requireAuth, getTenantId, requireRole } from '../middlewares/auth.ts';
 import { getStripe, PRICING_PLANS, BillingInterval } from '../services/stripeService.ts';
 import prisma from '../db.ts';
 import logger from '../services/logger.ts';
 import { validate, checkoutSchema } from '../validation.ts';
+import { getAppUrl } from '../utils/appUrl.ts';
 
 export const billingRouter = Router();
 
 billingRouter.use(requireAuth);
 
-billingRouter.post('/checkout', validate(checkoutSchema), async (req, res) => {
+billingRouter.post('/checkout', requireRole(['OWNER', 'ADMIN']), validate(checkoutSchema), async (req, res) => {
+  if (process.env.BILLING_CHECKOUT_ENABLED !== 'true') {
+    return res.status(503).json({ error: 'La contratación automática está desactivada. Solicita una propuesta para confirmar el alcance y las condiciones del servicio.' });
+  }
   try {
     const { planKey, interval = 'month' } = req.body;
     let tenantId: string;
@@ -21,6 +26,8 @@ billingRouter.post('/checkout', validate(checkoutSchema), async (req, res) => {
     if (!stripeKey) {
       return res.status(503).json({ error: 'Pasarela de pago no disponible. Inténtalo más tarde.' });
     }
+    const appUrl = getAppUrl();
+    if (!appUrl) return res.status(503).json({ error: 'La dirección pública de Nexora no está configurada.' });
 
     const stripe = getStripe();
     const plan = PRICING_PLANS[planKey as keyof typeof PRICING_PLANS];
@@ -43,7 +50,7 @@ billingRouter.post('/checkout', validate(checkoutSchema), async (req, res) => {
           line1: tenant.address,
           country: 'ES',
         } : undefined,
-      });
+      }, { idempotencyKey: `customer_${tenantId}` });
       tenant = await prisma.tenant.update({
         where: { id: tenantId },
         data: { stripeCustomerId: customer.id },
@@ -56,9 +63,6 @@ billingRouter.post('/checkout', validate(checkoutSchema), async (req, res) => {
         phone: tenant.contactPhone || undefined,
       }).catch(() => {});
     }
-
-    const appUrl = process.env.APP_URL || 'http://localhost:3000';
-    const trialDays = !tenant.stripeSubscriptionId && (!tenant.trialEndsAt || new Date() < new Date(tenant.trialEndsAt)) ? 14 : 0;
 
     const paymentMethods = process.env.STRIPE_PAYMENT_METHODS
       ? process.env.STRIPE_PAYMENT_METHODS.split(',').map(s => s.trim()).filter(Boolean)
@@ -81,35 +85,19 @@ billingRouter.post('/checkout', validate(checkoutSchema), async (req, res) => {
       consent_collection: {
         terms_of_service: 'required',
       },
-      success_url: `${appUrl}/dashboard?purchase=success&plan=${planKey}&interval=${validInterval}`,
-      cancel_url: `${appUrl}/pricing?purchase=canceled`,
+      success_url: `${appUrl}/suscripcion?purchase=success`,
+      cancel_url: `${appUrl}/suscripcion?purchase=canceled`,
     };
 
-    if (trialDays > 0) {
-      sessionParams.subscription_data.trial_period_days = trialDays;
-    }
-
     if (tenant.stripeSubscriptionId) {
-      const existingSubscriptions = await stripe.subscriptions.list({
+      const portalSession = await stripe.billingPortal.sessions.create({
         customer: tenant.stripeCustomerId!,
-        status: 'active',
-        limit: 1,
+        return_url: `${appUrl}/dashboard`,
       });
-      if (existingSubscriptions.data.length > 0) {
-        const subscription = await stripe.subscriptions.retrieve(existingSubscriptions.data[0].id);
-        const currentPriceId = subscription.items?.data?.[0]?.price?.id;
-        if (currentPriceId !== priceId) {
-          const portalSession = await stripe.billingPortal.sessions.create({
-            customer: tenant.stripeCustomerId!,
-            return_url: `${appUrl}/dashboard`,
-          });
-          res.json({ url: portalSession.url, portal: true });
-          return;
-        }
-      }
+      return res.json({ url: portalSession.url, portal: true });
     }
 
-    const idempotencyKey = `checkout_${tenantId}_${planKey}_${validInterval}`;
+    const idempotencyKey = `checkout_${tenantId}_${crypto.randomUUID()}`;
     const session = await stripe.checkout.sessions.create(sessionParams, {
       idempotencyKey,
     });
@@ -121,7 +109,7 @@ billingRouter.post('/checkout', validate(checkoutSchema), async (req, res) => {
   }
 });
 
-billingRouter.post('/portal', async (req, res) => {
+billingRouter.post('/portal', requireRole(['OWNER', 'ADMIN']), async (req, res) => {
   try {
     let tenantId: string;
     try { tenantId = getTenantId(req); } catch {
@@ -137,7 +125,8 @@ billingRouter.post('/portal', async (req, res) => {
       return res.status(400).json({ error: 'No hay un cliente de Stripe activo.' });
     }
 
-    const appUrl = process.env.APP_URL || 'http://localhost:3000';
+    const appUrl = getAppUrl();
+    if (!appUrl) return res.status(503).json({ error: 'La dirección pública de Nexora no está configurada.' });
     const stripe = getStripe();
     const session = await stripe.billingPortal.sessions.create({
       customer: tenant.stripeCustomerId,
@@ -151,7 +140,7 @@ billingRouter.post('/portal', async (req, res) => {
   }
 });
 
-billingRouter.get('/subscription', async (req, res) => {
+billingRouter.get('/subscription', requireRole(['OWNER', 'ADMIN']), async (req, res) => {
   try {
     let tenantId: string;
     try { tenantId = getTenantId(req); } catch {
@@ -177,7 +166,7 @@ billingRouter.get('/subscription', async (req, res) => {
   }
 });
 
-billingRouter.get('/invoices', async (req, res) => {
+billingRouter.get('/invoices', requireRole(['OWNER', 'ADMIN']), async (req, res) => {
   try {
     const tenantId = getTenantId(req);
     const invoices = await prisma.invoice.findMany({
@@ -203,11 +192,22 @@ billingRouter.get('/invoices', async (req, res) => {
 });
 
 billingRouter.get('/plans', async (_req, res) => {
-  const plans = Object.entries(PRICING_PLANS).map(([key, plan]) => ({
-    key,
-    name: plan.name,
-    priceIds: plan.priceIds,
-    features: plan.features,
-  }));
-  res.json(plans);
+  const enabled = process.env.BILLING_CHECKOUT_ENABLED === 'true' && Boolean(process.env.STRIPE_SECRET_KEY);
+  try {
+    const plans = await Promise.all(Object.entries(PRICING_PLANS).map(async ([key, plan]) => {
+      const prices: Record<string, { amount: number; currency: string } | null> = {};
+      for (const interval of ['month', 'year'] as const) {
+        const id = plan.priceIds[interval];
+        const price = enabled && id ? await getStripe().prices.retrieve(id) : null;
+        prices[interval] = price?.active && price.recurring?.interval === interval &&
+          price.recurring.interval_count === 1 && price.unit_amount !== null
+          ? { amount: price.unit_amount, currency: price.currency } : null;
+      }
+      return { key, name: plan.name, features: plan.features, prices };
+    }));
+    res.json({ checkoutEnabled: enabled, plans });
+  } catch (error) {
+    logger.error({ error }, 'Unable to load subscription prices');
+    res.status(503).json({ error: 'No se pudieron consultar los precios de contratación.' });
+  }
 });

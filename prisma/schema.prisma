@@ -155,6 +155,10 @@ model Appointment {
   treatmentId     String?
   aiConflictScore Float?
   aiAlertReason   String?
+  reminderSentAt  DateTime?
+  reminderClaimedAt DateTime?
+  privacyNoticeAcceptedAt DateTime?
+  privacyNoticeVersion String?
   whatsappDraft   String?
   internalNotes   String?
   patient         Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
@@ -172,6 +176,7 @@ model Appointment {
   @@index([doctorId])
   @@index([roomId])
   @@index([tenantId, patientId, startTime])
+  @@index([reminderSentAt, startTime])
 }
 
 model Treatment {

@@ -22,10 +22,14 @@ const ClinicWebsite = lazy(() => import('./pages/ClinicWebsite'));
 const PublicBooking = lazy(() => import('./pages/PublicBooking'));
 const PatientPortal = lazy(() => import('./pages/PatientPortal'));
 const DemoRegisterPage = lazy(() => import('./pages/DemoRegisterPage'));
+const TrialPage = lazy(() => import('./pages/TrialPage'));
+const InteractiveDemo = lazy(() => import('./pages/InteractiveDemo'));
+const SubscriptionPage = lazy(() => import('./pages/SubscriptionPage'));
 const ContractPage = lazy(() => import('./pages/ContractPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
 const CookiesPage = lazy(() => import('./pages/CookiesPage'));
+const LegalNoticePage = lazy(() => import('./pages/LegalNoticePage'));
 
 function PageLoader() {
   return (
@@ -158,10 +162,14 @@ export default function App() {
             <Route path="/book/:slug" element={<PublicBooking />} />
             <Route path="/portal/:slug/:patientId" element={<PatientPortal />} />
             <Route path="/demo" element={<DemoRegisterPage />} />
+            <Route path="/prueba" element={<TrialPage />} />
+            <Route path="/explorar" element={<InteractiveDemo />} />
+            <Route path="/suscripcion" element={<SubscriptionPage />} />
             <Route path="/contratar/:specialty" element={<ContractPage />} />
             <Route path="/privacidad" element={<PrivacyPage />} />
             <Route path="/terminos" element={<TermsPage />} />
             <Route path="/cookies" element={<CookiesPage />} />
+            <Route path="/aviso-legal" element={<LegalNoticePage />} />
 
             <Route element={<GuestGuard />}>
               <Route path="/login" element={<LoginPage />} />

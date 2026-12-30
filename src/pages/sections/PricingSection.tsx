@@ -1,62 +1,10 @@
+import { COMMERCIAL_PLANS, COMMERCIAL_PLAN_KEYS } from '../../../shared/commercialPlans';
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
-const PLANS = [
-  {
-    name: 'Starter',
-    description: 'Para profesionales independientes que empiezan.',
-    monthly: 29,
-    yearly: 24,
-    features: [
-      'Gestión de pacientes ilimitada',
-      'Agenda inteligente con IA',
-      'Historial clínico digital',
-      'Recordatorios automáticos',
-      'Facturación básica',
-      '1 profesional',
-    ],
-    cta: 'Comprar',
-    highlighted: false,
-  },
-  {
-    name: 'Pro',
-    description: 'Para clínicas en crecimiento con varios profesionales.',
-    monthly: 59,
-    yearly: 49,
-    features: [
-      'Todo lo de Starter',
-      'Hasta 5 profesionales',
-      'IA generativa (resúmenes clínicos)',
-      'Asistente IA en WhatsApp',
-      'Firma digital de consentimientos',
-      'Facturación avanzada + Stripe',
-      'Campañas de email marketing',
-      'Gestión de inventario',
-      'Soporte prioritario',
-    ],
-    cta: 'Comprar',
-    highlighted: true,
-  },
-  {
-    name: 'Web Pro',
-    description: 'Software Pro + Web Médica Premium y SEO local.',
-    monthly: 89,
-    yearly: 75,
-    features: [
-      'Todo el plan Pro',
-      'Profesionales ilimitados',
-      'Web médica personalizada',
-      'Reserva online pública',
-      'SEO local premium',
-      'Portal del paciente',
-      'Panel de análisis e insights',
-      'Soporte dedicado 24/7',
-    ],
-    cta: 'Comprar',
-    highlighted: false,
-  },
-];
+const PLANS = COMMERCIAL_PLAN_KEYS.map(key => ({ key, ...COMMERCIAL_PLANS[key], highlighted: COMMERCIAL_PLANS[key].popular }));
 
 function BillingToggle({
   billing,
@@ -70,6 +18,8 @@ function BillingToggle({
       {(['monthly', 'yearly'] as const).map((b) => (
         <button
           key={b}
+          type="button"
+          aria-pressed={billing === b}
           onClick={() => onChange(b)}
           className={`relative h-8 px-4 rounded-md text-[13px] font-medium transition-colors ${
             billing === b ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
@@ -103,7 +53,7 @@ export default function PricingSection({ openModal }: PricingSectionProps) {
               Tarifas simples, sin sorpresas
             </h2>
             <p className="mt-4 text-slate-600 leading-relaxed">
-              Sin permanencia, cancelas cuando quieras. Paga en euros con factura a tu nombre.
+              Los planes comparten las funciones del panel. Pro y Premium añaden servicios acordados mediante propuesta. Precios de referencia.
             </p>
           </div>
 
@@ -164,19 +114,14 @@ export default function PricingSection({ openModal }: PricingSectionProps) {
                     </div>
                   )}
                 </div>
-                <div className="mt-6 flex flex-col gap-2">
-                  <button
-                    onClick={() => openModal('demo', { plan: plan.name === 'Web Pro' ? 'PREMIUM' : plan.name === 'Pro' ? 'PRO' : 'STARTER' })}
-                    className="w-full h-11 rounded-lg text-[14px] font-medium transition-colors bg-slate-900 text-white hover:bg-[#008477]"
+                <div className="mt-6">
+                  <Link
+                    to={`/suscripcion?plan=${plan.name.toUpperCase()}&interval=${billing === 'yearly' ? 'year' : 'month'}`}
+                    className="flex items-center justify-center w-full h-11 rounded-lg text-[14px] font-medium transition-colors bg-slate-900 text-white hover:bg-[#008477] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008477]"
                   >
-                    Comprar
-                  </button>
-                  <button
-                    onClick={() => openModal('demo')}
-                    className="w-full h-11 rounded-lg text-[13px] font-medium transition-colors ring-1 ring-slate-300 text-slate-500 hover:text-slate-700 hover:bg-slate-50"
-                  >
-                    Probar 14 días gratis
-                  </button>
+                    Revisar contratación
+                    <ArrowRight className="inline-block w-4 h-4 ml-2" />
+                  </Link>
                 </div>
                 <ul className="mt-7 space-y-3 border-t border-slate-100 pt-6">
                   {plan.features.map((f) => (
@@ -197,18 +142,17 @@ export default function PricingSection({ openModal }: PricingSectionProps) {
         <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
           <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 px-8 py-14 lg:px-14 lg:py-20 text-center">
             <h2 className="text-3xl lg:text-4xl font-semibold tracking-tight text-white">
-              Empieza hoy. Sin tarjeta.
+              Encuentra el plan adecuado para tu clínica.
             </h2>
             <p className="mt-3 text-slate-300 max-w-xl mx-auto">
-              Crea tu cuenta y prueba Nexora 14 días gratis. Si no encaja, te ayudamos a exportar
-              tus datos.
+              Cuéntanos cómo trabaja tu clínica y revisaremos contigo qué funciones encajan y qué configuración necesitas.
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
               <button
-                onClick={() => openModal('demo')}
+                onClick={() => openModal('demo', { type: 'quote' })}
                 className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-lg bg-white text-slate-900 text-[15px] font-medium hover:bg-slate-100 hover:scale-[1.02] transition-all"
               >
-                Empezar gratis <ArrowRight className="w-4 h-4" />
+                Solicitar demo <ArrowRight className="w-4 h-4" />
               </button>
               <button
                 onClick={() =>

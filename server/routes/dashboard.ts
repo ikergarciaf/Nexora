@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth, getTenantId } from '../middlewares/auth.ts';
 import prisma from '../db.ts';
 import logger from '../services/logger.ts';
+import { trialReportWindow } from '../utils/trialPeriod.ts';
 
 export const dashboardRouter = Router();
 
@@ -35,6 +36,25 @@ export function clearStatsCache(tenantId?: string): void {
     statsCache.clear();
   }
 }
+
+dashboardRouter.get('/trial-summary', async (req, res) => {
+  try {
+    const tenantId = getTenantId(req);
+    const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { trialEndsAt: true } });
+    const window = trialReportWindow(tenant?.trialEndsAt ?? null, new Date());
+    if (!window) return res.json({ available: false });
+    const { start, end } = window;
+    const [patientsCreated, appointmentsCreated, appointmentsCompleted] = await Promise.all([
+      prisma.patient.count({ where: { tenantId, createdAt: { gte: start, lt: end } } }),
+      prisma.appointment.count({ where: { tenantId, createdAt: { gte: start, lt: end } } }),
+      prisma.appointment.count({ where: { tenantId, status: 'COMPLETED', startTime: { gte: start, lt: end } } }),
+    ]);
+    return res.json({ available: true, start: start.toISOString(), end: end.toISOString(), patientsCreated, appointmentsCreated, appointmentsCompleted });
+  } catch (error) {
+    logger.error({ error }, 'Trial summary error');
+    return res.status(500).json({ error: 'No se pudo cargar el resumen de prueba.' });
+  }
+});
 
 dashboardRouter.get('/stats', async (req, res) => {
   try {
@@ -71,12 +91,17 @@ dashboardRouter.get('/stats', async (req, res) => {
     const sixMonthsAgo = new Date();
     sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
 
-    const [appointmentsThisWeek, activePatients, statusGroups, currPeriod, prevPeriod, todayAppointments] = await Promise.all([
+    const [appointmentsThisWeek, activePatients, patientsNeedingFollowUp, statusGroups, todayAppointments] = await Promise.all([
       prisma.appointment.count({ where: { tenantId, startTime: { gte: startOfWeek, lt: endOfWeek } } }),
       prisma.patient.count({ where: { tenantId, appointments: { some: { startTime: { gte: sixMonthsAgo } } } } }),
+      prisma.patient.count({
+        where: {
+          tenantId,
+          appointments: { some: { status: 'COMPLETED' } },
+          NOT: { appointments: { some: { status: 'COMPLETED', startTime: { gte: sixMonthsAgo } } } },
+        },
+      }),
       prisma.appointment.groupBy({ by: ['status'], where: { tenantId, startTime: { gte: periodStart } }, _count: { status: true } }),
-      prisma.invoice.aggregate({ _sum: { amount: true }, where: { tenantId, status: 'PAID', issuedDate: { gte: periodStart } } }),
-      prisma.invoice.aggregate({ _sum: { amount: true }, where: { tenantId, status: 'PAID', issuedDate: { gte: new Date(Date.now() - periodDays * 2 * 24 * 60 * 60 * 1000), lt: periodStart } } }),
       prisma.appointment.count({ where: { tenantId, startTime: { gte: startOfToday, lt: endOfToday } } }),
     ]);
 
@@ -90,15 +115,10 @@ dashboardRouter.get('/stats', async (req, res) => {
       }
     }
     const noShowRate = totalResolved > 0 ? (noShows / totalResolved) * 100 : 0;
-    const monthlyRevenue = (currPeriod._sum as Record<string, number>)?.amount || 0;
-    const prevRevenue = (prevPeriod._sum as Record<string, number>)?.amount || 0;
-    const revenueGrowth = prevRevenue > 0 ? ((monthlyRevenue - prevRevenue) / prevRevenue) * 100 : 0;
-
     const data = {
-      monthlyRevenue: Number(monthlyRevenue),
-      revenueGrowth: Number(revenueGrowth.toFixed(1)),
       appointmentsThisWeek,
       activePatients,
+      patientsNeedingFollowUp,
       noShowRate: Number(noShowRate.toFixed(1)),
       todayAppointments,
     };

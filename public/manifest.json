@@ -1,7 +1,7 @@
 {
   "name": "Nexora — Gestión de Clínicas",
   "short_name": "Nexora",
-  "description": "Software de gestión para clínicas con IA integrada",
+  "description": "Agenda y gestión administrativa para clínicas",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f6f9fc",

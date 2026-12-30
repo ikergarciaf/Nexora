@@ -64,7 +64,9 @@ describe('httpClient', () => {
 
   describe('api.post', () => {
     it('sends JSON body and returns', async () => {
-      mockFetch.mockResolvedValueOnce({ ok: true, status: 201, json: () => Promise.resolve({ id: '123' }) });
+      mockFetch
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ csrfToken: 'post-csrf-token' }) })
+        .mockResolvedValueOnce({ ok: true, status: 201, json: () => Promise.resolve({ id: '123' }) });
       const { api } = await import('../../services/httpClient');
       const result = await api.post('/api/data', { name: 'test' });
       expect(result).toEqual({ id: '123' });
@@ -72,9 +74,27 @@ describe('httpClient', () => {
     });
   });
 
+  describe('api.post logout CSRF', () => {
+    it('fetches and sends a CSRF token for logout', async () => {
+      mockFetch
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ csrfToken: 'csrf-test-token' }) })
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ success: true }) });
+      const { api } = await import('../../services/httpClient');
+      await api.post('/api/auth/logout');
+
+      expect(mockFetch).toHaveBeenNthCalledWith(1, '/api/auth/csrf', expect.objectContaining({ credentials: 'include' }));
+      expect(mockFetch).toHaveBeenNthCalledWith(2, '/api/auth/logout', expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({ 'x-csrf-token': 'csrf-test-token' }),
+      }));
+    });
+  });
+
   describe('api.put', () => {
     it('sends PUT with body', async () => {
-      mockFetch.mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ updated: true }) });
+      mockFetch
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ csrfToken: 'put-csrf-token' }) })
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ updated: true }) });
       const { api } = await import('../../services/httpClient');
       const result = await api.put('/api/data/1', { name: 'updated' });
       expect(result).toEqual({ updated: true });
@@ -84,10 +104,31 @@ describe('httpClient', () => {
 
   describe('api.delete', () => {
     it('sends DELETE request', async () => {
-      mockFetch.mockResolvedValueOnce({ ok: true, status: 204, json: () => { throw new Error('no body'); } });
+      mockFetch
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ csrfToken: 'delete-csrf-token' }) })
+        .mockResolvedValueOnce({ ok: true, status: 204, json: () => { throw new Error('no body'); } });
       const { api } = await import('../../services/httpClient');
       const result = await api.delete('/api/data/1');
       expect(result).toEqual({});
+    });
+  });
+
+  describe('token refresh CSRF', () => {
+    it('sends a CSRF token when refreshing an expired access token', async () => {
+      mockFetch
+        .mockResolvedValueOnce({ ok: false, status: 401, json: () => Promise.resolve({ error: 'Token expired', code: 'TOKEN_EXPIRED' }) })
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ csrfToken: 'refresh-csrf-token' }) })
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ accessToken: 'new-access-token' }) })
+        .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ data: 'refreshed' }) });
+      const { api } = await import('../../services/httpClient');
+
+      const result = await api.get('/api/protected');
+
+      expect(result).toEqual({ data: 'refreshed' });
+      expect(mockFetch).toHaveBeenNthCalledWith(3, '/api/auth/refresh', expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({ 'x-csrf-token': 'refresh-csrf-token' }),
+      }));
     });
   });
 

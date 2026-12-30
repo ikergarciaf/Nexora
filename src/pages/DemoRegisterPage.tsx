@@ -9,7 +9,7 @@ export default function DemoRegisterPage() {
   const specialty = searchParams.get('specialty');
   const plan = searchParams.get('plan');
   const interval = searchParams.get('interval');
-  if (type) initialData.type = type;
+  initialData.type = type || 'quote';
   if (specialty) initialData.specialty = specialty;
   if (plan) initialData.plan = plan;
   if (interval) initialData.interval = interval;

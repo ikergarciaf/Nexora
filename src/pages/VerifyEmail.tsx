@@ -74,13 +74,13 @@ export default function VerifyEmail() {
                 {errorMsg}
               </h3>
               <p className="text-sm text-slate-500 mb-6">
-                El enlace de verificación no es válido o ha expirado. Solicita un nuevo enlace para continuar.
+                El enlace de verificación no es válido o ha expirado. Vuelve al inicio de sesión o contacta con soporte para solicitar ayuda.
               </p>
               <Link
                 to="/login"
                 className="inline-flex items-center gap-2 px-6 py-2.5 border border-[#008477] text-[#008477] rounded-xl font-medium hover:bg-[#008477] hover:text-white transition-colors"
               >
-                Reenviar verificación
+                Volver al inicio de sesión
               </Link>
             </div>
           )}

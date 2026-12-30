@@ -44,35 +44,32 @@ async function runTests(): Promise<void> {
     process.exit(1);
   }
 
-  // 2. Register
+  // 2. Login with a dedicated test account (never create users during QA).
   console.log('\n[Auth]');
-  const userEmail = `qa_${Date.now()}@clinic.com`;
-  const userPayload = {
-    email: userEmail,
-    password: process.env.QA_PASSWORD || 'TestPassword123!',
-    name: 'Dr. QA Tester',
-    clinicName: 'QA Dental Care',
-  };
+  const userEmail = process.env.QA_EMAIL;
+  const qaPassword = process.env.QA_PASSWORD;
+  activeTenantId = process.env.QA_TENANT_ID || '';
+
+  if (!userEmail || !qaPassword || !activeTenantId) {
+    console.error('Set QA_EMAIL, QA_PASSWORD and QA_TENANT_ID for a dedicated test account.');
+    process.exit(1);
+  }
 
   try {
-    const res = await fetch(`${baseUrl}/api/auth/demo-register`, {
+    const res = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(userPayload),
+      body: JSON.stringify({ email: userEmail, password: qaPassword }),
     });
     const data = await res.json();
 
-    assert('Demo registration returns 201', res.status === 201, `got ${res.status}`);
+    assert('Login returns 200', res.status === 200, `got ${res.status}`);
     assert('Has accessToken', typeof data.accessToken === 'string' && data.accessToken.length > 0);
-    assert('Has user object', typeof data.user === 'object' && data.user !== null);
-    assert('User has id', typeof data.user?.id === 'string');
     assert('User email matches', data.user?.email === userEmail, userEmail);
 
     jwtToken = data.accessToken;
-
-    if (data.tenant?.id) activeTenantId = data.tenant.id;
   } catch (e) {
-    assert('Registration request', false, (e as Error).message);
+    assert('Login request', false, (e as Error).message);
     printSummary();
     process.exit(1);
   }
@@ -176,10 +173,9 @@ async function runTests(): Promise<void> {
     });
     const data = await res.json();
     assert('Stats returns 200', res.status === 200, `got ${res.status}`);
-    assert('Has monthlyRevenue', typeof data.monthlyRevenue === 'number');
-    assert('Has revenueGrowth', typeof data.revenueGrowth === 'number');
     assert('Has appointmentsThisWeek', typeof data.appointmentsThisWeek === 'number');
     assert('Has activePatients', typeof data.activePatients === 'number');
+    assert('Has patientsNeedingFollowUp', typeof data.patientsNeedingFollowUp === 'number');
     assert('Has todayAppointments', typeof data.todayAppointments === 'number');
   } catch (e) {
     assert('Stats request', false, (e as Error).message);
@@ -221,12 +217,12 @@ async function runTests(): Promise<void> {
     assert('List treatments request', false, (e as Error).message);
   }
 
-  // 13. Create Treatment (price in cents -> returned as euros)
+  // 13. Create Treatment (price is sent in euros and stored in cents)
   try {
     const res = await fetch(`${baseUrl}/api/treatments`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...authHeaders(jwtToken, activeTenantId) },
-      body: JSON.stringify({ name: 'Limpieza Dental', price: 5000 }),
+      body: JSON.stringify({ name: 'QA Service', price: 50 }),
     });
     const data = await res.json();
     assert('Create treatment returns 201', res.status === 201, `got ${res.status}`);
@@ -258,19 +254,6 @@ async function runTests(): Promise<void> {
     assert('Returns array', Array.isArray(data));
   } catch (e) {
     assert('List shifts request', false, (e as Error).message);
-  }
-
-  // 16. Invoices
-  console.log('\n[Invoices]');
-  try {
-    const res = await fetch(`${baseUrl}/api/invoices`, {
-      headers: authHeaders(jwtToken, activeTenantId),
-    });
-    const data = await res.json();
-    assert('List invoices returns 200', res.status === 200, `got ${res.status}`);
-    assert('Returns array', Array.isArray(data));
-  } catch (e) {
-    assert('List invoices request', false, (e as Error).message);
   }
 
   // 17. Validation - register with invalid data

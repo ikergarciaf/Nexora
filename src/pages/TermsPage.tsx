@@ -1,31 +1,15 @@
-import { FrontendNavbar } from '../components/FrontendNavbar';
+import LegalDocument from '../components/LegalDocument';
 
 export default function TermsPage() {
-  return (
-    <div className="min-h-screen bg-white">
-      <FrontendNavbar />
-      <div className="max-w-3xl mx-auto px-6 pt-32 pb-20">
-        <h1 className="text-3xl font-bold text-slate-900 mb-8">Términos y Condiciones</h1>
-        <div className="prose prose-slate max-w-none space-y-6 text-[15px] text-slate-600 leading-relaxed">
-          <p><strong>Última actualización:</strong> 1 de mayo de 2026</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">1. Aceptación</h2>
-          <p>Al utilizar la plataforma Nexora, aceptas los presentes términos y condiciones. Si no estás de acuerdo, no debes usar el servicio.</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">2. Descripción del Servicio</h2>
-          <p>Nexora proporciona un software de gestión clínica en la nube que incluye agenda, historial clínico, facturación, comunicación con pacientes y funcionalidades de inteligencia artificial.</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">3. Cuentas y Responsabilidad</h2>
-          <p>Eres responsable de mantener la confidencialidad de tus credenciales de acceso. La información clínica de tus pacientes es tu responsabilidad como profesional sanitario.</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">4. Uso de IA</h2>
-          <p>Las funciones de inteligencia artificial (resúmenes clínicos, borradores de WhatsApp) son herramientas de asistencia. El profesional sanitario debe revisar y validar cualquier output generado por IA antes de su uso clínico.</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">5. Facturación</h2>
-          <p>Los precios se indican en la página de precios. Los pagos se procesan a través de Stripe. Las suscripciones se renuevan automáticamente salvo cancelación.</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">6. Cancelación</h2>
-          <p>Puedes cancelar tu suscripción en cualquier momento. Tras la cancelación, conservarás acceso hasta el final del período facturado.</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">7. Limitación de Responsabilidad</h2>
-          <p>Nexora se proporciona "tal cual". No nos hacemos responsables de daños indirectos derivados del uso del servicio, incluyendo pérdida de datos o interrupción del servicio.</p>
-          <h2 className="text-xl font-semibold text-slate-900 mt-8">8. Legislación</h2>
-          <p>Estos términos se rigen por la legislación española. Para cualquier controversia, las partes se someten a los juzgados de Madrid.</p>
-        </div>
-      </div>
-    </div>
-  );
+  return <LegalDocument title="Condiciones del servicio"
+    introduction="Propuesta de condiciones para contratación profesional en España. Su contenido requiere aprobación del titular y revisión antes de aceptar clientes."
+    sections={[
+      { title: '1. Prestador y cliente', text: 'El servicio lo presta [nombre legal, NIF y domicilio], con contacto en [correo]. Contrata la clínica identificada en la oferta, mediante una persona con capacidad para representarla.' },
+      { title: '2. Servicio contratado', text: 'Nexora facilita la gestión administrativa de citas, contactos, equipo y servicios. La oferta identificará el plan, las funciones disponibles y los servicios adicionales acordados. El acompañamiento y el diseño web requieren definir su alcance y entrega.' },
+      { title: '3. Prueba gratuita', text: 'Cuando esté disponible, la prueba dura 14 días desde el alta y no requiere tarjeta. Al finalizar no se produce un cargo automático por la prueba. Para continuar, la clínica debe elegir un plan y confirmar la contratación.' },
+      { title: '4. Precio y renovación', text: 'Antes de confirmar la compra se mostrarán el importe, la periodicidad y los impuestos aplicables. La suscripción de pago se inicia al confirmar la contratación y se renueva según el periodo elegido. [Confirmar precios, impuestos y reglas definitivas de renovación].' },
+      { title: '5. Cancelación y datos', text: 'La clínica podrá gestionar su suscripción mediante el portal habilitado. [Definir fecha efectiva de cancelación, reembolsos, acceso posterior, exportación y plazos de devolución o supresión de datos].' },
+      { title: '6. Uso y responsabilidades', text: 'La clínica debe utilizar el servicio conforme a la normativa aplicable y facilitar información veraz. El MVP no está destinado a historias clínicas, diagnósticos ni recomendaciones médicas. El tratamiento por cuenta de la clínica se regulará mediante el acuerdo de encargo.' },
+      { title: '7. Soporte y reclamaciones', text: 'El soporte se prestará conforme a [horario, canal y alcance acordados]. Para consultas o reclamaciones escribe a [correo]. [Definir legislación y mecanismo de resolución de controversias tras revisión profesional].' },
+    ]} />;
 }

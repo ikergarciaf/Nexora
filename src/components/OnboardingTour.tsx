@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { X, ChevronRight, ChevronLeft, CheckCircle2 } from 'lucide-react';
 
 const STEPS = [
-  { title: 'Bienvenido a Nexora', description: 'Te guiaremos por los pasos básicos para configurar tu clínica en menos de 5 minutos.' },
-  { title: 'Configura tu clínica', description: 'Ve a Configuración para añadir tu nombre, logo, horarios y especialidad.' },
-  { title: 'Añade tu equipo', description: 'Invita a tus colegas desde la sección Personal y Turnos.' },
-  { title: 'Crea servicios', description: 'Define tus tratamientos con precio y duración en la sección Servicios.' },
+  { title: 'Bienvenido a Nexora', description: 'Conoce los pasos básicos para preparar la recepción. El panel Hoy muestra tu progreso.' },
+  { title: 'Configura tu clínica', description: 'Ve a Configuración para revisar el nombre, contacto, zona horaria y especialidad.' },
+  { title: 'Revisa tu equipo', description: 'Consulta los miembros, turnos y salas desde la sección Equipo.' },
+  { title: 'Crea servicios', description: 'Define el nombre, precio y duración en la sección Servicios.' },
   { title: 'Agenda tu primera cita', description: 'Usa la Agenda para empezar a gestionar tus citas.' },
 ];
 

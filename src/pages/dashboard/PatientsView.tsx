@@ -22,16 +22,29 @@ interface PaginatedResponse {
   limit: number;
 }
 
-export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewProps) {
+function patientTags(value?: string): string[] {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed.filter((tag): tag is string => typeof tag === 'string' && tag !== 'new');
+  } catch {
+    return [value];
+  }
+  return [];
+}
+
+export default function PatientsView({ isDarkMode, startCreating = false }: DashboardViewProps & { startCreating?: boolean }) {
   const [patients, setPatients] = useState<PatientRow[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
   const [search, setSearch] = useState('');
+  const [submittedSearch, setSubmittedSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const requestSequence = useRef(0);
 
-  const [isAddPatientModalOpen, setIsAddPatientModalOpen] = useState(false);
+  const [isAddPatientModalOpen, setIsAddPatientModalOpen] = useState(startCreating);
   const [newPatientForm, setNewPatientForm] = useState({ fullName: '', email: '', phone: '' });
   const [isSubmittingPatient, setIsSubmittingPatient] = useState(false);
   const [isEditPatientModalOpen, setIsEditPatientModalOpen] = useState(false);
@@ -39,38 +52,64 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
 
+  useEffect(() => {
+    if (!isAddPatientModalOpen && !isEditPatientModalOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || isSubmittingPatient) return;
+      setIsAddPatientModalOpen(false);
+      setIsEditPatientModalOpen(false);
+      setEditingPatient(null);
+      setErrorMessage('');
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [isAddPatientModalOpen, isEditPatientModalOpen, isSubmittingPatient]);
+
   const totalPages = Math.ceil(total / limit);
 
   const fetchPatients = useCallback(async (p: number, s: string) => {
+    const requestId = ++requestSequence.current;
     setLoading(true);
+    setErrorMessage('');
     try {
       const params = new URLSearchParams({ page: String(p), limit: String(limit) });
       if (s) params.set('search', s);
       const json = await api.get<PaginatedResponse>(`/api/patients?${params}`);
-      if (json) {
+      if (json && requestId === requestSequence.current) {
         setPatients(json.data);
         setTotal(json.total);
         setPage(json.page);
       }
     } catch (err) {
-      setErrorMessage('Error al cargar pacientes');
-      console.error('Error fetching patients:', err);
+      if (requestId === requestSequence.current) {
+        setErrorMessage(err instanceof Error ? err.message : 'Error al cargar pacientes');
+      }
     } finally {
-      setLoading(false);
+      if (requestId === requestSequence.current) setLoading(false);
     }
   }, [limit]);
 
   useEffect(() => {
-    fetchPatients(page, search);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page]);
+    fetchPatients(page, submittedSearch);
+  }, [page, submittedSearch, fetchPatients]);
+
+  useEffect(() => () => {
+    clearTimeout(searchTimeout.current);
+    requestSequence.current++;
+  }, []);
 
   const handleSearch = (val: string) => {
     setSearch(val);
+    requestSequence.current++;
+    setLoading(true);
     clearTimeout(searchTimeout.current);
     searchTimeout.current = setTimeout(() => {
+      if (page === 1 && submittedSearch === val.trim()) {
+        void fetchPatients(1, val.trim());
+        return;
+      }
       setPage(1);
-      fetchPatients(1, val);
+      setSubmittedSearch(val.trim());
     }, 300);
   };
 
@@ -78,64 +117,87 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
     e.preventDefault();
     if (!newPatientForm.fullName) return;
     setIsSubmittingPatient(true);
-    await createPatientApi(newPatientForm);
-    await fetchPatients(page, search);
-    setNewPatientForm({ fullName: '', email: '', phone: '' });
-    setIsAddPatientModalOpen(false);
-    setIsSubmittingPatient(false);
+    setErrorMessage('');
+    try {
+      await createPatientApi(newPatientForm);
+      clearTimeout(searchTimeout.current);
+      if (page === 1 && submittedSearch === '') {
+        await fetchPatients(1, '');
+      } else {
+        setPage(1);
+        setSubmittedSearch('');
+      }
+      setSearch('');
+      setNewPatientForm({ fullName: '', email: '', phone: '' });
+      setIsAddPatientModalOpen(false);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'No se pudo crear el paciente. Inténtalo de nuevo.');
+    } finally {
+      setIsSubmittingPatient(false);
+    }
   };
 
   const handleEditPatientSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingPatient || !editingPatient.fullName) return;
     setIsSubmittingPatient(true);
-    await updatePatientApi(editingPatient.id, {
-      fullName: editingPatient.fullName,
-      email: editingPatient.email,
-      phone: editingPatient.phone
-    });
-    await fetchPatients(page, search);
-    setIsEditPatientModalOpen(false);
-    setIsSubmittingPatient(false);
-    setEditingPatient(null);
-  };
-
-  const handleDeletePatient = async (id: string) => {
-    if (window.confirm('¿Seguro que quieres eliminar este cliente? Esta acción no se puede deshacer.')) {
-      await deletePatientApi(id);
-      await fetchPatients(page, search);
+    setErrorMessage('');
+    try {
+      await updatePatientApi(editingPatient.id, {
+        fullName: editingPatient.fullName,
+        email: editingPatient.email,
+        phone: editingPatient.phone
+      });
+      await fetchPatients(page, submittedSearch);
+      setIsEditPatientModalOpen(false);
+      setEditingPatient(null);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'No se pudo actualizar el paciente. Inténtalo de nuevo.');
+    } finally {
+      setIsSubmittingPatient(false);
     }
   };
 
-  const handlePatientClick = (patientId: string) => {
-    localStorage.setItem('selected_patient_id', patientId);
-    onNavigate('historial_clinico');
+  const handleDeletePatient = async (id: string) => {
+    if (!window.confirm('¿Seguro que quieres eliminar este paciente? Esta acción no se puede deshacer.')) return;
+    setErrorMessage('');
+    try {
+      await deletePatientApi(id);
+      await fetchPatients(page, submittedSearch);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'No se pudo eliminar el paciente. Inténtalo de nuevo.');
+    }
   };
+
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12  pb-24 mt-8">
-      {errorMessage && (
+      {errorMessage && !isAddPatientModalOpen && !isEditPatientModalOpen && (
         <div className={`mb-4 px-4 py-2 rounded-lg text-sm font-medium ${isDarkMode ? 'bg-red-900/30 text-red-400 border border-red-800' : 'bg-red-50 text-red-700 border border-red-200'}`}>
           {errorMessage}
           <button onClick={() => setErrorMessage('')} className="ml-2 font-bold">&times;</button>
         </div>
       )}
-      <div className="flex items-center justify-between mb-8">
-        <h1 className={`text-[24px] font-bold tracking-tight ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Clientes / Pacientes</h1>
+      <div className="nx-workspace-heading mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className={`text-2xl font-semibold tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Pacientes</h1>
+          <p className={`mt-1 text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>Consulta y gestiona los datos administrativos de contacto.</p>
+        </div>
         <button 
-          onClick={() => setIsAddPatientModalOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#5469d4] text-white rounded-[4px] font-semibold text-[13px] hover:opacity-90 transition-opacity shadow-sm"
+          onClick={() => { setErrorMessage(''); setIsAddPatientModalOpen(true); }}
+          className="flex min-h-11 items-center gap-1.5 px-4 py-2 bg-[#008477] text-white rounded-xl font-semibold text-sm hover:bg-[#006f65] transition-colors shadow-sm"
         >
-          <Plus className="w-4 h-4" /> Añadir
+          <Plus className="w-4 h-4" /> Añadir paciente
         </button>
       </div>
 
-      <div className={`border rounded-[8px] overflow-hidden shadow-sm transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
+      <div className={`border rounded-2xl overflow-hidden shadow-sm transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
         <div className={`flex items-center gap-3 px-4 py-3 border-b relative text-[13px] font-medium transition-colors focus-within:border-[#5469d4] focus-within:ring-1 focus-within:ring-[#5469d4] ${isDarkMode ? 'bg-[#0f172a] border-[#334155]' : 'bg-[#f6f9fc] border-[#e3e8ee]'}`}>
           <Search className="w-4 h-4 text-[#8792a2]" />
           <input
             type="text"
-            placeholder="Filtrar clientes por nombre, email o teléfono..."
+            aria-label="Buscar pacientes por nombre, correo o teléfono"
+            placeholder="Filtrar pacientes por nombre, email o teléfono..."
             value={search}
             onChange={(e) => handleSearch(e.target.value)}
             className={`bg-transparent border-none outline-none w-full placeholder:text-[#8792a2] ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}
@@ -144,7 +206,22 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
         </div>
 
         <div className="overflow-x-auto min-h-[400px]">
-          <table className="w-full text-left border-collapse">
+          {!loading && patients.length > 0 && <div className="divide-y divide-slate-200 dark:divide-slate-700 sm:hidden">
+            {patients.map(patient => <article key={patient.id} className="space-y-2 p-4">
+              <h2 className="font-semibold text-slate-900 dark:text-white">{patient.fullName}</h2>
+              {patient.email && <a className="block break-all text-sm text-teal-700 dark:text-teal-300" href={`mailto:${patient.email}`}>{patient.email}</a>}
+              {patient.phone && <a className="block text-sm text-teal-700 dark:text-teal-300" href={`tel:${patient.phone}`}>{patient.phone}</a>}
+              {!patient.email && !patient.phone && <p className="text-sm text-slate-500">Sin contacto</p>}
+              <div className="flex flex-wrap gap-2">
+                {patientTags(patient.tags).map((tag, index) => <span key={index} className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-700 dark:bg-slate-700 dark:text-slate-200">{tag}</span>)}
+              </div>
+              <div className="flex gap-4 pt-1 text-sm font-semibold">
+                <button onClick={() => { setErrorMessage(''); setEditingPatient(patient); setIsEditPatientModalOpen(true); }} className="text-teal-700 dark:text-teal-300">Editar</button>
+                <button onClick={() => void handleDeletePatient(patient.id)} className="text-red-700 dark:text-red-300">Eliminar</button>
+              </div>
+            </article>)}
+          </div>}
+          <table className={`w-full text-left border-collapse ${!loading && patients.length > 0 ? 'hidden sm:table' : ''}`}>
             <thead>
               <tr className={`border-b transition-colors ${isDarkMode ? 'border-[#334155] bg-[#0f172a]' : 'border-[#e3e8ee] bg-white'}`}>
                 <th className={`px-4 py-3 text-[12px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-gray-400' : 'text-[#1a1f36]'}`}>Nombre Completo</th>
@@ -165,13 +242,13 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
                   <td colSpan={4} className="px-4 py-16 text-center">
                     <div className="flex flex-col items-center justify-center">
                       <Users className="w-8 h-8 text-[#8792a2] mb-3" />
-                      <h3 className={`text-[14px] font-medium mb-1 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>No hay clientes todavía</h3>
-                      <p className={`text-[13px] mb-4 ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Empieza añadiendo tu primer paciente.</p>
+                      <h3 className={`text-[14px] font-medium mb-1 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{submittedSearch ? 'No hay resultados' : 'No hay pacientes todavía'}</h3>
+                      <p className={`text-[13px] mb-4 ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>{submittedSearch ? 'Prueba con otro nombre, correo o teléfono.' : 'Empieza añadiendo tu primer paciente.'}</p>
                       <button 
-                        onClick={() => setIsAddPatientModalOpen(true)}
+                        onClick={() => submittedSearch ? handleSearch('') : setIsAddPatientModalOpen(true)}
                         className="text-[#5469d4] font-semibold text-[13px] hover:underline dark:text-[#a5b4fc]"
                       >
-                        Añadir cliente
+                        {submittedSearch ? 'Limpiar búsqueda' : 'Añadir paciente'}
                       </button>
                     </div>
                   </td>
@@ -180,8 +257,7 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
                 patients.map((patient) => (
                   <tr 
                     key={patient.id} 
-                    onClick={() => handlePatientClick(patient.id)}
-                    className={`transition-colors cursor-pointer group ${isDarkMode ? 'hover:bg-[#334155]' : 'hover:bg-[#f6f9fc]'}`}
+                    className={`transition-colors group ${isDarkMode ? 'hover:bg-[#334155]' : 'hover:bg-[#f6f9fc]'}`}
                   >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
@@ -203,15 +279,13 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      {patient.tags && patient.tags !== '[]' && patient.tags !== '["new"]' ? (
-                        <span className={`inline-flex items-center px-1.5 py-0.5 rounded-[4px] text-[11px] font-bold transition-colors ${isDarkMode ? 'bg-blue-900/30 text-blue-400' : 'bg-[#e3e8ee] text-[#4f566b]'}`}>
-                          {patient.tags}
-                        </span>
-                      ) : <span className="text-[12px] text-[#8792a2]"></span>}
+                      <div className="flex flex-wrap gap-1">
+                        {patientTags(patient.tags).map((tag, index) => <span key={index} className={`inline-flex items-center px-1.5 py-0.5 rounded-[4px] text-[11px] font-bold ${isDarkMode ? 'bg-blue-900/30 text-blue-400' : 'bg-[#e3e8ee] text-[#4f566b]'}`}>{tag}</span>)}
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-right relative">
                       <div className="relative action-menu-container flex justify-end">
-                        <button onClick={(e) => { e.stopPropagation(); setActiveDropdown(activeDropdown === `patient-${patient.id}` ? null : `patient-${patient.id}`); }} className={`p-1.5 rounded-[4px] opacity-0 group-hover:opacity-100 transition-all ${isDarkMode ? 'text-[#8792a2] hover:text-white hover:bg-[#334155]' : 'text-[#8792a2] hover:text-[#1a1f36] hover:bg-[#e3e8ee]'}`}>
+                        <button aria-label={`Acciones para ${patient.fullName}`} aria-expanded={activeDropdown === `patient-${patient.id}`} onClick={(e) => { e.stopPropagation(); setActiveDropdown(activeDropdown === `patient-${patient.id}` ? null : `patient-${patient.id}`); }} className={`p-1.5 rounded-[4px] transition-all ${isDarkMode ? 'text-[#8792a2] hover:text-white hover:bg-[#334155]' : 'text-[#8792a2] hover:text-[#1a1f36] hover:bg-[#e3e8ee]'}`}>
                           <MoreHorizontal className="w-4 h-4" />
                         </button>
                         {activeDropdown === `patient-${patient.id}` && (
@@ -237,6 +311,7 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
           <span>Mostrando {total} resultados (pág. {page} de {totalPages || 1})</span>
           <div className="flex items-center gap-2">
             <button
+              aria-label="Página anterior"
               onClick={() => setPage(p => Math.max(1, p - 1))}
               disabled={page <= 1 || loading}
               className={`p-1.5 rounded transition-colors disabled:opacity-30 ${isDarkMode ? 'hover:bg-[#334155]' : 'hover:bg-[#e3e8ee]'}`}
@@ -245,6 +320,7 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
             </button>
             <span className="font-medium text-[13px]">{page}</span>
             <button
+              aria-label="Página siguiente"
               onClick={() => setPage(p => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages || loading}
               className={`p-1.5 rounded transition-colors disabled:opacity-30 ${isDarkMode ? 'hover:bg-[#334155]' : 'hover:bg-[#e3e8ee]'}`}
@@ -258,18 +334,21 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
       {/* Edit Patient Modal */}
       {isEditPatientModalOpen && editingPatient && (
         <div className="fixed inset-0 bg-[#1a1f36]/40 z-[200] flex items-center justify-center p-4">
-          <div className="bg-white rounded-[8px] shadow-lg w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+          <div role="dialog" aria-modal="true" aria-labelledby="edit-patient-title" className="bg-white rounded-xl shadow-lg w-full max-w-md overflow-hidden">
             <div className="px-6 py-4 border-b border-[#e3e8ee] flex items-center justify-between">
-              <h3 className="text-[16px] font-bold text-[#1a1f36]">Editar cliente</h3>
-              <button onClick={() => { setIsEditPatientModalOpen(false); setEditingPatient(null); }} className="text-[#8792a2] hover:text-[#1a1f36]">
+              <h3 id="edit-patient-title" className="text-[16px] font-bold text-[#1a1f36]">Editar paciente</h3>
+              <button type="button" aria-label="Cerrar formulario" onClick={() => { setIsEditPatientModalOpen(false); setEditingPatient(null); setErrorMessage(''); }} className="text-[#8792a2] hover:text-[#1a1f36]">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <form onSubmit={handleEditPatientSubmit} className="p-6">
+              {errorMessage && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{errorMessage}</p>}
               <div className="space-y-4">
                 <div>
-                  <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Nombre completo *</label>
+                  <label htmlFor="edit-patient-name" className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Nombre completo *</label>
                   <input 
+                    id="edit-patient-name"
+                    autoFocus
                     type="text" 
                     required
                     value={editingPatient.fullName}
@@ -278,8 +357,9 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
                   />
                 </div>
                 <div>
-                  <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Correo electrónico</label>
+                  <label htmlFor="edit-patient-email" className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Correo electrónico</label>
                   <input 
+                    id="edit-patient-email"
                     type="email" 
                     value={editingPatient.email}
                     onChange={(e) => setEditingPatient({...editingPatient, email: e.target.value})}
@@ -287,8 +367,9 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
                   />
                 </div>
                 <div>
-                  <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Teléfono</label>
+                  <label htmlFor="edit-patient-phone" className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Teléfono</label>
                   <input 
+                    id="edit-patient-phone"
                     type="tel" 
                     value={editingPatient.phone || ''}
                     onChange={(e) => setEditingPatient({...editingPatient, phone: e.target.value})}
@@ -299,7 +380,7 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
               <div className="mt-8 flex items-center justify-end gap-3">
                 <button 
                   type="button" 
-                  onClick={() => { setIsEditPatientModalOpen(false); setEditingPatient(null); }}
+                  onClick={() => { setIsEditPatientModalOpen(false); setEditingPatient(null); setErrorMessage(''); }}
                   className="px-4 py-2 text-[13px] font-medium text-[#4f566b] hover:text-[#1a1f36] transition-colors"
                 >
                   Cancelar
@@ -320,18 +401,21 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
       {/* Add Patient Modal */}
       {isAddPatientModalOpen && (
         <div className="fixed inset-0 bg-[#1a1f36]/40 z-[200] flex items-center justify-center p-4">
-          <div className="bg-white rounded-[8px] shadow-lg w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+          <div role="dialog" aria-modal="true" aria-labelledby="add-patient-title" className="bg-white rounded-xl shadow-lg w-full max-w-md overflow-hidden">
             <div className="px-6 py-4 border-b border-[#e3e8ee] flex items-center justify-between">
-              <h3 className="text-[16px] font-bold text-[#1a1f36]">Añadir cliente / paciente</h3>
-              <button onClick={() => setIsAddPatientModalOpen(false)} className="text-[#8792a2] hover:text-[#1a1f36]">
+              <h3 id="add-patient-title" className="text-[16px] font-bold text-[#1a1f36]">Añadir paciente</h3>
+              <button type="button" aria-label="Cerrar formulario" onClick={() => { setIsAddPatientModalOpen(false); setErrorMessage(''); }} className="text-[#8792a2] hover:text-[#1a1f36]">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <form onSubmit={handleAddPatientSubmit} className="p-6">
+              {errorMessage && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{errorMessage}</p>}
               <div className="space-y-4">
                 <div>
-                  <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Nombre completo *</label>
+                  <label htmlFor="new-patient-name" className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Nombre completo *</label>
                   <input 
+                    id="new-patient-name"
+                    autoFocus
                     type="text" 
                     required
                     value={newPatientForm.fullName}
@@ -341,8 +425,9 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
                   />
                 </div>
                 <div>
-                  <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Correo electrónico</label>
+                  <label htmlFor="new-patient-email" className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Correo electrónico</label>
                   <input 
+                    id="new-patient-email"
                     type="email" 
                     value={newPatientForm.email}
                     onChange={(e) => setNewPatientForm({...newPatientForm, email: e.target.value})}
@@ -351,8 +436,9 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
                   />
                 </div>
                 <div>
-                  <label className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Teléfono</label>
+                  <label htmlFor="new-patient-phone" className="block text-[13px] font-medium text-[#1a1f36] mb-1.5">Teléfono</label>
                   <input 
+                    id="new-patient-phone"
                     type="tel" 
                     value={newPatientForm.phone}
                     onChange={(e) => setNewPatientForm({...newPatientForm, phone: e.target.value})}
@@ -364,7 +450,7 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
               <div className="mt-8 flex items-center justify-end gap-3">
                 <button 
                   type="button" 
-                  onClick={() => setIsAddPatientModalOpen(false)}
+                  onClick={() => { setIsAddPatientModalOpen(false); setErrorMessage(''); }}
                   className="px-4 py-2 text-[13px] font-medium text-[#4f566b] hover:text-[#1a1f36] transition-colors"
                 >
                   Cancelar
@@ -374,7 +460,7 @@ export default function PatientsView({ isDarkMode, onNavigate }: DashboardViewPr
                   disabled={isSubmittingPatient}
                   className="px-4 py-2 bg-[#5469d4] text-white rounded-[4px] font-semibold text-[13px] hover:opacity-90 transition-opacity shadow-sm disabled:opacity-50"
                 >
-                  {isSubmittingPatient ? 'Guardando...' : 'Guardar cliente'}
+                  {isSubmittingPatient ? 'Guardando...' : 'Guardar paciente'}
                 </button>
               </div>
             </form>

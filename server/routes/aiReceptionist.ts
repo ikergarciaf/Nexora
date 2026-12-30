@@ -16,8 +16,14 @@ const receptionistLimiter = rateLimit({
 
 aiReceptionistRouter.post('/interpret', requireAuth, receptionistLimiter, async (req, res) => {
   try {
-    const { message, tenantId } = req.body;
-    if (!message || !tenantId) return res.status(400).json({ error: 'Faltan datos' });
+    const { message: rawMessage, tenantId } = req.body;
+    if (typeof rawMessage !== 'string' || typeof tenantId !== 'string' || !tenantId) {
+      return res.status(400).json({ error: 'Faltan datos válidos' });
+    }
+    const message = rawMessage.trim();
+    if (!message || message.length > 2000) {
+      return res.status(400).json({ error: 'El mensaje debe tener entre 1 y 2000 caracteres' });
+    }
 
     const membership = await prisma.tenantUser.findUnique({
       where: { userId_tenantId: { userId: req.user!.id, tenantId } },
@@ -37,7 +43,7 @@ aiReceptionistRouter.post('/interpret', requireAuth, receptionistLimiter, async 
 
       if (now >= dayEnd) {
         return res.json({
-          response: `Hoy ya hemos cerrado en ${tenant.name}. Nuestro horario es de 9:00 a 20:00. ¿Quieres que busque disponibilidad para mañana?`,
+          response: `Hoy ya hemos cerrado en ${tenant.name}. Esta demostración utiliza un horario orientativo de 9:00 a 20:00, no el horario real de la clínica. ¿Quieres que continúe con la simulación?`,
           action: 'ask_date',
           slots: [],
         });
@@ -46,7 +52,7 @@ aiReceptionistRouter.post('/interpret', requireAuth, receptionistLimiter, async 
       if (dayStart < now) dayStart.setTime(now.getTime() + 3600000);
       if (dayStart >= dayEnd) {
         return res.json({
-          response: `Lo siento, no hay horarios disponibles hoy en ${tenant.name}. Estamos abiertos de 9:00 a 20:00. ¿Quieres que busque para otro día?`,
+          response: `Lo siento, no hay horarios disponibles hoy en ${tenant.name}. El horario real debe confirmarse con la clínica. ¿Quieres que continúe con la simulación para otro día?`,
           action: 'ask_date',
           slots: [],
         });
@@ -67,18 +73,18 @@ aiReceptionistRouter.post('/interpret', requireAuth, receptionistLimiter, async 
       }
 
       if (slots.length === 0) {
-        return res.json({ response: `Lo siento, no tengo horarios disponibles hoy en ${tenant.name}. ¿Quieres que busque para otro día?`, action: 'ask_date', slots: [] });
+        return res.json({ response: `Lo siento, no tengo horarios disponibles hoy en ${tenant.name}. ¿Quieres que continúe con la simulación para otro día?`, action: 'ask_date', slots: [] });
       }
 
       return res.json({
-        response: `Claro, en ${tenant.name} tengo estos horarios disponibles hoy: ${slots.slice(0, 5).map(s => new Date(s).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })).join(', ')}${slots.length > 5 ? ` y ${slots.length - 5} más` : ''}. ¿Qué hora prefieres?`,
+        response: `En esta simulación, estos son algunos huecos calculados con el calendario de prueba de ${tenant.name}: ${slots.slice(0, 5).map(s => new Date(s).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })).join(', ')}${slots.length > 5 ? ` y ${slots.length - 5} más` : ''}. ¿Qué hora prefieres?`,
         action: 'show_slots',
         slots: slots.slice(0, 10),
       });
     }
 
     if (lower.includes('horario') || lower.includes('abierto') || lower.includes('atención')) {
-      return res.json({ response: `${tenant.name} atiende de Lunes a Viernes de 9:00 a 20:00, y Sábados de 10:00 a 14:00. ¿Te gustaría agendar una cita?`, action: 'info' });
+      return res.json({ response: `Esta demostración no conoce el horario real de ${tenant.name}. Contacta con la clínica para confirmar sus horas de atención. ¿Quieres probar otra función de la demo?`, action: 'info' });
     }
 
     if (lower.includes('precio') || lower.includes('costo') || lower.includes('cuánto') || lower.includes('tarifa')) {
@@ -88,10 +94,10 @@ aiReceptionistRouter.post('/interpret', requireAuth, receptionistLimiter, async 
     }
 
     if (lower.includes('gracias') || lower.includes('ayuda') || lower.includes('info')) {
-      return res.json({ response: `¡De nada! Soy el asistente AI de ${tenant.name}. Puedo ayudarte a agendar citas, consultar horarios o precios. ¿En qué más puedo ayudarte?`, action: 'info' });
+      return res.json({ response: `¡De nada! Soy el asistente virtual de demostración de ${tenant.name}. Puedo ayudarte a agendar citas, consultar horarios o precios. ¿En qué más puedo ayudarte?`, action: 'info' });
     }
 
-    return res.json({ response: `Hola, soy el asistente AI de ${tenant.name}. Puedo ayudarte a agendar citas, consultar horarios o precios. ¿Qué te gustaría hacer?`, action: 'greeting' });
+    return res.json({ response: `Hola, soy el asistente virtual de demostración de ${tenant.name}. Puedo ayudarte a agendar citas, consultar horarios o precios. ¿Qué te gustaría hacer?`, action: 'greeting' });
   } catch (error) {
     logger.error({ error }, 'AI Receptionist error');
     res.status(500).json({ error: 'Error del asistente' });

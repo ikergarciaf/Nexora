@@ -1,283 +1,107 @@
+import { COMMERCIAL_PLANS, COMMERCIAL_PLAN_KEYS } from '../../shared/commercialPlans';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Check, ArrowRight, Sparkles, Zap, Brain, Globe, Smartphone, Loader2 } from 'lucide-react';
+import { Check, ArrowRight, Sparkles, Zap, CalendarDays, Users, Globe, ChevronDown } from 'lucide-react';
 import { FrontendNavbar } from '../components/FrontendNavbar';
 import { useModal } from '../components/ModalContext';
-import { apiHeaders, getToken } from '../services/httpClient';
 
-const PLANS = [
-  {
-    name: 'Starter',
-    desc: 'Para profesionales independientes que empiezan.',
-    monthly: 29,
-    yearly: 24,
-    features: [
-      { text: 'Gestión de pacientes ilimitada', included: true },
-      { text: 'Agenda inteligente', included: true },
-      { text: 'Historial clínico digital', included: true },
-      { text: 'Facturación básica', included: true },
-      { text: 'Tratamientos y planes', included: true },
-      { text: 'Consentimientos informados', included: true },
-      { text: 'Dashboard básico', included: true },
-      { text: '1 profesional', included: true },
-      { text: 'IA generativa y asistente WhatsApp', included: false },
-      { text: 'Facturación avanzada + Stripe', included: false },
-      { text: 'Firma digital', included: false },
-      { text: 'Campañas de email marketing', included: false },
-      { text: 'Gestión de inventario', included: false },
-      { text: 'Portal del paciente', included: false },
-      { text: 'Panel de análisis avanzado', included: false },
-    ],
-    cta: 'Comprar',
-    popular: false,
-    icon: Smartphone,
-  },
-  {
-    name: 'Pro',
-    desc: 'Para clínicas en crecimiento con varios profesionales.',
-    monthly: 59,
-    yearly: 49,
-    features: [
-      { text: 'Gestión de pacientes ilimitada', included: true },
-      { text: 'Agenda inteligente', included: true },
-      { text: 'Historial clínico digital', included: true },
-      { text: 'Facturación avanzada + Stripe', included: true },
-      { text: 'Tratamientos y planes', included: true },
-      { text: 'Consentimientos informados', included: true },
-      { text: 'Dashboard avanzado', included: true },
-      { text: 'Hasta 5 profesionales', included: true },
-      { text: 'IA generativa (resúmenes clínicos)', included: true },
-      { text: 'Asistente IA en WhatsApp', included: true },
-      { text: 'Firma digital', included: true },
-      { text: 'Campañas de email marketing', included: true },
-      { text: 'Gestión de inventario', included: true },
-      { text: 'Portal del paciente', included: false },
-      { text: 'Panel de análisis avanzado', included: false },
-    ],
-    cta: 'Comprar',
-    popular: true,
-    icon: Brain,
-  },
-  {
-    name: 'Premium',
-    desc: 'Para clínicas que necesitan máximo rendimiento.',
-    monthly: 89,
-    yearly: 75,
-    features: [
-      { text: 'Todo lo del plan Pro', included: true },
-      { text: 'Profesionales ilimitados', included: true },
-      { text: 'Portal del paciente', included: true },
-      { text: 'Panel de análisis avanzado', included: true },
-      { text: 'Soporte dedicado 24/7', included: true },
-    ],
-    cta: 'Comprar',
-    popular: false,
-    icon: Globe,
-  },
-];
+const PLANS = COMMERCIAL_PLAN_KEYS.map(key => ({ key, ...COMMERCIAL_PLANS[key] }));
+const PLAN_ICONS = { STARTER: CalendarDays, PRO: Users, PREMIUM: Globe };
 
 const FAQ = [
-  { q: '¿Puedo cancelar en cualquier momento?', a: 'Sí, sin penalización. Conservas tus datos durante 30 días.' },
-  { q: '¿Hay descuento por pago anual?', a: 'Sí, ahorras un 20% en todos los planes.' },
-  { q: '¿Puedo cambiar de plan?', a: 'Sí, puedes subir o bajar de plan en cualquier momento.' },
-  { q: '¿Aceptáis factura?', a: 'Sí, emitimos factura con IVA para todas las suscripciones.' },
-  { q: '¿Qué incluye la IA generativa?', a: 'Resúmenes automáticos de historias clínicas, detección de conflictos en agenda, asistente de recepción en WhatsApp y análisis predictivo de ocupación.' },
+  { question: '¿Cómo puedo empezar?', answer: 'Solicita una demostración. Revisaremos cómo trabaja tu clínica y prepararemos una propuesta con las funciones y el alcance que realmente necesites.' },
+  { question: '¿Los precios son definitivos?', answer: 'Son importes de referencia. El precio final, la periodicidad, los impuestos y las condiciones se confirman por escrito antes de contratar.' },
+  { question: '¿WhatsApp está conectado?', answer: 'No por defecto. El panel incluye una demostración interna; la conexión con WhatsApp Business requiere configuración, verificación y pruebas independientes.' },
+  { question: '¿Puedo aceptar reservas online?', answer: 'Todavía no. La activación está bloqueada hasta disponer de horarios semanales, festivos y disponibilidad por profesional. Por ahora, las citas se gestionan desde el panel.' },
+  { question: '¿Puedo almacenar historias clínicas?', answer: 'No en el MVP actual. Nexora se centra en agenda y gestión administrativa; no introduzcas diagnósticos, recetas, informes ni historias clínicas.' },
+  { question: '¿Qué incluye la puesta en marcha?', answer: 'Se concreta en la propuesta según el número de usuarios, los procesos que quieras configurar y las integraciones que se validen.' },
 ];
 
 export default function PricingPage() {
-  const navigate = useNavigate();
   const { openModal } = useModal();
-  const [billing, setBilling] = useState<'monthly' | 'yearly'>('yearly');
+  const [billing, setBilling] = useState<'monthly' | 'yearly'>('monthly');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
-  const [loading, setLoading] = useState<string | null>(null);
-
-  const PLAN_KEY: Record<string, string> = {
-    Starter: 'STARTER',
-    Pro: 'PRO',
-    Premium: 'PREMIUM',
-  };
-
-  const handleBuy = async (planName: string) => {
-    const token = getToken();
-    const planKey = PLAN_KEY[planName] || 'STARTER';
-    const interval = billing === 'yearly' ? 'year' : 'month';
-
-    if (!token) {
-      navigate(`/demo?plan=${planKey}&interval=${interval}`);
-      return;
-    }
-
-    setLoading(planName);
-    try {
-      const tenantId = localStorage.getItem('active_tenant_id');
-      if (!tenantId) {
-        navigate(`/demo?plan=${planKey}&interval=${interval}`);
-        return;
-      }
-
-      const res = await fetch('/api/billing/checkout', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          ...apiHeaders(),
-          'x-tenant-id': tenantId,
-        },
-        body: JSON.stringify({ planKey, interval }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al iniciar pago');
-      if (data.url) {
-        window.location.href = data.url;
-      } else if (data.success || data.sessionId) {
-        navigate('/dashboard?purchase=success');
-      } else {
-        openModal('demo', { plan: PLAN_KEY[planName] || 'STARTER', interval, error: 'No se pudo iniciar el pago. Prueba con el plan gratuito.' });
-      }
-    } catch (err: any) {
-      openModal('demo', { plan: PLAN_KEY[planName] || 'STARTER', interval, error: err.message });
-    } finally {
-      setLoading(null);
-    }
-  };
 
   return (
     <div className="min-h-screen bg-white text-slate-900 font-sans antialiased">
       <FrontendNavbar />
+      <main>
+        <section className="pt-32 pb-20 lg:pt-40 lg:pb-24">
+          <div className="mx-auto w-full max-w-7xl px-6 lg:px-8">
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto mb-12 max-w-3xl text-center">
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 ring-1 ring-teal-100">
+                <Sparkles className="h-3.5 w-3.5" /> Planes de referencia
+              </div>
+              <h1 className="text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Una propuesta clara para tu clínica</h1>
+              <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
+                Compara los niveles de servicio y solicita una propuesta. Confirmaremos contigo el alcance, las condiciones y las funciones disponibles antes de contratar.
+              </p>
+            </motion.div>
 
-      <section className="pt-32 pb-20 lg:pt-40 lg:pb-28">
-        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="text-center max-w-2xl mx-auto mb-12">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#008477]/8 text-[#008477] text-[12px] font-medium mb-4">
-              <Sparkles className="w-3 h-3" />
-              Precios simples, sin sorpresas
-            </div>
-            <h1 className="text-4xl lg:text-5xl font-semibold tracking-tight text-slate-900">
-              El plan perfecto para tu clínica
-            </h1>
-            <p className="mt-4 text-lg text-slate-600">
-              Sin permanencia. Cancela cuando quieras. Todos los planes incluyen 14 días de prueba gratuita.
-            </p>
-          </motion.div>
-
-          <div className="flex items-center justify-center gap-3 mb-10">
-            <div className="inline-flex p-1 rounded-lg bg-slate-100 ring-1 ring-slate-200/80 relative">
-              {(['monthly', 'yearly'] as const).map((b) => (
-                <button key={b} onClick={() => setBilling(b)}
-                  className={`relative h-9 px-5 rounded-md text-[13px] font-medium transition-colors ${billing === b ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
-                  {b === 'monthly' ? 'Mensual' : 'Anual'}
-                </button>
-              ))}
-
-            </div>
-            {billing === 'yearly' && (
-              <span className="text-[12px] font-medium text-emerald-700 bg-emerald-50 ring-1 ring-emerald-100 px-2 py-1 rounded flex items-center gap-1">
-                <Sparkles className="w-3 h-3" /> Ahorra hasta 168€/año
-              </span>
-            )}
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-6 max-w-7xl mx-auto">
-            {PLANS.map((plan, i) => {
-              const Icon = plan.icon;
-              return (
-                <motion.div key={plan.name} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
-                  className={`relative p-8 rounded-2xl bg-white ring-1 transition-all flex flex-col ${plan.popular ? 'ring-2 ring-[#008477] shadow-xl shadow-[#008477]/10 scale-[1.02]' : 'ring-slate-200/70 hover:ring-slate-300'}`}>
-                  {plan.popular && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#008477] text-white text-[11px] font-medium flex items-center gap-1">
-                      <Zap className="w-3 h-3" /> Más popular
-                    </div>
-                  )}
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 rounded-xl bg-[#008477]/10 text-[#008477] flex items-center justify-center">
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <h3 className="text-lg font-semibold text-slate-900">{plan.name}</h3>
-                  </div>
-                  <p className="text-[13.5px] text-slate-500">{plan.desc}</p>
-                  <div className="mt-5">
-                    {billing === 'monthly' ? (
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="text-4xl font-semibold tracking-tight text-slate-900">{plan.monthly}€</span>
-                        <span className="text-[13px] text-slate-500">/mes</span>
-                      </div>
-                    ) : (
-                      <div>
-                        <div className="flex items-baseline gap-2.5">
-                          <span className="text-4xl font-semibold tracking-tight text-slate-900">{plan.yearly}€</span>
-                          <span className="text-[13px] text-slate-500">/mes</span>
-                          {plan.monthly > plan.yearly && (
-                            <span className="text-lg text-slate-300 line-through">{plan.monthly}€</span>
-                          )}
-                        </div>
-                        {plan.monthly > plan.yearly && (
-                          <div className="mt-1">
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
-                              Ahorras {(plan.monthly - plan.yearly) * 12}€/año
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  <div className="mt-6 flex flex-col gap-2">
-                    <button onClick={() => handleBuy(plan.name)} disabled={loading !== null}
-                      className="w-full h-12 rounded-xl text-[14px] font-semibold transition-all bg-slate-900 text-white hover:bg-[#008477] disabled:opacity-60 disabled:cursor-not-allowed">
-                      {loading === plan.name ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : billing === 'yearly' ? 'Contratar plan anual' : 'Contratar'}
-                    </button>
-                    <button onClick={() => openModal('demo', { plan: PLAN_KEY[plan.name] || 'STARTER', interval: billing === 'yearly' ? 'year' : 'month' })}
-                      className="w-full h-12 rounded-xl text-[13px] font-medium transition-all ring-1 ring-slate-300 text-slate-500 hover:text-slate-700 hover:bg-slate-50">
-                      Probar 14 días gratis
-                    </button>
-                  </div>
-                  <ul className="mt-7 space-y-3 flex-1">
-                    {plan.features.map((f) => (
-                      <li key={f.text} className={`flex items-start gap-2.5 text-[14px] ${f.included ? 'text-slate-600' : 'text-slate-400'}`}>
-                        <span className={`shrink-0 mt-0.5 w-4 h-4 rounded-full flex items-center justify-center ${f.included ? 'bg-[#008477]/10 text-[#008477]' : 'bg-slate-100 text-slate-300'}`}>
-                          <Check className="w-3 h-3" />
-                        </span>
-                        <span className={f.included ? '' : 'line-through'}>{f.text}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </motion.div>
-              );
-            })}
-          </div>
-
-          {/* FAQ */}
-          <div className="mt-24 max-w-2xl mx-auto">
-            <h2 className="text-2xl font-semibold text-center text-slate-900 mb-8">Preguntas frecuentes</h2>
-            <div className="divide-y divide-slate-200/80 border-y border-slate-200/80">
-              {FAQ.map((item, i) => {
-                const open = openFaq === i;
-                return (
-                  <button key={item.q} onClick={() => setOpenFaq(open ? null : i)} className="w-full text-left py-5 flex items-start gap-4">
-                    <div className="flex-1">
-                      <div className="font-medium text-slate-900 text-[15.5px]">{item.q}</div>
-                      {open && <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="mt-2 text-[14px] text-slate-600 leading-relaxed">{item.a}</motion.p>}
-                    </div>
+            <div className="mb-10 flex flex-wrap items-center justify-center gap-3">
+              <div className="inline-flex rounded-xl bg-slate-100 p-1 ring-1 ring-slate-200">
+                {(['monthly', 'yearly'] as const).map((value) => (
+                  <button key={value} type="button" aria-pressed={billing === value} onClick={() => setBilling(value)} className={`rounded-lg px-5 py-2 text-sm font-medium transition-colors ${billing === value ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
+                    {value === 'monthly' ? 'Mensual' : 'Modalidad anual'}
                   </button>
+                ))}
+              </div>
+              {billing === 'yearly' && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100"><Zap className="h-3.5 w-3.5" /> Ahorro de referencia de hasta 168€/año</span>}
+            </div>
+
+            <div className="grid gap-5 lg:grid-cols-3">
+              {PLANS.map((plan, index) => {
+                const Icon = PLAN_ICONS[plan.key];
+                const price = billing === 'yearly' ? plan.yearly : plan.monthly;
+                return (
+                  <motion.article key={plan.name} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.08 }} className={`relative flex flex-col rounded-2xl border bg-white p-7 shadow-sm transition hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/5 ${plan.popular ? 'border-teal-300 ring-1 ring-teal-200' : 'border-slate-200'}`}>
+                    {plan.popular && <span className="absolute -top-3 left-7 rounded-full bg-teal-700 px-3 py-1 text-[11px] font-semibold text-white">Recomendado</span>}
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><Icon className="h-5 w-5" /></div>
+                      <h2 className="text-lg font-semibold text-slate-950">{plan.name}</h2>
+                    </div>
+                    <p className="mt-4 min-h-10 text-sm leading-relaxed text-slate-600">{plan.description}</p>
+                    <div className="mt-6 flex items-baseline gap-2">
+                      <span className="text-4xl font-semibold tracking-tight text-slate-950">{price}€</span>
+                      <span className="text-sm text-slate-500">/mes {billing === 'yearly' ? 'equivalente' : ''}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-400">{billing === 'yearly' ? `Facturación anual · ${plan.yearly * 12}€ de referencia` : 'Modalidad mensual · importe de referencia'}</p>
+                    <Link to={`/suscripcion?plan=${plan.name.toUpperCase()}&interval=${billing === 'yearly' ? 'year' : 'month'}`} className={`mt-7 inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${plan.popular ? 'bg-teal-700 text-white hover:bg-teal-800' : 'bg-slate-950 text-white hover:bg-teal-700'}`}>
+                      Revisar contratación <ArrowRight className="h-4 w-4" />
+                    </Link>
+                    <ul className="mt-7 space-y-3">
+                      {plan.features.map((feature) => <li key={feature} className="flex items-start gap-2.5 text-sm text-slate-600"><Check className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" /><span>{feature}</span></li>)}
+                    </ul>
+                  </motion.article>
                 );
               })}
             </div>
+            <p className="mx-auto mt-8 max-w-3xl text-center text-xs leading-relaxed text-slate-500">
+              Los planes comparten las funciones de gestión del panel. Pro y Premium añaden servicios que se acuerdan con Nexora. Los importes son orientativos y la oferta confirmará el alcance, los impuestos y la periodicidad.
+            </p>
           </div>
+        </section>
 
-          {/* CTA */}
-          <div className="mt-20 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 px-8 py-14 text-center">
-            <h2 className="text-3xl font-semibold text-white">¿Tienes dudas?</h2>
-            <p className="mt-3 text-slate-300 max-w-md mx-auto">Reserva una demo personalizada. Te enseñamos Nexora adaptado a tu especialidad.</p>
-            <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-              <button onClick={() => openModal('demo')} className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl bg-white text-slate-900 font-medium hover:bg-slate-100 transition-colors">
-                Empezar gratis <ArrowRight className="w-4 h-4" />
-              </button>
-              <button onClick={() => openModal('demo', { type: 'quote' })} className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl ring-1 ring-white/20 text-white font-medium hover:bg-white/5 transition-colors">
-                Contactar
-              </button>
+        <section className="border-y border-slate-200 bg-slate-50 py-20">
+          <div className="mx-auto max-w-3xl px-6 lg:px-8">
+            <h2 className="text-center text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Preguntas frecuentes</h2>
+            <div className="mt-9 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white px-6">
+              {FAQ.map((item, index) => (
+                <div key={item.question} className="py-5">
+                  <button onClick={() => setOpenFaq(openFaq === index ? null : index)} aria-expanded={openFaq === index} className="flex w-full items-center justify-between gap-4 text-left text-sm font-semibold text-slate-900">
+                    {item.question}<ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${openFaq === index ? 'rotate-180' : ''}`} />
+                  </button>
+                  {openFaq === index && <p className="mt-3 pr-8 text-sm leading-relaxed text-slate-600">{item.answer}</p>}
+                </div>
+              ))}
+            </div>
+            <div className="mt-10 text-center">
+              <button onClick={() => openModal('demo', { type: 'quote' })} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-slate-950 px-6 text-sm font-semibold text-white transition hover:bg-teal-700">Solicitar demostración <ArrowRight className="h-4 w-4" /></button>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
     </div>
   );
 }

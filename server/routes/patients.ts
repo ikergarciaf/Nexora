@@ -32,8 +32,8 @@ patientRouter.get('/', async (req, res) => {
         orderBy: { fullName: 'asc' },
         select: {
           id: true, fullName: true, email: true, phone: true,
-          dob: true, tags: true, lastVisit: true, createdAt: true, tenantId: true,
-          _count: { select: { appointments: true, invoices: true } },
+          tags: true, lastVisit: true, createdAt: true,
+          _count: { select: { appointments: true } },
         },
       }),
       prisma.patient.count({ where }),
@@ -46,21 +46,20 @@ patientRouter.get('/', async (req, res) => {
   }
 });
 
-patientRouter.post('/', validate(patientSchema), async (req, res) => {
+patientRouter.post('/', requireRole(['OWNER', 'ADMIN', 'STAFF']), validate(patientSchema), async (req, res) => {
   try {
     let tenantId: string;
     try { tenantId = getTenantId(req); } catch { return res.status(400).json({ error: 'No tenant context' }); }
-    const { fullName, email, phone, medicalRecord, nutritionalPlan } = req.body;
+    const { fullName, email, phone } = req.body;
 
     const newPatient = await prisma.patient.create({
       data: {
         tenantId, fullName,
         email: email || undefined, phone: phone || undefined,
         tags: ['new'],
-        medicalRecord: medicalRecord || undefined,
-        nutritionalPlan: nutritionalPlan || undefined,
         createdById: req.user!.id,
       },
+      select: { id: true, fullName: true, email: true, phone: true, tags: true, lastVisit: true, createdAt: true },
     });
 
     clearStatsCache(tenantId);
@@ -76,7 +75,7 @@ patientRouter.put('/:id', validateUuidParam('id'), requireRole(['OWNER', 'STAFF'
     let tenantId: string;
     try { tenantId = getTenantId(req); } catch { return res.status(400).json({ error: 'No tenant context' }); }
     const { id } = req.params;
-    const { fullName, email, phone, medicalRecord, nutritionalPlan } = req.body;
+    const { fullName, email, phone } = req.body;
 
     const updated = await prisma.patient.update({
       where: { id_tenantId: { id, tenantId } },
@@ -84,9 +83,8 @@ patientRouter.put('/:id', validateUuidParam('id'), requireRole(['OWNER', 'STAFF'
         ...(fullName !== undefined && { fullName }),
         ...(email !== undefined && { email }),
         ...(phone !== undefined && { phone }),
-        ...(medicalRecord !== undefined && { medicalRecord }),
-        ...(nutritionalPlan !== undefined && { nutritionalPlan }),
       },
+      select: { id: true, fullName: true, email: true, phone: true, tags: true, lastVisit: true, createdAt: true },
     });
     clearStatsCache(tenantId);
     res.json(updated);
@@ -121,7 +119,16 @@ patientRouter.get('/:id', validateUuidParam('id'), async (req, res) => {
     const { id } = req.params;
     const patient = await prisma.patient.findUnique({
       where: { id_tenantId: { id, tenantId } },
-      include: { _count: { select: { appointments: true, invoices: true, documents: true, consents: true } } },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        phone: true,
+        tags: true,
+        lastVisit: true,
+        createdAt: true,
+        _count: { select: { appointments: true } },
+      },
     });
     if (!patient) return res.status(404).json({ error: 'Paciente no encontrado' });
     res.json(patient);

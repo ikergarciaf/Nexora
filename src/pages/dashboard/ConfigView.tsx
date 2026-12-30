@@ -1,3 +1,4 @@
+import { COMMERCIAL_PLANS, COMMERCIAL_PLAN_KEYS } from '../../../shared/commercialPlans';
 import React, { useCallback, useRef, useState } from 'react';
 interface ExtendedClinicConfig {
   name?: string;
@@ -8,22 +9,18 @@ interface ExtendedClinicConfig {
   contactEmail?: string;
   logoUrl?: string;
   specialty: string;
+  appointmentInterval?: number;
+  timezone?: string;
   locale?: string;
+  trialEndsAt?: string | null;
+  subscriptionStatus?: string | null;
   publicBookingEnabled?: boolean;
   aiEnabled?: boolean;
   autoSummaries?: boolean;
-  openingHours?: OpeningHour[];
   [key: string]: unknown;
 }
-
-interface OpeningHour {
-  day: string;
-  open: string;
-  close: string;
-  closed?: boolean;
-}
-import { User, Phone, Clock, Brain, Rocket, Package, Upload, Trash2, Download, AlertTriangle, X, Loader2, Check } from 'lucide-react';
-import { apiHeaders } from '../../services/httpClient';
+import { User, Phone, Clock, Brain, Rocket, Package, Upload, Trash2, Download, X, Loader2, Check } from 'lucide-react';
+import { apiHeaders, apiFetch } from '../../services/httpClient';
 import { updateTenantConfigApi } from '../../hooks/useDashboardData';
 import { DashboardViewWithConfigProps } from './types';
 
@@ -35,112 +32,139 @@ interface ConfigViewProps extends DashboardViewWithConfigProps {
 export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }: ConfigViewProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [savingConfig, setSavingConfig] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [exporting, setExporting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [showPlanModal, setShowPlanModal] = useState(false);
-  const [planLoading, setPlanLoading] = useState(false);
 
   const [planBilling, setPlanBilling] = useState<'monthly' | 'yearly'>('monthly');
 
-  const PLANS = [
-    { key: 'STARTER', name: 'Starter', price: '29€', priceYearly: '24€', features: ['1 Profesional', 'Agenda inteligente', 'Historial clínico digital', 'Facturación básica', 'Dashboard básico'], popular: false },
-    { key: 'PRO', name: 'Pro', price: '59€', priceYearly: '49€', features: ['5 Profesionales', 'IA generativa', 'WhatsApp Automation', 'Firma digital', 'Gestión inventario', 'Campañas email'], popular: true },
-    { key: 'PREMIUM', name: 'Premium', price: '89€', priceYearly: '75€', features: ['Profesionales ilimitados', 'Portal paciente', 'Análisis avanzado', 'Soporte 24/7'], popular: false },
-  ];
+  const PLANS = COMMERCIAL_PLAN_KEYS.map(key => ({ key, ...COMMERCIAL_PLANS[key] }));
 
-  const handleUpgradePlan = async (planKey: string) => {
-    setPlanLoading(true);
-    try {
-      const data = await fetch('/api/billing/checkout', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', ...apiHeaders() },
-        body: JSON.stringify({ planKey, interval: planBilling === 'yearly' ? 'year' : 'month' }),
-      }).then(res => res.json());
-      if (data.url) {
-        window.location.href = data.url;
-      } else {
-        alert('Error al crear la sesión de pago. Intenta de nuevo.');
-      }
-    } catch (err) {
-      alert('Error de conexión al procesar el pago.');
-    } finally {
-      setPlanLoading(false);
-      setShowPlanModal(false);
-    }
+  const handleUpgradePlan = (planKey: string) => {
+    const interval = planBilling === 'yearly' ? 'year' : 'month';
+    window.location.href = `/suscripcion?plan=${encodeURIComponent(planKey)}&interval=${interval}`;
   };
 
   const configData = clinicConfig as ExtendedClinicConfig;
 
   const updateClinicConfig = useCallback((newConfig: Partial<ExtendedClinicConfig>) => {
+    setSaveMessage(null);
     onUpdateConfig({ ...configData, ...newConfig });
   }, [configData, onUpdateConfig]);
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const input = e.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) { alert('La imagen debe ser menor de 2 MB'); return; }
+
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      alert('Selecciona una imagen PNG, JPG o WebP.');
+      input.value = '';
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      alert('La imagen debe ser menor de 2 MB.');
+      input.value = '';
+      return;
+    }
 
     setUploading(true);
     try {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = async () => {
-        const res = await fetch('/api/upload/logo', {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json', ...apiHeaders() },
-          body: JSON.stringify({ image: reader.result }),
-        });
-        const data = await res.json();
-        if (data.logoUrl) updateClinicConfig({ logoUrl: data.logoUrl });
-      };
+      const image = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === 'string') resolve(reader.result);
+          else reject(new Error('No se pudo leer la imagen.'));
+        };
+        reader.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+        reader.readAsDataURL(file);
+      });
+
+      const res = await apiFetch('/api/upload/logo', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...apiHeaders() },
+        body: JSON.stringify({ image }),
+      });
+      if (!res.ok) throw new Error('No se pudo subir el logotipo.');
+      const data = await res.json();
+      if (!data.logoUrl) throw new Error('El servidor no ha devuelto la dirección del logotipo.');
+      updateClinicConfig({ logoUrl: data.logoUrl });
+    } catch (error) {
+      console.error('Error al subir el logotipo:', error);
+      alert(error instanceof Error ? error.message : 'No se pudo subir el logotipo. Inténtalo de nuevo.');
     } finally {
       setUploading(false);
+      input.value = '';
     }
   };
 
   const handleLogoDelete = async () => {
-    const res = await fetch('/api/upload/logo', { method: 'DELETE', credentials: 'include', headers: apiHeaders() });
-    if (res.ok) updateClinicConfig({ logoUrl: '' });
+    try {
+      const response = await apiFetch('/api/upload/logo', { method: 'DELETE' });
+      if (!response.ok) throw new Error('No se pudo eliminar el logotipo.');
+      updateClinicConfig({ logoUrl: '' });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Error al eliminar el logotipo.');
+    }
   };
 
   const handleSaveConfig = async () => {
-    const ok = await updateTenantConfigApi({ 
-      name: configData.name, 
-      slug: configData.slug,
-      address: configData.address,
-      owner: configData.owner,
-      specialty: configData.specialty,
-      description: configData.description,
-      themeColor: configData.themeColor,
-      logoUrl: configData.logoUrl,
-      contactPhone: configData.contactPhone,
-      contactEmail: configData.contactEmail,
-      publicBookingEnabled: configData.publicBookingEnabled,
-      locale: configData.locale
-    });
-    if (ok) {
-      alert('Configuración guardada correctamente.');
-    } else {
-      alert('Hubo un error al guardar la configuración.');
+    setSavingConfig(true);
+    setSaveMessage(null);
+    try {
+      const ok = await updateTenantConfigApi({
+        name: configData.name,
+        slug: configData.slug,
+        address: configData.address,
+        owner: configData.owner,
+        specialty: configData.specialty,
+        description: configData.description,
+        themeColor: configData.themeColor,
+        logoUrl: configData.logoUrl,
+        contactPhone: configData.contactPhone,
+        contactEmail: configData.contactEmail,
+        publicBookingEnabled: configData.publicBookingEnabled,
+        locale: configData.locale,
+        appointmentInterval: configData.appointmentInterval,
+        timezone: configData.timezone,
+      });
+      setSaveMessage(ok
+        ? { type: 'success', text: 'Los cambios se han guardado correctamente.' }
+        : { type: 'error', text: 'No se pudieron guardar los cambios. Revisa los datos e inténtalo de nuevo.' });
+    } catch {
+      setSaveMessage({ type: 'error', text: 'No se pudo conectar con el servidor. Inténtalo de nuevo.' });
+    } finally {
+      setSavingConfig(false);
     }
   };
 
   return (
     <div className="px-4 md:px-8 xl:px-12 max-w-4xl mx-auto pb-24 mt-8">
-      <div className="mb-10 flex items-center justify-between">
+      <div className="nx-workspace-heading mb-8 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className={`text-[28px] font-bold tracking-tight ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Configuración</h1>
+          <h1 className={`text-2xl font-semibold tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Configuración</h1>
           <p className={`text-[14px] ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Gestiona los detalles de tu clínica y las preferencias del sistema.</p>
         </div>
-        <button 
-          onClick={handleSaveConfig}
-          className="px-6 py-2.5 bg-[#5469d4] text-white rounded-xl font-bold shadow-md hover:bg-[#4c5ed1] transition-colors"
-        >
-          Guardar Configuración
-        </button>
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          <button
+            onClick={handleSaveConfig}
+            disabled={savingConfig}
+            className="flex min-h-11 items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {savingConfig && <Loader2 className="w-4 h-4 animate-spin" />}
+            {savingConfig ? 'Guardando...' : 'Guardar configuración'}
+          </button>
+          {saveMessage && (
+            <p role="status" className={`text-xs ${saveMessage.type === 'success' ? 'text-emerald-600' : 'text-red-600'}`}>
+              {saveMessage.text}
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="space-y-8">
@@ -243,7 +267,31 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                 <option value="Psicología">Psicología</option>
                 <option value="Estética">Estética</option>
               </select>
-              <p className="text-[11px] text-gray-500 mt-1">Este ajuste cambiará automáticamente el tipo de ficha médica que verás en cada paciente.</p>
+              <p className="text-[11px] text-gray-500 mt-1">La especialidad ayuda a identificar el tipo de centro; no activa funciones clínicas ni modifica registros médicos.</p>
+            </div>
+            <div className="space-y-1.5">
+              <label className={`text-[13px] font-bold ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Duración predeterminada de la cita (minutos)</label>
+              <input
+                type="number"
+                min={5}
+                max={240}
+                step={5}
+                value={configData.appointmentInterval ?? 30}
+                onChange={(e) => updateClinicConfig({ appointmentInterval: Math.min(240, Math.max(5, Number(e.target.value) || 30)) })}
+                className={`w-full px-4 py-2 rounded-[6px] border text-[14px] outline-none transition-all ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white focus:border-[#5469d4]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] focus:border-[#5469d4]'}`}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className={`text-[13px] font-bold ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Zona horaria</label>
+              <select
+                value={configData.timezone || 'Europe/Madrid'}
+                onChange={(e) => updateClinicConfig({ timezone: e.target.value })}
+                className={`w-full px-4 py-2 rounded-[6px] border text-[14px] outline-none transition-all ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white focus:border-[#5469d4]' : 'bg-white border-[#e3e8ee] text-[#1a1f36] focus:border-[#5469d4]'}`}
+              >
+                <option value="Europe/Madrid">España peninsular (Europe/Madrid)</option>
+                <option value="Atlantic/Canary">Islas Canarias (Atlantic/Canary)</option>
+                <option value="UTC">UTC</option>
+              </select>
             </div>
             <div className="space-y-1.5">
               <label className={`text-[13px] font-bold ${isDarkMode ? 'text-gray-400' : 'text-[#4f566b]'}`}>Idioma</label>
@@ -260,55 +308,14 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
           </div>
         </div>
 
-        {/* Horarios de Apertura */}
+        {/* Disponibilidad de la agenda */}
         <div className={`rounded-[12px] border p-8 transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
-          <div className="flex items-center justify-between mb-6">
-            <h3 className={`text-[17px] font-bold flex items-center gap-2 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
-              <Clock className="w-5 h-5 text-[#5469d4]" /> Horarios de Apertura
-            </h3>
-          </div>
-          <div className="space-y-3">
-            {(configData.openingHours as OpeningHour[]).map((hour, idx) => (
-              <div key={hour.day} className="flex flex-wrap items-center gap-4 py-3 border-b border-gray-100 dark:border-gray-800 last:border-0">
-                <div className={`w-24 text-[14px] font-bold ${isDarkMode ? 'text-gray-300' : 'text-[#1a1f36]'}`}>{hour.day}</div>
-                <div className="flex items-center gap-3">
-                  <input 
-                    type="time" 
-                    value={hour.open}
-                    disabled={hour.closed}
-                    onChange={(e) => {
-                      const newHours = [...(configData.openingHours || [])];
-                      newHours[idx].open = e.target.value;
-                      updateClinicConfig({ openingHours: newHours });
-                    }}
-                    className={`px-3 py-1.5 rounded-[6px] border text-[13px] outline-none transition-all ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white disabled:opacity-30' : 'bg-[#f6f9fc] border-[#e3e8ee] text-[#1a1f36] disabled:opacity-40'}`}
-                  />
-                  <span className="text-gray-400">a</span>
-                  <input 
-                    type="time" 
-                    value={hour.close}
-                    disabled={hour.closed}
-                    onChange={(e) => {
-                      const newHours = [...(configData.openingHours || [])];
-                      newHours[idx].close = e.target.value;
-                      updateClinicConfig({ openingHours: newHours });
-                    }}
-                    className={`px-3 py-1.5 rounded-[6px] border text-[13px] outline-none transition-all ${isDarkMode ? 'bg-[#0f172a] border-[#334155] text-white disabled:opacity-30' : 'bg-[#f6f9fc] border-[#e3e8ee] text-[#1a1f36] disabled:opacity-40'}`}
-                  />
-                </div>
-                <button 
-                  onClick={() => {
-                    const newHours = [...(configData.openingHours || [])];
-                    newHours[idx].closed = !newHours[idx].closed;
-                    updateClinicConfig({ openingHours: newHours });
-                  }}
-                  className={`ml-auto px-4 py-1.5 rounded-lg text-[12px] font-bold transition-all ${hour.closed ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}`}
-                >
-                  {hour.closed ? 'CERRADO' : 'ABIERTO'}
-                </button>
-              </div>
-            ))}
-          </div>
+          <h3 className={`text-[17px] font-bold mb-2 flex items-center gap-2 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
+            <Clock className="w-5 h-5 text-[#5469d4]" /> Disponibilidad de la agenda
+          </h3>
+          <p className={`text-sm leading-relaxed ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+            Puedes definir la duración predeterminada de las citas y la zona horaria del centro. La disponibilidad pública todavía utiliza una franja genérica de 09:00 a 20:00 todos los días. No tiene horarios semanales por clínica, festivos ni bloqueos por profesional. Mantén las reservas online desactivadas hasta validar cada solicitud manualmente.
+          </p>
         </div>
 
         {/* Public Links */}
@@ -320,54 +327,56 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
 
           <div className="flex items-center justify-between p-4 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
             <div>
-              <div className={`text-[14px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Reserva Online 24/7</div>
-              <div className="text-[12px] text-gray-400">Pacientes reservan sin cuenta. <span className="text-[#008477] font-medium">/book/{String(configData.slug ?? 'tu-slug')}</span></div>
+              <div className={`text-[14px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Reservas online</div>
+              <div className="text-[12px] text-gray-400">Permite solicitar una cita desde la web. <span className="text-[#008477] font-medium">/book/{String(configData.slug ?? 'tu-slug')}</span></div>
             </div>
-            <button 
-              onClick={() => updateClinicConfig({ publicBookingEnabled: !configData.publicBookingEnabled })}
-              className={`w-12 h-6 rounded-full transition-colors relative ${configData.publicBookingEnabled ? 'bg-[#008477]' : 'bg-gray-300'}`}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={Boolean(configData.publicBookingEnabled)}
+              aria-label={configData.publicBookingEnabled ? "Desactivar las solicitudes de reserva online" : "Reservas online desactivadas mientras se completa el horario semanal"}
+              disabled={!configData.publicBookingEnabled}
+              onClick={() => updateClinicConfig({ publicBookingEnabled: false })}
+              className={`w-12 h-6 rounded-full transition-colors relative ${configData.publicBookingEnabled ? 'bg-[#008477]' : 'bg-gray-300'} ${!configData.publicBookingEnabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}`}
             >
               <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${configData.publicBookingEnabled ? 'left-7' : 'left-1'}`} />
             </button>
           </div>
 
+          <p className="text-xs leading-5 text-amber-700 dark:text-amber-300">La activación está bloqueada en esta versión: falta configurar horarios semanales, festivos y disponibilidad por profesional. Si ya estaba activa, puedes desactivarla aquí.</p>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <a href={window.location.origin + '/whatsapp-demo?slug=' + String(configData.slug || localStorage.getItem('active_tenant_id') || '')} target="_blank" rel="noreferrer" className="p-4 border rounded-xl hover:border-[#25D366] transition-all flex flex-col gap-2 bg-gray-50 dark:bg-gray-800 dark:border-gray-700">
-              <div className="font-bold text-[#25D366] flex items-center gap-2"><Phone className="w-4 h-4"/> Demo WhatsApp Bot</div>
-              <div className={`text-[12px] ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Prueba tu asistente de WhatsApp de Nexora configurado para tu clínica.</div>
+              <div className="font-bold text-[#25D366] flex items-center gap-2"><Phone className="w-4 h-4"/> Demostración de recepción</div>
+              <div className={`text-[12px] ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Demo interna: no conecta con WhatsApp Business, no envía mensajes y no reserva citas.</div>
             </a>
           </div>
         </div>
 
-        {/* AI & Automation */}
+        {/* Integrations status */}
         <div className={`rounded-[12px] border p-8 transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
-          <h3 className={`text-[17px] font-bold mb-6 flex items-center gap-2 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
-            <Brain className="w-5 h-5 text-[#5469d4]" /> Nexora AI & Automatización
+          <h3 className={`text-[17px] font-bold mb-2 flex items-center gap-2 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
+            <Brain className="w-5 h-5 text-[#5469d4]" /> Integraciones y automatizaciones
           </h3>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-4 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
-              <div>
-                <div className={`text-[14px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Asistente IA Nexora</div>
-                <div className="text-[12px] text-gray-400">Activa el motor de IA para generación de notas y resúmenes.</div>
-              </div>
-              <button 
-                onClick={() => updateClinicConfig({ aiEnabled: !configData.aiEnabled })}
-                className={`w-12 h-6 rounded-full transition-colors relative ${configData.aiEnabled ? 'bg-[#5469d4]' : 'bg-gray-300'}`}
-              >
-                <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${configData.aiEnabled ? 'left-7' : 'left-1'}`} />
-              </button>
+          <p className={`text-[13px] mb-5 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+            Consulta qué funciones están disponibles realmente. No actives servicios que todavía no estén conectados.
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className={`rounded-xl border p-4 ${isDarkMode ? 'border-emerald-900 bg-emerald-950/20' : 'border-emerald-200 bg-emerald-50'}`}>
+              <div className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Demo de recepción disponible</div>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Simulación interna basada en reglas. No es un asistente de IA conectado.</p>
             </div>
-            <div className="flex items-center justify-between p-4 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
-              <div>
-                <div className={`text-[14px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Resúmenes Automáticos</div>
-                <div className="text-[12px] text-gray-400">Generar resumen clínico automáticamente al terminar cada cita.</div>
-              </div>
-              <button 
-                onClick={() => updateClinicConfig({ autoSummaries: !configData.autoSummaries })}
-                className={`w-12 h-6 rounded-full transition-colors relative ${configData.autoSummaries ? 'bg-[#5469d4]' : 'bg-gray-300'}`}
-              >
-                <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${configData.autoSummaries ? 'left-7' : 'left-1'}`} />
-              </button>
+            <div className={`rounded-xl border p-4 ${isDarkMode ? 'border-amber-900 bg-amber-950/20' : 'border-amber-200 bg-amber-50'}`}>
+              <div className="text-sm font-semibold text-amber-700 dark:text-amber-300">WhatsApp Business · No conectado</div>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">No se envían ni reciben mensajes reales.</p>
+            </div>
+            <div className={`rounded-xl border p-4 ${isDarkMode ? 'border-amber-900 bg-amber-950/20' : 'border-amber-200 bg-amber-50'}`}>
+              <div className="text-sm font-semibold text-amber-700 dark:text-amber-300">IA generativa · No conectada</div>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">No se generan notas, resúmenes ni recomendaciones clínicas.</p>
+            </div>
+            <div className={`rounded-xl border p-4 ${isDarkMode ? 'border-amber-900 bg-amber-950/20' : 'border-amber-200 bg-amber-50'}`}>
+              <div className="text-sm font-semibold text-amber-700 dark:text-amber-300">Recordatorios por correo · Requieren SMTP</div>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">El trabajador horario está preparado; necesita credenciales SMTP válidas y despliegue para activarse. No envía WhatsApp.</p>
             </div>
           </div>
         </div>
@@ -383,28 +392,39 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                 <Rocket className="w-6 h-6" />
               </div>
               <div>
-                <div className={`text-[15px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Plan {String(configData.plan ?? '')}</div>
-                <div className="text-[12px] text-gray-400">Tu suscripción se renueva el 15 de Mayo, 2026.</div>
+                <div className={`text-[15px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Plan {String(configData.plan ?? 'sin asignar')}</div>
+                <div className="text-[12px] text-gray-400">
+                  {configData.subscriptionStatus === 'trialing' && configData.trialEndsAt
+                    ? `Periodo de prueba hasta el ${new Date(configData.trialEndsAt).toLocaleDateString('es-ES')}`
+                    : configData.subscriptionStatus
+                      ? `Estado de suscripción: ${String(configData.subscriptionStatus)}`
+                      : 'Consulta aquí el estado de tu suscripción.'}
+                </div>
               </div>
             </div>
             <button 
               onClick={() => setShowPlanModal(true)}
               className="px-4 py-2 bg-[#5469d4] text-white rounded-lg text-[13px] font-bold hover:opacity-90 transition-all"
             >
-              Mejorar Plan
+              Solicitar cambio de plan
             </button>
           </div>
         </div>
 
         {/* Plan Upgrade Modal */}
         {showPlanModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => !planLoading && setShowPlanModal(false)}>
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm"
+            onClick={() => {
+              setShowPlanModal(false);
+            }}
+          >
             <div className={`relative w-full max-w-lg rounded-[16px] border shadow-2xl p-8 transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`} onClick={(e) => e.stopPropagation()}>
               <button onClick={() => setShowPlanModal(false)} className="absolute top-4 right-4 p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
                 <X className="w-5 h-5 text-gray-400" />
               </button>
               <h3 className={`text-[20px] font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Cambiar de Plan</h3>
-              <p className="text-[13px] text-gray-400 mb-6">Elige el plan que mejor se adapte a tu clínica.</p>
+              <p className="text-[13px] text-gray-400 mb-6">Selecciona un plan para revisar la contratación. El alcance del acompañamiento y del diseño web se acuerda por separado.</p>
 
               <div className="flex items-center justify-center gap-2 bg-gray-100 rounded-xl p-1 mb-6 w-fit mx-auto">
                 <button
@@ -417,7 +437,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                   onClick={() => setPlanBilling('yearly')}
                   className={`px-5 py-2 rounded-lg text-sm font-semibold transition-all ${planBilling === 'yearly' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}
                 >
-                  Anual <span className="text-emerald-600 text-xs ml-1 font-normal">-20%</span>
+                  Anual <span className="text-emerald-600 text-xs ml-1 font-normal">Tarifa de referencia</span>
                 </button>
               </div>
 
@@ -425,19 +445,19 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                 {PLANS.map((plan) => (
                   <button
                     key={plan.key}
-                    disabled={planLoading || plan.key === configData.plan}
+                    disabled={plan.key === configData.plan}
                     onClick={() => handleUpgradePlan(plan.key)}
                     className={`w-full text-left p-4 rounded-[12px] border transition-all relative ${plan.key === configData.plan ? 'opacity-50 cursor-not-allowed border-gray-200 dark:border-gray-600' : plan.popular ? 'border-[#5469d4] bg-[#5469d4]/5 hover:bg-[#5469d4]/10' : 'border-gray-200 dark:border-gray-600 hover:border-[#5469d4] dark:hover:border-[#5469d4]'}`}
                   >
-                    {plan.popular && <span className="absolute -top-2.5 right-4 px-2.5 py-0.5 bg-[#5469d4] text-white text-[10px] font-bold rounded-full">MÁS POPULAR</span>}
+                    {plan.popular && <span className="absolute -top-2.5 right-4 px-2.5 py-0.5 bg-[#5469d4] text-white text-[10px] font-bold rounded-full">RECOMENDADO</span>}
                     <div className="flex items-center justify-between">
                       <div>
                         <div className={`text-[15px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{plan.name}</div>
                         <div className="text-[12px] text-gray-400 mt-1">{plan.features.join(' · ')}</div>
                       </div>
                       <div className="text-right">
-                        <div className={`text-[18px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{planBilling === 'yearly' ? plan.priceYearly : plan.price}</div>
-                        <div className="text-[11px] text-gray-400">/mes</div>
+                        <div className={`text-[18px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{planBilling === 'yearly' ? plan.yearly : plan.monthly}€</div>
+                        <div className="text-[11px] text-gray-400">{planBilling === 'yearly' ? '/mes equivalente' : '/mes'}</div>
                       </div>
                     </div>
                     {plan.key === configData.plan && (
@@ -448,83 +468,110 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                   </button>
                 ))}
               </div>
-              {planLoading && (
-                <div className="flex items-center justify-center gap-2 mt-4 text-[13px] text-gray-400">
-                  <Loader2 className="w-4 h-4 animate-spin" /> Redirigiendo a pago seguro...
-                </div>
-              )}
+              <p className="mt-4 text-center text-xs text-gray-400">No se realiza ningún cargo al solicitar una propuesta.</p>
             </div>
           </div>
         )}
 
-        {/* GDPR / Datos */}
+        {/* Privacidad y gestión de datos */}
         <div className={`rounded-[12px] border p-8 transition-colors ${isDarkMode ? 'bg-[#1e293b] border-[#334155]' : 'bg-white border-[#e3e8ee]'}`}>
-          <h3 className={`text-[17px] font-bold mb-6 flex items-center gap-2 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
-            <Download className="w-5 h-5 text-purple-500" /> tus Datos (RGPD)
+          <h3 className={`text-[17px] font-bold mb-2 flex items-center gap-2 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>
+            <Download className="w-5 h-5 text-purple-500" /> Privacidad y tus datos
           </h3>
-          <p className={`text-[14px] mb-6 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Exporta tus datos o elimina tu cuenta definitivamente.</p>
+          <p className={`text-[13px] leading-6 mb-5 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+            Puedes descargar los datos personales asociados a tu cuenta. Antes de eliminarla, ten en cuenta que debes transferir la propiedad de cualquier clínica de la que seas el único propietario para conservar sus datos.
+          </p>
           <div className="flex flex-wrap gap-3">
             <button
               onClick={async () => {
                 setExporting(true);
                 try {
-                  const res = await fetch('/api/gdpr/export', { credentials: 'include', headers: apiHeaders() });
-                  if (!res.ok) { alert('Error al exportar datos'); return; }
-                  const data = await res.json();
+                  const response = await apiFetch('/api/gdpr/export', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json', ...apiHeaders() },
+                  });
+                  if (!response.ok) {
+                    const error = await response.json().catch(() => ({}));
+                    throw new Error(error.error || 'No se pudieron exportar los datos.');
+                  }
+                  const data = await response.json();
                   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
                   const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a'); a.href = url; a.download = 'nexora-export.json'; a.click();
+                  const link = document.createElement('a');
+                  link.href = url;
+                  link.download = 'nexora-datos-personales.json';
+                  document.body.appendChild(link);
+                  link.click();
+                  link.remove();
                   URL.revokeObjectURL(url);
-                } finally { setExporting(false); }
+                } catch (error) {
+                  alert(error instanceof Error ? error.message : 'Error al exportar los datos.');
+                } finally {
+                  setExporting(false);
+                }
               }}
-              disabled={exporting}
+              disabled={exporting || deletingAccount}
               className="px-5 py-2.5 bg-purple-600 text-white rounded-lg text-[13px] font-medium hover:bg-purple-700 transition-colors disabled:opacity-50 flex items-center gap-2"
             >
-              <Download className="w-4 h-4" /> {exporting ? 'Exportando...' : 'Exportar mis datos'}
+              {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              {exporting ? 'Preparando exportación...' : 'Exportar mis datos'}
             </button>
             <button
               onClick={() => setShowDeleteConfirm(true)}
-              className="px-5 py-2.5 bg-red-600 text-white rounded-lg text-[13px] font-medium hover:bg-red-700 transition-colors flex items-center gap-2"
+              disabled={exporting || deletingAccount}
+              className="px-5 py-2.5 bg-red-600 text-white rounded-lg text-[13px] font-medium hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center gap-2"
             >
-              <AlertTriangle className="w-4 h-4" /> Eliminar cuenta
+              <Trash2 className="w-4 h-4" /> Eliminar mi cuenta
             </button>
           </div>
           {showDeleteConfirm && (
-            <div className="mt-4 p-4 rounded-xl bg-red-50 border border-red-200">
-              <p className="text-[13px] font-medium text-red-800 mb-3">Esta acción es irreversible. Se eliminarán todos tus datos.</p>
+            <div className={`mt-5 p-4 rounded-xl border ${isDarkMode ? 'bg-red-950/30 border-red-900' : 'bg-red-50 border-red-200'}`}>
+              <p className={`text-[13px] font-semibold mb-2 ${isDarkMode ? 'text-red-200' : 'text-red-800'}`}>
+                Esta acción es irreversible. Si eres el único propietario de una clínica, solicita a Nexora la transferencia de propiedad antes de eliminar tu cuenta. La eliminación de tu cuenta no debe borrar los datos de una clínica compartida.
+              </p>
+              <p className={`text-[12px] mb-3 ${isDarkMode ? 'text-red-300/80' : 'text-red-700'}`}>
+                Confirma con tu contraseña. Las cuentas que utilizan únicamente Google deben solicitar la eliminación mediante el canal de privacidad de Nexora.
+              </p>
               <input
                 type="password"
-                placeholder="Introduce tu contraseña para confirmar"
+                autoComplete="current-password"
+                placeholder="Contraseña de tu cuenta"
                 value={deletePassword}
-                onChange={(e) => setDeletePassword(e.target.value)}
-                className="w-full max-w-sm px-4 py-2 rounded-lg border border-red-300 text-[14px] outline-none mb-3"
+                onChange={(event) => setDeletePassword(event.target.value)}
+                className="w-full max-w-sm px-4 py-2 rounded-lg border border-red-300 text-[14px] outline-none mb-3 dark:bg-slate-900 dark:text-white dark:border-red-900"
               />
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   onClick={async () => {
-                    const res = await fetch('/api/gdpr/delete', {
-                      method: 'POST',
-                      credentials: 'include',
-                      headers: { 'Content-Type': 'application/json', ...apiHeaders() },
-                      body: JSON.stringify({ password: deletePassword }),
-                    });
-                    if (res.ok) {
+                    setDeletingAccount(true);
+                    try {
+                      const response = await apiFetch('/api/gdpr/delete', {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json', ...apiHeaders() },
+                        body: JSON.stringify({ password: deletePassword }),
+                      });
+                      const data = await response.json().catch(() => ({}));
+                      if (!response.ok) throw new Error(data.error || 'No se pudo eliminar la cuenta.');
                       localStorage.clear();
                       window.location.href = '/';
-                    } else {
-                      const err = await res.json();
-                      alert(err.error || 'Error al eliminar cuenta');
+                    } catch (error) {
+                      alert(error instanceof Error ? error.message : 'Error al eliminar la cuenta.');
+                    } finally {
+                      setDeletingAccount(false);
                     }
-                    setShowDeleteConfirm(false);
-                    setDeletePassword('');
                   }}
-                  className="px-4 py-2 bg-red-600 text-white rounded-lg text-[13px] font-medium hover:bg-red-700"
+                  disabled={deletingAccount || !deletePassword}
+                  className="px-4 py-2 bg-red-600 text-white rounded-lg text-[13px] font-medium hover:bg-red-700 disabled:opacity-50 flex items-center gap-2"
                 >
+                  {deletingAccount && <Loader2 className="w-4 h-4 animate-spin" />}
                   Confirmar eliminación
                 </button>
                 <button
                   onClick={() => { setShowDeleteConfirm(false); setDeletePassword(''); }}
-                  className="px-4 py-2 bg-white text-slate-700 rounded-lg text-[13px] font-medium ring-1 ring-slate-200"
+                  disabled={deletingAccount}
+                  className="px-4 py-2 bg-white text-slate-700 rounded-lg text-[13px] font-medium ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700"
                 >
                   Cancelar
                 </button>

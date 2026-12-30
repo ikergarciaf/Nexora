@@ -1,7 +1,8 @@
+import { COMMERCIAL_PLANS, type CommercialPlanKey } from '../../../shared/commercialPlans';
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Loader2, CheckCircle, CreditCard, Lock } from 'lucide-react';
-import { setTokens } from '../../services/httpClient';
+import { api, setTokens } from '../../services/httpClient';
 
 const CLINIC_TYPES = [
   { value: 'Fisioterapia', label: 'Fisioterapia', desc: 'Nexora Fisioterapia' },
@@ -17,65 +18,45 @@ interface DemoFormProps {
   initialData?: Record<string, string>;
 }
 
-const PLAN_LABELS: Record<string, string> = {
-  STARTER: 'Starter',
-  PRO: 'Pro',
-  PREMIUM: 'Premium',
-};
-
-const PLAN_PRICES: Record<string, { monthly: number; yearly: number }> = {
-  STARTER: { monthly: 29, yearly: 24 },
-  PRO: { monthly: 59, yearly: 49 },
-  PREMIUM: { monthly: 89, yearly: 75 },
+const SPECIALTY_TO_CLINIC_TYPE: Record<string, string> = {
+  dental: 'Odontología',
+  fisioterapia: 'Fisioterapia',
+  nutricion: 'Nutrición',
+  psicologos: 'Psicología',
+  estetica: 'Estética',
+  general: 'Medicina General',
 };
 
 export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps) {
   const navigate = useNavigate();
-  const isQuote = initialData.type === 'quote';
-  const plan = initialData.plan || '';
+  const isQuote = initialData.type === 'quote' || (initialData.type !== 'trial' && Boolean(initialData.plan));
+  const plan = (initialData.plan || '').toUpperCase();
   const intervalParam = initialData.interval || 'month';
   const isAnnual = intervalParam === 'year';
-  const planLabel = PLAN_LABELS[plan] || '';
-  const planPrice = PLAN_PRICES[plan];
+  const selectedPlan = Object.hasOwn(COMMERCIAL_PLANS, plan) ? COMMERCIAL_PLANS[plan as CommercialPlanKey] : undefined;
+  const planLabel = selectedPlan?.name || '';
+  const planPrice = selectedPlan;
   const price = planPrice ? (isAnnual ? planPrice.yearly : planPrice.monthly) : 0;
 
   const [step, setStep] = useState<'form' | 'success'>('form');
   const [loading, setLoading] = useState(false);
-  const [purchasing, setPurchasing] = useState(false);
   const [error, setError] = useState('');
+  const [verificationSent, setVerificationSent] = useState(true);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone: '',
-    clinicType: initialData.specialty || 'Fisioterapia',
+    clinicType: CLINIC_TYPES.some(type => type.value === initialData.specialty)
+      ? initialData.specialty!
+      : SPECIALTY_TO_CLINIC_TYPE[initialData.specialty || ''] || 'Fisioterapia',
     clinicName: '',
     password: '',
     acceptTerms: false,
+    acceptPrivacy: false,
   });
 
   const handleChange = (field: string, value: string | boolean) => {
     setFormData(prev => ({ ...prev, [field]: value }));
-  };
-
-  const goToCheckout = async (token: string, tenantId: string) => {
-    setPurchasing(true);
-    try {
-      const res = await fetch('/api/billing/checkout', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-tenant-id': tenantId,
-        },
-        body: JSON.stringify({ planKey: plan, interval: intervalParam }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al iniciar pago');
-      if (data.url) window.location.href = data.url;
-    } catch (err: any) {
-      setError(err.message);
-      setPurchasing(false);
-    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -85,25 +66,42 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
 
     try {
       if (isQuote) {
+        if (!formData.acceptPrivacy) {
+          setError('Debes aceptar la política de privacidad para enviar la solicitud.');
+          return;
+        }
+        const response = await fetch('/api/public/demo-request', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: formData.name,
+            email: formData.email,
+            phone: formData.phone,
+            clinicType: formData.clinicType,
+            clinicName: formData.clinicName,
+            ...(plan ? { plan } : {}),
+            ...(plan ? { interval: intervalParam } : {}),
+            acceptPrivacy: true,
+          }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'No se pudo enviar la solicitud.');
         setStep('success');
         return;
       }
 
       if (!formData.acceptTerms) {
         setError('Debes aceptar los términos y condiciones');
-        setLoading(false);
         return;
       }
 
-      const res = await fetch('/api/auth/demo-register', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al registrarse');
+      const data = await api.post<{
+        accessToken: string; user: unknown; tenant: { id: string; name: string };
+        emailVerificationSent?: boolean;
+      }>('/api/auth/demo-register', formData);
+      if (!data) throw new Error('No se pudo completar el registro.');
+      setVerificationSent(data.emailVerificationSent !== false);
 
       const accessToken = data.accessToken;
       const tenantId = data.tenant?.id;
@@ -112,11 +110,6 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
       localStorage.setItem('user_info', JSON.stringify(data.user));
       localStorage.setItem('active_tenant_id', tenantId);
       localStorage.setItem('clinic-name', data.tenant.name);
-
-      if (plan) {
-        await goToCheckout(accessToken, tenantId);
-        return;
-      }
 
       setStep('success');
     } catch (err: any) {
@@ -137,17 +130,19 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         </h2>
         <p className="mt-2 text-gray-500">
           {isQuote
-            ? 'Recibirás una propuesta personalizada en tu correo en menos de 24h.'
-            : 'Tu prueba gratuita de 14 días ha comenzado. Bienvenido/a a Nexora.'}
+            ? 'Hemos recibido tu solicitud. Revisaremos la información y te contactaremos para concretar una demostración y el alcance del servicio.'
+            : verificationSent
+              ? 'Tu clínica de prueba se ha creado. Revisa tu correo y confirma tu dirección para completar la activación.'
+              : 'Tu clínica se ha creado, pero no se pudo enviar el correo de verificación. Contacta con el administrador de Nexora antes de intentar registrarte de nuevo.'}
         </p>
         <button
           onClick={() => {
             onSuccess();
-            if (!isQuote) navigate('/dashboard');
+            if (!isQuote) navigate(verificationSent ? '/login' : '/');
           }}
           className="mt-8 bg-[#008477] text-white px-8 py-3 rounded-xl font-bold hover:bg-[#007066] transition-colors"
         >
-          {isQuote ? 'Volver' : 'Ir a mi panel'}
+          {isQuote || !verificationSent ? 'Cerrar' : 'Ir al inicio de sesión'}
         </button>
       </div>
     );
@@ -165,33 +160,33 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         </h2>
         <p className="mt-1 text-sm text-gray-500">
           {isQuote
-            ? 'Te contactaremos en menos de 24h.'
+            ? 'Te contactaremos para revisar las necesidades de tu centro.'
             : plan
-              ? `Crea tu cuenta y paga. Sin permanencia.`
+              ? 'Empieza con la prueba de 14 días. Podrás contratar el plan desde tu cuenta.'
               : 'Sin compromiso. Sin tarjeta.'}
         </p>
         {plan && (
           <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#008477]/10 text-[#008477] text-sm font-medium">
             <CreditCard className="w-4 h-4" />
-            {planLabel} — {price}€/{isAnnual ? 'año' : 'mes'}
+            {planLabel} · Precio de referencia: {price}€/{isAnnual ? 'mes (equivalente anual)' : 'mes'}
             {isAnnual && <span className="text-xs opacity-75">(facturado anualmente)</span>}
           </div>
         )}
       </div>
 
       {error && (
-        <div className="mb-4 bg-red-50 text-red-600 p-3 rounded-lg text-sm font-medium border border-red-100">
+        <div role="alert" className="mb-4 bg-red-50 text-red-600 p-3 rounded-lg text-sm font-medium border border-red-100">
           {error}
         </div>
       )}
 
       <form className="space-y-4" onSubmit={handleSubmit}>
         <div>
-          <label className="block text-sm font-bold text-gray-700">
+          <label htmlFor="demo-name" className="block text-sm font-bold text-gray-700">
             Nombre completo <span className="text-red-500">*</span>
           </label>
           <input
-            type="text" required value={formData.name}
+            id="demo-name" autoComplete="name" type="text" required value={formData.name}
             onChange={(e) => handleChange('name', e.target.value)}
             className="mt-1 block w-full px-3 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-[#008477] focus:border-[#008477] sm:text-sm font-medium"
             placeholder="Dr. García" minLength={2} maxLength={100}
@@ -199,11 +194,11 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-gray-700">
+          <label htmlFor="demo-email" className="block text-sm font-bold text-gray-700">
             Correo electrónico <span className="text-red-500">*</span>
           </label>
           <input
-            type="email" required value={formData.email}
+            id="demo-email" autoComplete="email" type="email" required value={formData.email}
             onChange={(e) => handleChange('email', e.target.value)}
             className="mt-1 block w-full px-3 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-[#008477] focus:border-[#008477] sm:text-sm font-medium"
             placeholder="tu@email.com"
@@ -211,11 +206,11 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-gray-700">
+          <label htmlFor="demo-phone" className="block text-sm font-bold text-gray-700">
             Teléfono <span className="text-red-500">*</span>
           </label>
           <input
-            type="tel" required value={formData.phone}
+            id="demo-phone" autoComplete="tel" type="tel" required value={formData.phone}
             onChange={(e) => handleChange('phone', e.target.value)}
             className="mt-1 block w-full px-3 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-[#008477] focus:border-[#008477] sm:text-sm font-medium"
             placeholder="+34 600 000 000"
@@ -223,11 +218,11 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-gray-700">
+          <label htmlFor="demo-type" className="block text-sm font-bold text-gray-700">
             Tipo de clínica <span className="text-red-500">*</span>
           </label>
           <select
-            required value={formData.clinicType}
+            id="demo-type" required value={formData.clinicType}
             onChange={(e) => handleChange('clinicType', e.target.value)}
             className="mt-1 block w-full px-3 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-[#008477] focus:border-[#008477] sm:text-sm font-medium bg-white"
           >
@@ -238,11 +233,11 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-gray-700">
+          <label htmlFor="demo-clinic" className="block text-sm font-bold text-gray-700">
             Nombre de tu clínica <span className="text-red-500">*</span>
           </label>
           <input
-            type="text" required value={formData.clinicName}
+            id="demo-clinic" autoComplete="organization" type="text" required value={formData.clinicName}
             onChange={(e) => handleChange('clinicName', e.target.value)}
             className="mt-1 block w-full px-3 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-[#008477] focus:border-[#008477] sm:text-sm font-medium"
             placeholder="Ej. Clínica Fisioterapia Salud" minLength={2} maxLength={200}
@@ -250,57 +245,66 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
         </div>
 
         {!isQuote && (
-          <>
-            <div>
-              <label className="block text-sm font-bold text-gray-700">
-                Contraseña <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="password" required minLength={8} value={formData.password}
-                onChange={(e) => handleChange('password', e.target.value)}
-                className="mt-1 block w-full px-3 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-[#008477] focus:border-[#008477] sm:text-sm font-medium"
-                placeholder="Mínimo 8 caracteres"
-              />
-            </div>
+          <div>
+            <label htmlFor="demo-password" className="block text-sm font-bold text-gray-700">
+              Contraseña <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="demo-password" type="password" required minLength={8} value={formData.password}
+              onChange={(e) => handleChange('password', e.target.value)}
+              className="mt-1 block w-full px-3 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-[#008477] focus:border-[#008477] sm:text-sm font-medium"
+              placeholder="Mínimo 8 caracteres"
+            />
+          </div>
+        )}
 
-            <div className="flex items-start gap-2">
-              <input
-                type="checkbox" id="acceptTerms" required
-                checked={formData.acceptTerms}
-                onChange={(e) => handleChange('acceptTerms', e.target.checked)}
-                className="mt-1 h-4 w-4 text-[#008477] border-gray-300 rounded focus:ring-[#008477]"
-              />
-              <label htmlFor="acceptTerms" className="text-xs text-gray-500">
-                Acepto los{' '}
-                <Link to="/terminos" target="_blank" className="text-[#008477] hover:underline">términos y condiciones</Link>
-                {' '}y la{' '}
-                <Link to="/privacidad" target="_blank" className="text-[#008477] hover:underline">política de privacidad</Link>
-                . Autorizo el tratamiento de mis datos para la gestión de la cuenta.
-              </label>
-            </div>
-          </>
+        {isQuote ? (
+          <div className="flex items-start gap-2">
+            <input
+              type="checkbox" id="acceptPrivacy" required
+              checked={formData.acceptPrivacy}
+              onChange={(e) => handleChange('acceptPrivacy', e.target.checked)}
+              className="mt-1 h-4 w-4 text-[#008477] border-gray-300 rounded focus:ring-[#008477]"
+            />
+            <label htmlFor="acceptPrivacy" className="text-xs text-gray-500">
+              He leído la <Link to="/privacidad" target="_blank" className="text-[#008477] hover:underline">información de privacidad</Link> y solicito que contacten conmigo para responder a esta consulta.
+            </label>
+          </div>
+        ) : (
+          <div className="flex items-start gap-2">
+            <input
+              type="checkbox" id="acceptTerms" required
+              checked={formData.acceptTerms}
+              onChange={(e) => handleChange('acceptTerms', e.target.checked)}
+              className="mt-1 h-4 w-4 text-[#008477] border-gray-300 rounded focus:ring-[#008477]"
+            />
+            <label htmlFor="acceptTerms" className="text-xs text-gray-500">
+              Acepto los{' '}
+              <Link to="/terminos" target="_blank" className="text-[#008477] hover:underline">términos y condiciones</Link>
+              {' '}y la{' '}
+              <Link to="/privacidad" target="_blank" className="text-[#008477] hover:underline">política de privacidad</Link>
+              . He leído la información de privacidad sobre la gestión de la cuenta.
+            </label>
+          </div>
         )}
 
         <button
-          type="submit" disabled={loading || purchasing}
+          type="submit" disabled={loading}
           className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-black text-white bg-[#008477] hover:bg-[#007066] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#008477] disabled:opacity-70 transition-colors"
         >
-          {loading || purchasing ? (
+          {loading ? (
             <Loader2 className="w-5 h-5 animate-spin" />
-          ) : plan ? (
-            <>
-              <Lock className="w-4 h-4" />
-              Pago Seguro — {price}€/{isAnnual ? 'año' : 'mes'}
-            </>
+          ) : isQuote ? (
+            'Enviar solicitud'
           ) : (
             'Empezar prueba gratis'
           )}
         </button>
 
-        <p className="text-center text-xs text-gray-400 flex items-center justify-center gap-1">
+        {!isQuote && <p className="text-center text-xs text-gray-400 flex items-center justify-center gap-1">
           <Lock className="w-3 h-3" />
-          Pago seguro vía Stripe. Aceptamos tarjeta, PayPal, Bizum y más.
-        </p>
+          Registro de prueba. No se realiza ningún cargo al crear la cuenta.
+        </p>}
 
         <div className="text-center pt-2 border-t border-gray-100">
           <span className="text-sm text-gray-500">¿Ya tienes cuenta? </span>

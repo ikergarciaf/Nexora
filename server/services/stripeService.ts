@@ -1,3 +1,4 @@
+import { COMMERCIAL_PLANS, COMMERCIAL_PLAN_KEYS } from '../../shared/commercialPlans.ts';
 import Stripe from 'stripe';
 import logger from './logger.ts';
 
@@ -41,55 +42,16 @@ export interface PlanConfig {
   features: string[];
 }
 
-export const PRICING_PLANS: Record<string, PlanConfig> = {
-  STARTER: {
-    name: 'Starter',
+export const PRICING_PLANS: Record<string, PlanConfig> = Object.fromEntries(
+  COMMERCIAL_PLAN_KEYS.map(key => [key, {
+    name: COMMERCIAL_PLANS[key].name,
     priceIds: {
-      month: process.env.STRIPE_PRICE_STARTER || '',
-      year: process.env.STRIPE_PRICE_STARTER_YEAR || '',
+      month: process.env['STRIPE_PRICE_' + key] || '',
+      year: process.env['STRIPE_PRICE_' + key + '_YEAR'] || '',
     },
-    features: [
-      'Gestión de pacientes ilimitada',
-      'Agenda inteligente',
-      'Historial clínico digital',
-      'Recordatorios automáticos',
-      'Facturación básica',
-      '1 profesional',
-    ],
-  },
-  PRO: {
-    name: 'Pro',
-    priceIds: {
-      month: process.env.STRIPE_PRICE_PRO || '',
-      year: process.env.STRIPE_PRICE_PRO_YEAR || '',
-    },
-    features: [
-      'Todo lo de Starter',
-      'Hasta 5 profesionales',
-      'IA generativa',
-      'Asistente IA en WhatsApp',
-      'Firma digital',
-      'Facturación avanzada + Stripe',
-      'Campañas de email marketing',
-      'Gestión de inventario',
-      'Soporte prioritario',
-    ],
-  },
-  PREMIUM: {
-    name: 'Premium',
-    priceIds: {
-      month: process.env.STRIPE_PRICE_PREMIUM || '',
-      year: process.env.STRIPE_PRICE_PREMIUM_YEAR || '',
-    },
-    features: [
-      'Todo lo de Pro',
-      'Profesionales ilimitados',
-      'Portal del paciente',
-      'Panel de análisis avanzado',
-      'Soporte dedicado 24/7',
-    ],
-  },
-};
+    features: [...COMMERCIAL_PLANS[key].features],
+  }]),
+);
 
 export function getPlanByPriceId(priceId: string): string | null {
   for (const [key, plan] of Object.entries(PRICING_PLANS)) {

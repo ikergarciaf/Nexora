@@ -15,7 +15,7 @@ import { publicRouter } from "./server/routes/public.ts";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import logger from "./server/services/logger.ts";
 import prisma from "./server/db.ts";
-import { requireAuth, csrfProtection } from "./server/middlewares/auth.ts";
+import { csrfProtection } from "./server/middlewares/auth.ts";
 import { validateStripePrices } from "./server/services/stripeService.ts";
 import { errorHandler } from "./server/middlewares/errorHandler.ts";
 import "dotenv/config";
@@ -59,7 +59,8 @@ function validateEnvironment(): void {
 
   if (isProd) {
     const missingStripe = STRIPE_KEYS.filter(k => !process.env[k]);
-    const missingEmail = EMAIL_KEYS.filter(k => !process.env[k]);
+    const resendConfigured = Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM);
+    const missingEmail = resendConfigured ? [] : EMAIL_KEYS.filter(k => !process.env[k]);
     if (missingStripe.length > 0) {
       warnings.push(`Stripe is not fully configured. Missing: ${missingStripe.join(', ')}`);
     }
@@ -276,8 +277,21 @@ async function startServer() {
   app.use("/api/auth/google", authLimiter);
 
   app.use('/api', (req, res, next) => {
-    const skipPaths = ['/webhooks', '/health', '/auth', '/tenant'];
-    if (skipPaths.some(p => req.path.startsWith(p))) {
+    // Exempt only unauthenticated auth endpoints. Authenticated mutations such
+    // as POST /auth/tenants must pass CSRF validation like the rest of the API.
+    const csrfExemptPaths = [
+      '/webhooks',
+      '/health',
+      '/public',
+      '/auth/register',
+      '/auth/login',
+      '/auth/forgot-password',
+      '/auth/reset-password',
+      '/auth/google',
+      '/auth/demo-register',
+    ];
+    const isExempt = csrfExemptPaths.some(path => req.path === path || req.path.startsWith(path + '/'));
+    if (isExempt) {
       next();
       return;
     }
@@ -289,7 +303,16 @@ async function startServer() {
   app.use("/api/upload", uploadRouter);
   app.use("/api/public", publicRouter);
 
-  app.use('/uploads', requireAuth, express.static(path.resolve(__dirname, 'public', 'uploads')));
+  // Only public clinic logos are served from this directory. Patient documents are never exposed via static hosting.
+  app.get('/uploads/:filename', (req, res) => {
+    const filename = path.basename(req.params.filename);
+    if (!/^logo-[a-zA-Z0-9-]+\.(png|jpg|jpeg|gif|webp)$/.test(filename)) {
+      return res.status(404).end();
+    }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.sendFile(path.join(process.env.UPLOAD_DIR || path.resolve(process.cwd(), 'public', 'uploads'), filename));
+  });
 
   if (process.env.NODE_ENV !== "production") {
     const { createServer: createViteServer } = await import("vite");

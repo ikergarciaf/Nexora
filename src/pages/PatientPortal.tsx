@@ -1,14 +1,17 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { Calendar, Clock, ChevronLeft, XCircle, Loader2, Phone, Mail, Repeat } from 'lucide-react';
 
 export default function PatientPortal() {
   const { slug, patientId } = useParams<{ slug: string; patientId: string }>();
-  interface PortalData { patient: { fullName: string; email?: string; phone?: string }; clinicName: string; upcomingAppointments: AppointmentData[]; pastAppointments: AppointmentData[]; }
+  const [searchParams] = useSearchParams();
+  const portalToken = searchParams.get('token') || '';
+  interface PortalData { patient: { fullName: string; email?: string; phone?: string }; clinicName: string; timezone: string; upcomingAppointments: AppointmentData[]; pastAppointments: AppointmentData[]; }
   interface AppointmentData { id: string; startTime: string; status: string; }
   const [data, setData] = useState<PortalData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [rescheduling, setRescheduling] = useState<string | null>(null);
   const [rescheduleDate, setRescheduleDate] = useState('');
@@ -19,12 +22,12 @@ export default function PatientPortal() {
   useEffect(() => {
     if (!slug || !patientId) return;
     setLoading(true);
-    fetch(`/api/public/${slug}/portal/${patientId}`)
+    fetch(`/api/public/${slug}/portal/${patientId}?token=${encodeURIComponent(portalToken)}`)
       .then(r => r.json())
       .then(d => { if (d.error) setError(d.error); else setData(d); })
       .catch(() => setError('Error al cargar portal'))
       .finally(() => setLoading(false));
-  }, [slug, patientId]);
+  }, [slug, patientId, portalToken]);
 
   const handleCancel = async (appointmentId: string) => {
     if (!confirm('¿Estás seguro de cancelar esta cita?')) return;
@@ -33,23 +36,33 @@ export default function PatientPortal() {
       const res = await fetch(`/api/public/${slug}/portal/${patientId}/cancel`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ appointmentId }),
+        body: JSON.stringify({ appointmentId, token: portalToken }),
       });
       if (res.ok) {
         setData((prev: PortalData | null) => prev ? ({
           ...prev,
           upcomingAppointments: prev.upcomingAppointments.filter(a => a.id !== appointmentId),
         }) : prev);
+      } else {
+        const result = await res.json().catch(() => ({}));
+        setActionError(result.error || 'No se pudo cancelar la cita.');
       }
+    } catch {
+      setActionError('No se pudo conectar para cancelar la cita.');
     } finally {
       setCancelling(null);
     }
   };
 
-  const openReschedule = (apt: any) => {
-    const d = new Date(apt.startTime);
-    setRescheduleDate(d.toISOString().slice(0, 10));
-    setRescheduleTime(d.toTimeString().slice(0, 5));
+  const openReschedule = (apt: AppointmentData) => {
+    const timeZone = data?.timezone || 'Europe/Madrid';
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(new Date(apt.startTime));
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    setRescheduleDate(`${values.year}-${values.month}-${values.day}`);
+    setRescheduleTime(`${values.hour}:${values.minute}`);
     setRescheduling(apt.id);
     setRescheduleError('');
   };
@@ -59,11 +72,24 @@ export default function PatientPortal() {
     setResubmitting(true);
     setRescheduleError('');
     try {
-      const newStartTime = new Date(`${rescheduleDate}T${rescheduleTime}:00`).toISOString();
+      const [year, month, day] = rescheduleDate.split('-').map(Number);
+      const [hour, minute] = rescheduleTime.split(':').map(Number);
+      const target = Date.UTC(year, month - 1, day, hour, minute);
+      let utcGuess = target;
+      const timeZone = data?.timezone || 'Europe/Madrid';
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const local = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(utcGuess));
+        const values = Object.fromEntries(local.map(part => [part.type, part.value]));
+        const represented = Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day), Number(values.hour), Number(values.minute));
+        const difference = target - represented;
+        if (difference === 0) break;
+        utcGuess += difference;
+      }
+      const newStartTime = new Date(utcGuess).toISOString();
       const res = await fetch(`/api/public/${slug}/portal/${patientId}/reschedule`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ appointmentId: rescheduling, newStartTime }),
+        body: JSON.stringify({ appointmentId: rescheduling, newStartTime, token: portalToken }),
       });
       if (!res.ok) { const err = await res.json(); setRescheduleError(err.error || 'Error al reprogramar'); return; }
       const updated = await res.json();
@@ -75,11 +101,11 @@ export default function PatientPortal() {
       }) : prev);
       setRescheduling(null);
     } catch { setRescheduleError('Error de conexión'); }
-    setResubmitting(false);
+    finally { setResubmitting(false); }
   };
 
-  const formatDate = (d: string) => new Date(d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const formatTime = (d: string) => new Date(d).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const formatDate = (d: string) => new Date(d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: data?.timezone || 'Europe/Madrid' });
+  const formatTime = (d: string) => new Date(d).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: data?.timezone || 'Europe/Madrid' });
 
   if (!slug || !patientId) {
     return <div className="min-h-screen flex items-center justify-center text-gray-500">Enlace inválido</div>;
@@ -104,6 +130,7 @@ export default function PatientPortal() {
             </div>
 
             <div className="bg-white rounded-2xl shadow-sm p-6">
+              {actionError && <div className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{actionError}</div>}
               <h3 className="font-bold text-gray-700 mb-4 flex items-center gap-2"><Calendar className="w-4 h-4 text-[#008477]" /> Próximas citas</h3>
               {data.upcomingAppointments.length === 0 ? (
                 <p className="text-gray-400 text-sm">No tienes citas próximas</p>

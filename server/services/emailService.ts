@@ -1,5 +1,8 @@
 import nodemailer from 'nodemailer';
+import type { Transporter } from 'nodemailer';
 import logger from './logger.ts';
+import { isResendConfigured, sendWithResend } from './resendEmail.ts';
+import { randomUUID } from 'node:crypto';
 
 export function escapeHtml(str: string): string {
   return str
@@ -10,8 +13,14 @@ export function escapeHtml(str: string): string {
     .replace(/'/g, '&#039;');
 }
 
-let transporter: nodemailer.Transporter | null = null;
+let transporter: Transporter | null = null;
 let smtpVerified = false;
+
+export function isEmailConfigured(): boolean {
+  return isResendConfigured() || Boolean(
+    process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS && process.env.SMTP_FROM,
+  );
+}
 
 interface EmailJob {
   to: string;
@@ -23,7 +32,8 @@ interface EmailJob {
 
 const emailQueue: EmailJob[] = [];
 let processingQueue = false;
-const MAX_QUEUE_SIZE = parseInt(process.env.EMAIL_QUEUE_MAX || '100', 10);
+const configuredQueueSize = Number.parseInt(process.env.EMAIL_QUEUE_MAX || '100', 10);
+const MAX_QUEUE_SIZE = Number.isSafeInteger(configuredQueueSize) && configuredQueueSize > 0 ? Math.min(configuredQueueSize, 1000) : 100;
 const SEND_RETRY_ATTEMPTS = 3;
 
 async function sleep(ms: number): Promise<void> {
@@ -33,42 +43,60 @@ async function sleep(ms: number): Promise<void> {
 async function processQueue(): Promise<void> {
   if (processingQueue) return;
   processingQueue = true;
-  const from = process.env.SMTP_FROM || 'noreply@nexora.com';
-  const t = await getTransporter();
 
-  while (emailQueue.length > 0) {
-    const job = emailQueue.shift()!;
-    if (!t) {
-      logger.warn({ to: job.to, subject: job.subject }, 'Email queued but SMTP not configured');
-      job.resolve(false);
-      continue;
-    }
-
-    let sent = false;
-    let lastErr: any = null;
-    for (let attempt = 1; attempt <= SEND_RETRY_ATTEMPTS; attempt++) {
+  try {
+    const useResend = isResendConfigured();
+    const from = process.env.SMTP_FROM || '';
+    let t: Transporter | null = null;
+    if (!useResend) {
       try {
-        await t.sendMail({ from, to: job.to, subject: job.subject, text: job.text, html: job.html });
-        logger.info({ to: job.to, subject: job.subject }, 'Email sent from queue');
-        sent = true;
-        break;
-      } catch (err) {
-        lastErr = err;
-        logger.warn({ to: job.to, attempt }, 'Email send attempt failed, retrying');
-        const backoff = 500 * Math.pow(2, attempt - 1);
-        await sleep(backoff);
+        t = await getTransporter();
+      } catch (error) {
+        logger.error({ error }, 'Unable to initialize SMTP transport');
       }
     }
 
-    if (!sent) {
-      logger.error({ error: lastErr, to: job.to }, 'Email from queue failed after retries');
+    while (emailQueue.length > 0) {
+      const job = emailQueue.shift()!;
+      if (!useResend && !t) {
+        logger.warn('Email skipped because no email provider is configured');
+        job.resolve(false);
+        continue;
+      }
+
+      let sent = false;
+      let lastErr: unknown = null;
+      const idempotencyKey = randomUUID();
+      for (let attempt = 1; attempt <= SEND_RETRY_ATTEMPTS; attempt++) {
+        try {
+          if (useResend) {
+            await sendWithResend({ to: job.to, subject: job.subject, text: job.text, html: job.html }, idempotencyKey);
+          } else {
+            await t!.sendMail({ from, to: job.to, subject: job.subject, text: job.text, html: job.html });
+          }
+          logger.info({ to: job.to, subject: job.subject }, 'Email sent from queue');
+          sent = true;
+          break;
+        } catch (err) {
+          lastErr = err;
+          logger.warn({ to: job.to, attempt }, 'Email send attempt failed, retrying');
+          if (attempt < SEND_RETRY_ATTEMPTS) {
+            await sleep(500 * Math.pow(2, attempt - 1));
+          }
+        }
+      }
+
+      if (!sent) {
+        logger.error({ error: lastErr, to: job.to }, 'Email from queue failed after retries');
+      }
+      job.resolve(sent);
     }
-    job.resolve(sent);
+  } finally {
+    processingQueue = false;
   }
-  processingQueue = false;
 }
 
-async function getTransporter(): Promise<nodemailer.Transporter | null> {
+async function getTransporter(): Promise<Transporter | null> {
   if (transporter && smtpVerified) return transporter;
 
   const host = process.env.SMTP_HOST;
@@ -76,8 +104,9 @@ async function getTransporter(): Promise<nodemailer.Transporter | null> {
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
 
-  if (!host || !user || !pass) {
-    logger.warn('SMTP not configured. Emails will be logged to console only.');
+  const from = process.env.SMTP_FROM;
+  if (!host || !user || !pass || !from) {
+    logger.warn('SMTP_HOST, SMTP_USER, SMTP_PASS and SMTP_FROM must be configured. Emails will not be sent.');
     return null;
   }
 
@@ -107,6 +136,11 @@ export async function verifySmtpConnection(): Promise<boolean> {
   return t !== null && smtpVerified;
 }
 
+export async function isEmailReady(): Promise<boolean> {
+  if (isResendConfigured()) return true;
+  return verifySmtpConnection();
+}
+
 export function sendEmail(options: {
   to: string;
   subject: string;
@@ -117,7 +151,8 @@ export function sendEmail(options: {
     // enforce queue size
     if (emailQueue.length >= MAX_QUEUE_SIZE) {
       // drop oldest
-      emailQueue.shift();
+      const dropped = emailQueue.shift();
+      dropped?.resolve(false);
       logger.warn({ queueSize: emailQueue.length }, 'Email queue full, dropping oldest job');
     }
     emailQueue.push({ ...options, resolve });
