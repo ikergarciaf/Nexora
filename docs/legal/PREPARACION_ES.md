@@ -17,6 +17,14 @@ Documentos de trabajo sujetos a revisión profesional. No acreditan por sí mism
 - Revisar los textos informativos de cada formulario y el inventario real de tecnologías del despliegue.
 - Obtener revisión profesional antes de admitir datos reales o aceptar contrataciones.
 
+## Modelos de trabajo
+
+- [Acuerdo de encargo](ENCARGO_BORRADOR.md)
+- [Registro de actividades](REGISTRO_TRATAMIENTOS_BORRADOR.md)
+- [Oferta para clínicas](OFERTA_B2B_BORRADOR.md)
+
+La marca comercial puede diferir del nombre legal del titular. Antes de adoptarla, consultar signos idénticos y similares en las bases de la OEPM y EUIPO, atendiendo a los productos y servicios. La disponibilidad de un dominio no acredita la disponibilidad de la marca.
+
 ## Referencias
 
 - [Ley 34/2002](https://www.boe.es/buscar/act.php?id=BOE-A-2002-13758)

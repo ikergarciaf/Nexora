@@ -267,7 +267,7 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
               className="mt-1 h-4 w-4 text-[#008477] border-gray-300 rounded focus:ring-[#008477]"
             />
             <label htmlFor="acceptPrivacy" className="text-xs text-gray-500">
-              He leído la <Link to="/privacidad" target="_blank" className="text-[#008477] hover:underline">política de privacidad</Link> y autorizo a Nexora a utilizar estos datos para responder a esta solicitud.
+              He leído la <Link to="/privacidad" target="_blank" className="text-[#008477] hover:underline">información de privacidad</Link> y solicito que contacten conmigo para responder a esta consulta.
             </label>
           </div>
         ) : (
@@ -283,7 +283,7 @@ export default function DemoForm({ onSuccess, initialData = {} }: DemoFormProps)
               <Link to="/terminos" target="_blank" className="text-[#008477] hover:underline">términos y condiciones</Link>
               {' '}y la{' '}
               <Link to="/privacidad" target="_blank" className="text-[#008477] hover:underline">política de privacidad</Link>
-              . Autorizo el tratamiento de mis datos para la gestión de la cuenta.
+              . He leído la información de privacidad sobre la gestión de la cuenta.
             </label>
           </div>
         )}
