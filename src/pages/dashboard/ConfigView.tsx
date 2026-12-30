@@ -1,3 +1,4 @@
+import { COMMERCIAL_PLANS, COMMERCIAL_PLAN_KEYS } from '../../../shared/commercialPlans';
 import React, { useCallback, useRef, useState } from 'react';
 interface ExtendedClinicConfig {
   name?: string;
@@ -41,11 +42,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
 
   const [planBilling, setPlanBilling] = useState<'monthly' | 'yearly'>('monthly');
 
-  const PLANS = [
-    { key: 'STARTER', name: 'Starter', price: '29€', priceYearly: '24€', features: ['Agenda y gestión de citas', 'Datos administrativos de pacientes', 'Servicios y preferencias del centro', 'Gestión de equipo y permisos', 'Panel de actividad'], popular: false },
-    { key: 'PRO', name: 'Pro', price: '59€', priceYearly: '49€', features: ['Puesta en marcha asistida', 'Revisión del flujo de recepción', 'Sesión de configuración del equipo'], popular: true },
-    { key: 'PREMIUM', name: 'Premium', price: '89€', priceYearly: '75€', features: ['Todo lo incluido en Pro', 'Diseño web para clínica bajo proyecto', 'Preparación de contenidos y publicación', 'Alcance y soporte definidos en propuesta'], popular: false },
-  ];
+  const PLANS = COMMERCIAL_PLAN_KEYS.map(key => ({ key, ...COMMERCIAL_PLANS[key] }));
 
   const handleUpgradePlan = (planKey: string) => {
     const interval = planBilling === 'yearly' ? 'year' : 'month';
@@ -427,7 +424,7 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                 <X className="w-5 h-5 text-gray-400" />
               </button>
               <h3 className={`text-[20px] font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>Cambiar de Plan</h3>
-              <p className="text-[13px] text-gray-400 mb-6">Selecciona el nivel de servicio que te interesa. Te enviaremos una propuesta con el alcance y las condiciones antes de contratar.</p>
+              <p className="text-[13px] text-gray-400 mb-6">Selecciona un plan para revisar la contratación. El alcance del acompañamiento y del diseño web se acuerda por separado.</p>
 
               <div className="flex items-center justify-center gap-2 bg-gray-100 rounded-xl p-1 mb-6 w-fit mx-auto">
                 <button
@@ -452,15 +449,15 @@ export default function ConfigView({ isDarkMode, clinicConfig, onUpdateConfig }:
                     onClick={() => handleUpgradePlan(plan.key)}
                     className={`w-full text-left p-4 rounded-[12px] border transition-all relative ${plan.key === configData.plan ? 'opacity-50 cursor-not-allowed border-gray-200 dark:border-gray-600' : plan.popular ? 'border-[#5469d4] bg-[#5469d4]/5 hover:bg-[#5469d4]/10' : 'border-gray-200 dark:border-gray-600 hover:border-[#5469d4] dark:hover:border-[#5469d4]'}`}
                   >
-                    {plan.popular && <span className="absolute -top-2.5 right-4 px-2.5 py-0.5 bg-[#5469d4] text-white text-[10px] font-bold rounded-full">MÁS POPULAR</span>}
+                    {plan.popular && <span className="absolute -top-2.5 right-4 px-2.5 py-0.5 bg-[#5469d4] text-white text-[10px] font-bold rounded-full">RECOMENDADO</span>}
                     <div className="flex items-center justify-between">
                       <div>
                         <div className={`text-[15px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{plan.name}</div>
                         <div className="text-[12px] text-gray-400 mt-1">{plan.features.join(' · ')}</div>
                       </div>
                       <div className="text-right">
-                        <div className={`text-[18px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{planBilling === 'yearly' ? plan.priceYearly : plan.price}</div>
-                        <div className="text-[11px] text-gray-400">/mes</div>
+                        <div className={`text-[18px] font-bold ${isDarkMode ? 'text-white' : 'text-[#1a1f36]'}`}>{planBilling === 'yearly' ? plan.yearly : plan.monthly}€</div>
+                        <div className="text-[11px] text-gray-400">{planBilling === 'yearly' ? '/mes equivalente' : '/mes'}</div>
                       </div>
                     </div>
                     {plan.key === configData.plan && (
