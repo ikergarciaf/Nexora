@@ -16,6 +16,12 @@ export function escapeHtml(str: string): string {
 let transporter: Transporter | null = null;
 let smtpVerified = false;
 
+export function isEmailConfigured(): boolean {
+  return isResendConfigured() || Boolean(
+    process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS && process.env.SMTP_FROM,
+  );
+}
+
 interface EmailJob {
   to: string;
   subject: string;

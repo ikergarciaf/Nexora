@@ -20,6 +20,22 @@ Render bloquea las conexiones SMTP salientes a los puertos 25, 465 y 587 en sus 
 
 La configuración comercial permanece desactivada hasta completar estas comprobaciones. Los servicios gratuitos de Render sirven para pruebas, con limitaciones de disponibilidad.
 
+## Evidencias del recorrido comercial
+
+Las pruebas automáticas de contratación utilizan Stripe simulado. Cubren los seis precios, el portal, los periodos de facturación y el comportamiento cuando la contratación está desactivada. Las pruebas de correo simulan la respuesta de Resend. Ninguna confirma una entrega o un pago externo.
+
+En un entorno de pruebas independiente, con una clínica ficticia, queda por registrar estas evidencias
+
+1. Abrir la página de prueba, completar el alta y recibir el correo de confirmación.
+2. Entrar en la clínica y crear una cita administrativa con datos ficticios.
+3. Elegir la clínica y el plan, completar el pago de prueba en Stripe y comprobar que el estado confirmado aparece en Nexora.
+4. Cancelar desde el portal de prueba y comprobar el estado y la fecha efectiva de cancelación.
+5. Comprobar la recepción del correo de recuperación y de un recordatorio de prueba.
+
+La disponibilidad pública del alta exige que esté habilitada y que exista configuración de correo. La configuración por sí sola no acredita la entrega.
+
+Los textos de privacidad y condiciones siguen siendo borradores. Para completarlos hacen falta los datos del titular, el contacto de privacidad y las condiciones comerciales aprobadas. Solicitar revisión profesional antes de publicar la versión contractual.
+
 ## Referencias
 
 - [Supabase y Prisma](https://supabase.com/docs/guides/database/prisma)

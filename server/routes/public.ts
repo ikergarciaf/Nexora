@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import rateLimit from 'express-rate-limit';
 import prisma from '../db.ts';
 import logger from '../services/logger.ts';
-import { sendEmail, escapeHtml } from '../services/emailService.ts';
+import { sendEmail, escapeHtml, isEmailConfigured } from '../services/emailService.ts';
 import { sendAppointmentReminders } from '../services/notificationWorker.ts';
 import { validate, publicBookingSchema, demoRequestSchema } from '../validation.ts';
 import { getAppUrl } from '../utils/appUrl.ts';
@@ -12,7 +12,7 @@ export const publicRouter = Router();
 
 publicRouter.get('/commercial-availability', (_req, res) => {
   res.json({
-    trial: process.env.REGISTRATION_ENABLED === 'true',
+    trial: process.env.REGISTRATION_ENABLED === 'true' && isEmailConfigured(),
     proposals: process.env.DEMO_REQUESTS_ENABLED === 'true',
   });
 });
